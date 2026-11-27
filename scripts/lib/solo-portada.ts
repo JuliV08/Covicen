@@ -36,8 +36,21 @@ export const alcanzables = (semillas: string[], leer: (archivo: string) => strin
 };
 
 /** Archivos de la raíz de dist que NO son páginas y se conservan siempre. `documentos` (05/10/2026): la póliza de
- *  responsabilidad civil en PDF; con la portada sola nada la enlaza, pero su dirección tiene que andar igual. */
-const RAIZ_QUE_QUEDA = new Set(['index.html', '404.html', 'robots.txt', 'sitemap-index.xml', 'favicon.svg', 'og.png', 'apple-touch-icon.png', 'documentos']);
+ *  responsabilidad civil en PDF; con la portada sola nada la enlaza, pero su dirección tiene que andar igual.
+ *  `publicado.json` y `reglas-de-publicacion.json` (27/11/2026): el sello y las reglas que lee el sistema, en todo
+ *  armado (las reglas se escriben después de esta poda, pero si algún día se reordenan, tampoco se borran). */
+const RAIZ_QUE_QUEDA = new Set([
+  'index.html',
+  '404.html',
+  'robots.txt',
+  'sitemap-index.xml',
+  'favicon.svg',
+  'og.png',
+  'apple-touch-icon.png',
+  'documentos',
+  'publicado.json',
+  'reglas-de-publicacion.json',
+]);
 const esSitemap = (n: string) => /^sitemap-\d+\.xml$/.test(n);
 
 export const soloPortada = (activa: boolean): AstroIntegration => ({

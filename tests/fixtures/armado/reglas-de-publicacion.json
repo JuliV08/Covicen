@@ -1,0 +1,339 @@
+{
+  "armadoEn": "2026-11-27T15:15:36.168Z",
+  "frases": [
+    {
+      "patron": "a confirmar",
+      "banderas": "i",
+      "motivo": "Dice «a confirmar»: la web no publica datos sin confirmar. Escribilo cuando esté confirmado, o sacá esa parte."
+    },
+    {
+      "patron": "corredor vial del centro",
+      "banderas": "i",
+      "motivo": "Dice «Corredor Vial del Centro»: ese nombre se sacó del sitio. Escribí «Tramo Centro» o «Covicen»."
+    },
+    {
+      "patron": "\\b681\\b",
+      "banderas": "",
+      "motivo": "Tiene el número 681, que la web no publica: el largo oficial del tramo es 679 km. Si es otro dato (un kilómetro de la ruta, por ejemplo), consultalo con soporte antes de publicar."
+    },
+    {
+      "patron": "(?<!\\bsin |\\bno se acepta (?:más )?(?:el pago )?en )\\befectivo\\b",
+      "banderas": "i",
+      "motivo": "Habla de pagar en efectivo: en la vía se cobra solo con medios electrónicos. Solo se puede decir que ya no se acepta («sin efectivo», «no se acepta en efectivo»)."
+    },
+    {
+      "patron": "respuesta,? en \\d+ d[ií]as",
+      "banderas": "i",
+      "motivo": "Promete un plazo de respuesta (en días o en horas): la web no se compromete a responder en un plazo. Sacá el plazo."
+    },
+    {
+      "patron": "\\brespond\\w*[^.]{0,40}\\b\\d+ d[ií]as",
+      "banderas": "i",
+      "motivo": "Promete un plazo de respuesta (en días o en horas): la web no se compromete a responder en un plazo. Sacá el plazo."
+    },
+    {
+      "patron": "acuse[^.]{0,40}\\b\\d+ horas",
+      "banderas": "i",
+      "motivo": "Promete un plazo de respuesta (en días o en horas): la web no se compromete a responder en un plazo. Sacá el plazo."
+    },
+    {
+      "patron": "dentro de las \\d+ horas te confirm",
+      "banderas": "i",
+      "motivo": "Promete un plazo de respuesta (en días o en horas): la web no se compromete a responder en un plazo. Sacá el plazo."
+    },
+    {
+      "patron": "te confirma en el momento",
+      "banderas": "i",
+      "motivo": "Promete un plazo de respuesta (en días o en horas): la web no se compromete a responder en un plazo. Sacá el plazo."
+    },
+    {
+      "patron": "\\bPET[GP]\\b",
+      "banderas": "",
+      "motivo": "Cita el pliego (PETG, PETP o la palabra «pliego»): la web no lo nombra. Decí lo mismo sin citarlo."
+    },
+    {
+      "patron": "\\bpliego",
+      "banderas": "i",
+      "motivo": "Cita el pliego (PETG, PETP o la palabra «pliego»): la web no lo nombra. Decí lo mismo sin citarlo."
+    },
+    {
+      "patron": "\\{[\\w.áéíóúñ]+\\}",
+      "banderas": "",
+      "motivo": "Tiene una palabra entre llaves, como {nombre}: es un dato que quedó sin completar. Escribí el texto final."
+    },
+    {
+      "patron": "[\\u{1F300}-\\u{1FAFF}]",
+      "banderas": "u",
+      "motivo": "Tiene un emoji: la web no los usa. Sacalo."
+    },
+    {
+      "patron": "pasada 36",
+      "banderas": "i",
+      "motivo": "Habla de los descuentos por frecuencia, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "pasada 45",
+      "banderas": "i",
+      "motivo": "Habla de los descuentos por frecuencia, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "pasada 61",
+      "banderas": "i",
+      "motivo": "Habla de los descuentos por frecuencia, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "descuentos? por frecuencia",
+      "banderas": "i",
+      "motivo": "Habla de los descuentos por frecuencia, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "tarifas? diferencial",
+      "banderas": "i",
+      "motivo": "Habla de la tarifa diferencial, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "tarifa vecinal",
+      "banderas": "i",
+      "motivo": "Habla de la tarifa diferencial, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "frentista",
+      "banderas": "i",
+      "motivo": "Habla de los trámites de vecinos frentistas y docentes, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "docente",
+      "banderas": "i",
+      "motivo": "Habla de los trámites de vecinos frentistas y docentes, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "dos tarifas",
+      "banderas": "i",
+      "motivo": "Habla de los recargos por pasar sin pagar, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "m[aá]s una tarifa",
+      "banderas": "i",
+      "motivo": "Habla de los recargos por pasar sin pagar, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "tasa activa",
+      "banderas": "i",
+      "motivo": "Habla de los recargos por pasar sin pagar, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "Banco Naci[oó]n",
+      "banderas": "i",
+      "motivo": "Habla de los recargos por pasar sin pagar, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "pas(ar|aste|ás|an|é) sin pagar",
+      "banderas": "i",
+      "motivo": "Habla de los recargos por pasar sin pagar, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "veces la tarifa",
+      "banderas": "i",
+      "motivo": "Habla de los recargos por exceso de carga, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "exceso de carga",
+      "banderas": "i",
+      "motivo": "Habla de los recargos por exceso de carga, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "exceso del \\d+ ?%",
+      "banderas": "i",
+      "motivo": "Habla de los recargos por exceso de carga, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "categor[ií]as que van a regir",
+      "banderas": "i",
+      "motivo": "Habla de las categorías que van a regir más adelante, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "permiso de circulaci[oó]n especial",
+      "banderas": "i",
+      "motivo": "Habla de las categorías que van a regir más adelante, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "avance de (las )?obras",
+      "banderas": "i",
+      "motivo": "Habla de los planes y avances de obras, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "plan de obras",
+      "banderas": "i",
+      "motivo": "Habla de los planes y avances de obras, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "TelePASE sin costo",
+      "banderas": "i",
+      "motivo": "Habla de TelePASE sin costo para el usuario, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "TelePASE gratis",
+      "banderas": "i",
+      "motivo": "Habla de TelePASE sin costo para el usuario, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "dispositivo es gratis",
+      "banderas": "i",
+      "motivo": "Habla de TelePASE sin costo para el usuario, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "dispositivo,? sin cargo",
+      "banderas": "i",
+      "motivo": "Habla de TelePASE sin costo para el usuario, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "Gratis, y en todas las estaciones",
+      "banderas": "i",
+      "motivo": "Habla de TelePASE sin costo para el usuario, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "no tienen costo",
+      "banderas": "i",
+      "motivo": "Habla de TelePASE sin costo para el usuario, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "son gratuitos para el usuario",
+      "banderas": "i",
+      "motivo": "Habla de TelePASE sin costo para el usuario, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "es gratis: la adhesi",
+      "banderas": "i",
+      "motivo": "Habla de TelePASE sin costo para el usuario, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "Todos son gratuitos",
+      "banderas": "i",
+      "motivo": "Habla de TelePASE sin costo para el usuario, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "sanitarios p[uú]blicos",
+      "banderas": "i",
+      "motivo": "Habla de los sanitarios públicos, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "cambiador",
+      "banderas": "i",
+      "motivo": "Habla de los sanitarios públicos, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "Se habilita a los 90 d[ií]as",
+      "banderas": "i",
+      "motivo": "Habla de la atención por WhatsApp, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "Abrir WhatsApp",
+      "banderas": "i",
+      "motivo": "Habla de la atención por WhatsApp, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "correo y WhatsApp",
+      "banderas": "i",
+      "motivo": "Habla de la atención por WhatsApp, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "0800 o WhatsApp",
+      "banderas": "i",
+      "motivo": "Habla de la atención por WhatsApp, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "Datos de ejemplo",
+      "banderas": "i",
+      "motivo": "Habla de la sección del estado de la traza, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "Estado de la traza",
+      "banderas": "i",
+      "motivo": "Habla de la sección del estado de la traza, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "Inici[aá] tu tr[aá]mite",
+      "banderas": "i",
+      "motivo": "Habla de la solicitud de trámites desde la web, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "id=\"formulario-tramites\"",
+      "banderas": "",
+      "motivo": "Habla de la solicitud de trámites desde la web, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "id=\"formulario-telepase\"",
+      "banderas": "",
+      "motivo": "Habla de las consultas de TelePASE por formulario, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "Consultas sobre tu TelePASE",
+      "banderas": "i",
+      "motivo": "Habla de las consultas de TelePASE por formulario, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "gratis y con tiempos comprometidos",
+      "banderas": "i",
+      "motivo": "Habla de la grúa gratis con tiempos comprometidos, que todavía no está confirmado para publicar."
+    },
+    {
+      "patron": "Datos de ejemplo",
+      "banderas": "",
+      "motivo": "Dice «Datos de ejemplo»: es el cartel de muestra del estado de la traza y no puede salir en la web."
+    },
+    {
+      "patron": "Bacheo en carril derecho entre Carcarañá y Cañada de Gómez\\. Calzada reducida a un carril, velocidad máxima 60 km/h\\.",
+      "banderas": "",
+      "motivo": "Repite un aviso de muestra del estado de la traza: un corte o una demora inventados se leen como reales. Sacalo."
+    },
+    {
+      "patron": "Demoras de hasta 10 minutos en la estación James Craik por alto tránsito\\.",
+      "banderas": "",
+      "motivo": "Repite un aviso de muestra del estado de la traza: un corte o una demora inventados se leen como reales. Sacalo."
+    },
+    {
+      "patron": "Niebla con visibilidad reducida entre San Carlos Centro y el empalme con la RN 34\\. Luces bajas, distancia y velocidad reducida\\.",
+      "banderas": "",
+      "motivo": "Repite un aviso de muestra del estado de la traza: un corte o una demora inventados se leen como reales. Sacalo."
+    },
+    {
+      "patron": "Corte total por vuelco de un camión a la altura de Cañada Rosquín\\. Desvío por RP 13\\. Grúa y móvil de seguridad en el lugar\\.",
+      "banderas": "",
+      "motivo": "Repite un aviso de muestra del estado de la traza: un corte o una demora inventados se leen como reales. Sacalo."
+    },
+    {
+      "patron": "api\\.covicen\\.com\\.ar",
+      "banderas": "i",
+      "motivo": "Enlaza al servidor del sistema: la web no puede depender de él."
+    }
+  ],
+  "rutas": [
+    "/",
+    "/asistencia/",
+    "/contacto/",
+    "/documentos/poliza-responsabilidad-civil.pdf",
+    "/el-tramo/",
+    "/emergencias/",
+    "/medios-de-pago/",
+    "/novedades/",
+    "/novedades/2026-08-24-adjudicacion-tramo-centro/",
+    "/novedades/2026-08-26-que-cambia-el-7-de-octubre/",
+    "/novedades/2026-10-11-nuevo-cuadro-tarifario/",
+    "/peajes/carcarana/",
+    "/peajes/franck/",
+    "/peajes/james-craik/",
+    "/peajes/leones/",
+    "/peajes/san-francisco/",
+    "/peajes/totoras/",
+    "/preguntas-frecuentes/",
+    "/privacidad/",
+    "/proveedores/",
+    "/quienes-somos/",
+    "/responsabilidad-civil/",
+    "/seguridad-vial/",
+    "/servicios/",
+    "/tarifas/",
+    "/telepase/",
+    "/tramites/"
+  ]
+}

@@ -76,11 +76,14 @@ describe('/preguntas-frecuentes/', () => {
   });
 
   // El candado mecánico es lo único que cubre una página futura que nadie previó. Si alguien lo vacía, este test lo dice.
+  // La lista vive en scripts/lib/reglas.ts desde el 27/11/2026 (la comparte con las reglas que lee el sistema); el
+  // bucle que la aplica sigue en verificar.ts.
   it('verificar.ts ata el interruptor con lo que se emite', () => {
     const fuente = readFileSync('scripts/verificar.ts', 'utf8');
+    const reglas = readFileSync('scripts/lib/reglas.ts', 'utf8');
     expect(fuente).toContain('TEXTOS_SIN_CERTIFICAR');
     for (const clave of ['descuentosPorFrecuencia', 'tarifaDiferencial', 'pasasteSinPagar', 'excesoDeCarga', 'categoriasFuturas']) {
-      expect(fuente.includes(`'${clave}'`), `el candado no cubre ${clave}`).toBe(true);
+      expect(reglas.includes(`['${clave}'`), `el candado no cubre ${clave}`).toBe(true);
     }
     expect(fuente).toMatch(/if \(publicado\[clave\]\) continue;/);
   });
