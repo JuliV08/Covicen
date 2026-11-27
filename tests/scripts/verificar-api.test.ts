@@ -1,5 +1,5 @@
-import { spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawn, type ChildProcess } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -7,7 +7,7 @@ import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { esquemaPaginaNovedades, esquemaTarifario, esquemaTramo } from '@/lib/datos/esquemas';
 import { levantarApiDePrueba, PUERTO_DE_PRUEBA, type ApiDePrueba } from '../../scripts/api-de-prueba.ts';
-import { chequeosDelModoApi, conApiDePrueba, DIST_API } from '../../scripts/verificar-api.ts';
+import { chequeosDelModoApi, conApiDePrueba, correr, cortar, DIST_API } from '../../scripts/verificar-api.ts';
 
 // `pnpm verificar:api` (spec del gestor de contenidos, §8.7): arma la web contra una API de prueba con los fixtures y
 // la verifica. Acá se prueba lo que no necesita un armado: que la API de prueba sirve lo que el sistema serviría, que se
@@ -25,6 +25,33 @@ afterEach(() => {
 });
 /** true si nadie atiende en esa dirección (el servidor está abajo y el puerto, libre). */
 const estaAbajo = (url: string) => fetch(`${url}/api/v1/tramo/`).then(() => false, () => true);
+const esperar = (ms: number) => new Promise((listo) => setTimeout(listo, ms));
+const vive = (pid: number) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
+/** true si el proceso se termina en los próximos 5 s. */
+const muere = async (pid: number) => {
+  for (let i = 0; i < 50 && vive(pid); i++) await esperar(100);
+  return !vive(pid);
+};
+/** El PID que el paso anotó en el archivo, apenas lo anota. */
+const pidAnotado = async (archivo: string) => {
+  for (let i = 0; i < 100; i++) {
+    const texto = existsSync(archivo) ? readFileSync(archivo, 'utf8') : '';
+    if (texto) return Number(texto);
+    await esperar(100);
+  }
+  throw new Error('el paso no anotó su PID');
+};
+/** Un paso que NO se va solo (revisión de W3: el de antes se iba cuando la API dejaba de contestar, y así no se sabía
+ *  si lo cortaba alguien). Anota su PID y espera. El `&& echo` impide que la shell se reemplace por node: queda un árbol
+ *  de verdad, shell y node, como con `pnpm build`. A los 60 s se va igual, para no dejar nada colgado si el test se cae. */
+const pasoQueNoSeVa = `node -e "require('node:fs').writeFileSync(process.env.ARCHIVO_PID, String(process.pid)); setTimeout(() => {}, 60000)" && echo fin`;
 
 describe('la API de prueba', () => {
   let api: ApiDePrueba;
@@ -60,6 +87,14 @@ describe('la API de prueba', () => {
     const portada = esquemaPaginaNovedades.parse(JSON.parse(readFileSync('tests/fixtures/api/novedades.json', 'utf8'))).results.find((n) => n.portada)!.portada!;
     expect({ width, height, format }).toEqual({ width: portada.ancho, height: portada.alto, format: 'jpeg' });
     expect(portada.url).toBe(`http://127.0.0.1:${PUERTO_DE_PRUEBA}/media/portada-de-prueba.jpg`);
+  });
+
+  // Revisión de W3: las rutas se buscan en un Map, no en un objeto, así `constructor` o `__proto__` no encuentran nada
+  // del prototipo.
+  it('los nombres del prototipo de Object también son 404', async () => {
+    for (const camino of ['/__proto__', '/constructor', '/hasOwnProperty', '/toString', '/api/v1/__proto__/', '/media/__proto__', '/media/x.constructor']) {
+      expect((await fetch(`${api.url}${camino}`)).status, camino).toBe(404);
+    }
   });
 
   it('lo demás es 404, y nada fuera de media/', async () => {
@@ -104,19 +139,20 @@ describe('conApiDePrueba', () => {
     await otra.cerrar();
   });
 
-  // Ctrl+C a mitad de un paso. En Linux (CI) la señal llega al manejador, que corta el paso y baja la API (sale con 130);
-  // en Windows `kill` termina el proceso de golpe, y el puerto se libera con él. En los dos casos, nadie queda atendiendo.
-  // El paso consulta la API cada 200 ms y se va solo cuando deja de contestar: así no queda nada colgado.
-  it('ante Ctrl+C la baja', async () => {
-    const conductor = join(carpetaTemporal(), 'conductor.mjs');
+  // Ctrl+C a mitad de un paso. En Linux (CI) la señal llega al manejador, que corta el paso entero y baja la API (sale
+  // con 130); en Windows `kill` termina el proceso de golpe sin pasar por el manejador: el puerto se libera con él y el
+  // paso queda vivo (se lo baja acá). En los dos casos, nadie queda atendiendo.
+  it('ante Ctrl+C la baja, y en Linux corta el paso aunque no se vaya solo', async () => {
+    const carpeta = carpetaTemporal();
+    const conductor = join(carpeta, 'conductor.mjs');
+    const archivoPid = join(carpeta, 'pid');
     const modulo = pathToFileURL(resolve('scripts/verificar-api.ts')).href;
-    const paso = `node -e "setInterval(() => fetch(process.env.API_URL + '/api/v1/tramo/').catch(() => process.exit(9)), 200)"`;
     writeFileSync(
       conductor,
       `import { conApiDePrueba } from ${JSON.stringify(modulo)};\n` +
-        `process.exit(await conApiDePrueba([${JSON.stringify(paso)}], { puerto: 0, alLevantar: (u) => console.log('URL ' + u) }));\n`,
+        `process.exit(await conApiDePrueba([${JSON.stringify(pasoQueNoSeVa)}], { puerto: 0, alLevantar: (u) => console.log('URL ' + u) }));\n`,
     );
-    const hijo = spawn(process.execPath, [conductor], { cwd: process.cwd(), stdio: ['ignore', 'pipe', 'pipe'] });
+    const hijo = spawn(process.execPath, [conductor], { cwd: process.cwd(), stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ARCHIVO_PID: archivoPid } });
     const url = await new Promise<string>((listo, fallo) => {
       let salida = '';
       hijo.stdout.on('data', (d: Buffer) => {
@@ -126,13 +162,38 @@ describe('conApiDePrueba', () => {
       });
       hijo.once('exit', (codigo) => fallo(new Error(`el conductor salió antes de levantar la API (código ${codigo})`)));
     });
-    expect(await estaAbajo(url)).toBe(false);
-    const salida = new Promise<number | null>((listo) => hijo.once('exit', (codigo) => listo(codigo)));
-    hijo.kill('SIGINT');
-    const codigo = await salida;
-    if (process.platform !== 'win32') expect(codigo).toBe(130);
-    expect(await estaAbajo(url)).toBe(true);
+    const pid = await pidAnotado(archivoPid);
+    try {
+      expect(await estaAbajo(url)).toBe(false);
+      const salida = new Promise<number | null>((listo) => hijo.once('exit', (codigo) => listo(codigo)));
+      hijo.kill('SIGINT');
+      const codigo = await salida;
+      expect(await estaAbajo(url)).toBe(true);
+      if (process.platform !== 'win32') {
+        expect(codigo).toBe(130);
+        expect(await muere(pid), 'el paso siguió corriendo después de Ctrl+C').toBe(true);
+      }
+    } finally {
+      if (vive(pid)) process.kill(pid);
+    }
   }, 30_000);
+
+  // Revisión de W3: en Linux `kill` al paso mataba solo la shell y el armado seguía corriendo huérfano. Ahora el paso
+  // arranca en su propio grupo de procesos y se corta el grupo entero; en Windows, `taskkill /T` baja el árbol.
+  it('cortar baja el paso entero, no solo la shell', async () => {
+    const archivoPid = join(carpetaTemporal(), 'pid');
+    const hijos = new Set<ChildProcess>();
+    const termino = correr(pasoQueNoSeVa, { ...process.env, ARCHIVO_PID: archivoPid }, hijos);
+    const pid = await pidAnotado(archivoPid);
+    try {
+      expect(hijos.size).toBe(1);
+      for (const hijo of hijos) cortar(hijo);
+      expect(await termino).not.toBe(0);
+      expect(await muere(pid), 'el paso siguió corriendo después de cortarlo').toBe(true);
+    } finally {
+      if (vive(pid)) process.kill(pid);
+    }
+  }, 20_000);
 });
 
 describe('chequeosDelModoApi', () => {

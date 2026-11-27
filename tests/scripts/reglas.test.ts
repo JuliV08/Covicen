@@ -14,6 +14,7 @@ import {
   PROHIBIDOS_USUARIO,
   TEXTOS_SIN_CERTIFICAR,
   VARIABLE_SIN_REEMPLAZAR,
+  escapar,
   leerAvisosDeMuestra,
   motivoDeProhibido,
   reglasDePublicacion,
@@ -274,6 +275,20 @@ describe('casos compartidos con el sistema (tests/fixtures/armado)', () => {
     for (const e of esperadas) {
       const esta = reglas.frases.some((f) => f.patron === e.patron && f.banderas === e.banderas);
       expect(esta, `/${e.patron}/${e.banderas} no está en tests/fixtures/armado/reglas-de-publicacion.json: regenerá el fixture y revisá el corpus`).toBe(true);
+    }
+  });
+
+  // El otro lado (revisión de W3): una frase del fixture que reglas.ts ya no tiene (se borró o se cambió) haría que el
+  // sistema frene textos que la web publica tranquila. Todo lo del fixture sale de reglas.ts, de los avisos de muestra
+  // del repo o del dominio de la API con que se generó.
+  it('cada frase del fixture sale de reglas.ts (ninguna sobra)', () => {
+    const fijas = [...PROHIBIDOS, ...PLAZOS_DE_RESPUESTA, ...PROHIBIDOS_USUARIO, VARIABLE_SIN_REEMPLAZAR, EMOJI];
+    const condicionadas = TEXTOS_SIN_CERTIFICAR.flatMap(([, patrones]) => [...patrones]);
+    const deReglas = [...fijas, ...condicionadas].map((r) => `/${r.source}/${r.flags.replace('g', '')}`);
+    const literales = [DATOS_DE_EJEMPLO, ...leerAvisosDeMuestra()].map((t) => `/${escapar(t)}/`);
+    const conocidas = new Set([...deReglas, ...literales, `/${escapar('api.covicen.com.ar')}/i`]);
+    for (const f of reglas.frases) {
+      expect(conocidas.has(`/${f.patron}/${f.banderas}`), `/${f.patron}/${f.banderas} está en el fixture y no en scripts/lib/reglas.ts: regenerá el fixture`).toBe(true);
     }
   });
 

@@ -158,8 +158,9 @@ type Frase = Reglas['frases'][number];
 /** `.source` y `.flags` sin `g`: el sistema compila la expresión con esas dos cosas. */
 const deRegExp = (r: RegExp, motivo: string): Frase => ({ patron: r.source, banderas: r.flags.replace('g', ''), motivo });
 
-/** Un texto literal como expresión: los metacaracteres escapados (sin `/`, que dentro de `new RegExp` no lo es). */
-const escapar = (texto: string): string => texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** Un texto literal como expresión: los metacaracteres escapados (sin `/`, que dentro de `new RegExp` no lo es). Lo usa
+ *  también scripts/verificar-api.ts para buscar el dominio de la API entre las frases. */
+export const escapar =(texto: string): string => texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const deLiteral = (texto: string, motivo: string, banderas = ''): Frase => ({ patron: escapar(texto), banderas, motivo });
 
 /** Las reglas de este armado. Pura: los interruptores, las rutas, el dominio de la API, la hora y los avisos de muestra

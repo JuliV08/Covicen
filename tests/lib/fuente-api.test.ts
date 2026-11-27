@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { esquemaTarifario, esquemaTramo } from '../../src/lib/datos/esquemas';
-import { fuenteApi } from '../../src/lib/datos/fuentes/api';
+import { fuenteApi, leerApi } from '../../src/lib/datos/fuentes/api';
 
 // Fixtures capturados de la API real del sistema (demo local) el 2026-09-06.
 const fixture = (nombre: string) => JSON.parse(readFileSync(`tests/fixtures/api/${nombre}.json`, 'utf8'));
@@ -57,6 +57,25 @@ describe('fuenteApi', () => {
   it('rompe con mensaje claro si no hay conexión', async () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('fetch failed'));
     await expect(fuenteApi.tramo()).rejects.toThrow(/no se pudo conectar/);
+  });
+
+  // Un proxy o una página de mantenimiento contestan 200 con HTML: el armado tiene que decir qué pasó, no tirar el
+  // «SyntaxError: Unexpected token '<'» de JSON.parse, que no dice ni qué pedido falló.
+  it('una respuesta que no es JSON lo dice claro, con la ruta, y no como SyntaxError', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('<html>mantenimiento</html>', { status: 200 }));
+    const error = await fuenteApi.tarifario().then(() => null, (e: unknown) => e as Error);
+    expect(error).not.toBeInstanceOf(SyntaxError);
+    expect(error?.message).toMatch(/FuenteApi: la respuesta de \/api\/v1\/tarifario\/ no cumple el contrato: no es JSON/);
+    expect(error?.message).toContain('<html>mantenimiento');
+  });
+
+  // El mismo lector para el tramo, el tarifario y las novedades (lib/datos/fuentes/novedades-api.ts): la API entra por
+  // parámetro, así cada uno dice a cuál le pide.
+  it('leerApi pide a la API que le pasan y valida con el esquema', async () => {
+    const espia = responder(fixture('tramo'));
+    const tramo = await leerApi('https://otra.api.test', '/api/v1/tramo/', esquemaTramo);
+    expect(String(espia.mock.calls[0]![0])).toBe('https://otra.api.test/api/v1/tramo/');
+    expect(tramo.cabinas.length).toBeGreaterThan(0);
   });
 
   it('los textos del sistema llegan como texto (el contrato no los filtra; el componente los escapa)', async () => {

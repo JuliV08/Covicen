@@ -16,21 +16,35 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { esquemaPaginaNovedades, esquemaReglas, esquemaSello } from '../src/lib/datos/esquemas.ts';
 import { levantarApiDePrueba, PUERTO_DE_PRUEBA } from './api-de-prueba.ts';
+import { escapar } from './lib/reglas.ts';
 
 /** La carpeta del armado en modo API (la usan también las tareas que siguen: W4 y C1). */
 export const DIST_API = 'dist-api';
 
-/** Corta un paso y todo lo que haya lanzado: en Windows `kill` mataría solo la shell y dejaría el armado corriendo. */
-const cortar = (hijo: ChildProcess) => {
-  if (hijo.exitCode !== null || hijo.pid === undefined) return;
-  if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(hijo.pid), '/T', '/F'], { stdio: 'ignore' });
-  else hijo.kill('SIGTERM');
+const enWindows = process.platform === 'win32';
+
+/** Corta un paso y todo lo que haya lanzado. `kill` al paso mataría solo la shell y dejaría el armado corriendo
+ *  huérfano: en Windows se baja el árbol con `taskkill /T`; en Linux y macOS, el grupo de procesos entero (el paso
+ *  arranca como cabeza de su propio grupo: `detached` en `correr`), con el PID en negativo. */
+export const cortar = (hijo: ChildProcess) => {
+  if (hijo.exitCode !== null || hijo.signalCode !== null || hijo.pid === undefined) return;
+  if (enWindows) {
+    spawnSync('taskkill', ['/pid', String(hijo.pid), '/T', '/F'], { stdio: 'ignore' });
+    return;
+  }
+  try {
+    process.kill(-hijo.pid, 'SIGTERM');
+  } catch {
+    // El grupo ya no existe: terminó entre la pregunta de arriba y el kill.
+  }
 };
 
-/** Corre un comando en una shell, con la salida a la vista, y devuelve su código de salida. */
-const correr = (comando: string, env: NodeJS.ProcessEnv, hijos: Set<ChildProcess>) =>
+/** Corre un comando en una shell, con la salida a la vista, y devuelve su código de salida (1 si lo cortó una señal).
+ *  Fuera de Windows arranca en su propio grupo de procesos para que `cortar` lo baje entero; como deja de estar en el
+ *  grupo de la terminal, un Ctrl+C no le llega directo: lo corta el manejador de `conApiDePrueba`. */
+export const correr = (comando: string, env: NodeJS.ProcessEnv, hijos: Set<ChildProcess>) =>
   new Promise<number>((listo, fallo) => {
-    const hijo = spawn(comando, { shell: true, stdio: 'inherit', env });
+    const hijo = spawn(comando, { shell: true, stdio: 'inherit', env, detached: !enWindows });
     hijos.add(hijo);
     hijo.once('error', fallo);
     hijo.once('exit', (codigo) => {
@@ -73,8 +87,6 @@ export async function conApiDePrueba(pasos: string[], { puerto = PUERTO_DE_PRUEB
   }
 }
 
-/** Un texto literal como expresión (el mismo escape que scripts/lib/reglas.ts usa para el dominio de la API). */
-const escapar = (texto: string) => texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const leerJson = (ruta: string): unknown => JSON.parse(readFileSync(ruta, 'utf8'));
 
 /** Lo propio del modo API sobre un armado ya verificado. Devuelve los fallos (vacío si está todo bien):

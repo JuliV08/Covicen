@@ -39,6 +39,12 @@ const gaActivo = idAnalyticsActivo(ID_GOOGLE_ANALYTICS, enProduccion);
 // `AWS_APP_ID`, el build de Amplify. Sirve para exigir cosas que en local serían molestas y afuera son errores.
 const hospedado = Boolean(process.env.CI || process.env.AWS_APP_ID);
 const DIST = process.argv[2] || 'dist';
+if (!existsSync(DIST)) {
+  console.error(
+    `verificar: no existe la carpeta ${DIST}/. ¿Está bien escrita? Sin nada, se verifica dist/ (lo arma \`pnpm build\`); \`pnpm verificar:api\` arma y verifica dist-api/.`,
+  );
+  process.exit(1);
+}
 const fallos: string[] = [];
 const fallo = (m: string) => fallos.push(m);
 
