@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { esquemaNovedadColeccion, esquemaPaginaNovedades, esquemaPortada, esquemaSello } from '@/lib/datos/esquemas';
+import { esquemaNovedadApi, esquemaNovedadColeccion, esquemaPaginaNovedades, esquemaPortada, esquemaReglas, esquemaSello } from '@/lib/datos/esquemas';
 import { exportarContrato } from '../../scripts/exportar-contrato';
 
 // Forma mínima del JSON Schema que miran los tests de abajo (sin `any`: se tipa solo lo que se lee).
@@ -31,6 +31,49 @@ describe('contrato de las novedades, del sello y de las reglas', () => {
 
   it('el sello no admite una versión vacía', () => {
     expect(esquemaSello.safeParse({ armadoEn: '2026-11-24T06:00:00.000Z', fuente: 'api', colecciones: { novedades: { a: '' } } }).success).toBe(false);
+  });
+});
+
+// Bordes del contrato (revisión de W1). Cada uno arranca de un objeto que pasa, para que el `false` se deba a lo que se
+// rompe y no a otro campo.
+describe('bordes del contrato', () => {
+  const novedad = {
+    slug: '2026-11-24-peaje-sur',
+    titulo: 'Peaje sur',
+    fecha: '2026-11-24',
+    resumen: 'Resumen.',
+    etiquetas: ['Peajes'],
+    destacada: false,
+    cuerpo: 'Texto.',
+    portada: null,
+    version: 'a1b2c3d4e5f6',
+  };
+  const frase = { patron: 'a confirmar', banderas: 'i', motivo: 'Dice «a confirmar».' };
+  const reglas = { armadoEn: '2026-11-24T06:07:12.000Z', frases: [frase], rutas: ['/', '/tarifas/'] };
+  const sello = { armadoEn: '2026-11-24T06:07:12.000Z', fuente: 'api', colecciones: { novedades: { 'peaje-sur': 'a1b2c3d4e5f6' } } };
+
+  it('los objetos de partida pasan', () => {
+    expect(esquemaNovedadApi.safeParse(novedad).success).toBe(true);
+    expect(esquemaReglas.safeParse(reglas).success).toBe(true);
+    expect(esquemaSello.safeParse(sello).success).toBe(true);
+  });
+
+  it('una novedad de la API sin la clave portada no pasa (sin foto es null, no ausente)', () => {
+    const { portada: _portada, ...sinPortada } = novedad;
+    expect(esquemaNovedadApi.safeParse(sinPortada).success).toBe(false);
+  });
+
+  it('las reglas no admiten la bandera g', () => {
+    expect(esquemaReglas.safeParse({ ...reglas, frases: [{ ...frase, banderas: 'g' }] }).success).toBe(false);
+  });
+
+  it('las reglas no admiten una ruta que no empiece con barra', () => {
+    expect(esquemaReglas.safeParse({ ...reglas, rutas: ['/', 'tarifas/'] }).success).toBe(false);
+  });
+
+  it('armadoEn va en UTC con Z, como lo escribe toISOString: con +00:00 no pasa', () => {
+    expect(esquemaSello.safeParse({ ...sello, armadoEn: '2026-11-24T06:07:12.000+00:00' }).success).toBe(false);
+    expect(esquemaReglas.safeParse({ ...reglas, armadoEn: '2026-11-24T06:07:12.000+00:00' }).success).toBe(false);
   });
 });
 

@@ -273,7 +273,8 @@ export const esquemaPaginaNovedades = z.object({
 });
 
 /** El `schema` de la colección de novedades en los dos modos: los `.md` del repo no traen portada ni versión (la
- *  portada queda en null y la versión la pone el `digest` de la entrada); la API trae las dos. */
+ *  portada queda en null; en el sello, la versión local es el `digest` de la entrada, lo pone `selloDelArmado`); la
+ *  API trae las dos. */
 export const esquemaNovedadColeccion = esquemaNovedadFrontmatter.extend({
   portada: esquemaPortada.nullable().default(null),
   version: z.string().min(1).optional(),
