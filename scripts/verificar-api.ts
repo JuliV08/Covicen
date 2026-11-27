@@ -18,6 +18,7 @@ import { parseHTML } from 'linkedom';
 import sharp from 'sharp';
 import { loadEnv } from 'vite';
 import { esquemaPaginaNovedades, esquemaReglas, esquemaSello, type NovedadApi } from '../src/lib/datos/esquemas.ts';
+import { baseDe, sitioDe } from '../src/lib/direcciones.ts';
 import { levantarApiDePrueba, PUERTO_DE_PRUEBA } from './api-de-prueba.ts';
 import { escapar } from './lib/reglas.ts';
 
@@ -215,10 +216,10 @@ export const chequeosDelModoApi = async (
 };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  // El sitio y la base del armado, con la misma regla que src/lib/config.ts y scripts/verificar.ts.
+  // El sitio y la base del armado, con la regla de src/lib/direcciones.ts (la misma que usa el armado).
   const env = loadEnv(process.env.NODE_ENV ?? 'production', process.cwd(), '');
-  const sitio = (env.PUBLIC_SITE_URL || 'http://localhost:4321').replace(/\/+$/, '');
-  const base = `/${(env.PUBLIC_BASE_PATH || '/').replace(/^\/+|\/+$/g, '')}/`.replace('//', '/');
+  const sitio = sitioDe(env.PUBLIC_SITE_URL);
+  const base = baseDe(env.PUBLIC_BASE_PATH);
   let apiHost = '';
   const codigo = await conApiDePrueba([`pnpm build --outDir ${DIST_API}`, `node scripts/verificar.ts ${DIST_API}`], {
     alLevantar: (url) => {

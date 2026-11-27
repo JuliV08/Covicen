@@ -4,24 +4,20 @@
 // - Proporción fija 16:9, recortada al centro al armar (fit cover, position center): es el encuadre que el panel
 //   muestra antes de publicar.
 // - Se baja del dominio de la API al armar y se publica la copia optimizada de /_astro/ (astro.config.mjs, `image`):
-//   ninguna página apunta al sistema.
+//   ninguna página apunta al sistema. Si una foto no se puede optimizar, el armado se frena (lib/portada.ts).
 // - Es solo la imagen: nunca texto encima (spec §4). El marco lo pone quien la usa (Card.astro, la nota).
 // - El texto alternativo va solo en la nota. En la tarjeta la foto es decorativa (alt vacío): el enlace ya se nombra
 //   con el título, y la misma foto se describe en la nota (decisión del controlador, 27/11/2026).
-import { Image } from 'astro:assets';
+// - `sizes` lo pasa quien la usa: lo que ocupa depende de la grilla (tres columnas en el inicio, dos en el listado).
+// Se arma el <img> con el resultado de getImage, como hace <Image> por dentro, para poder revisar antes que salió
+// optimizada.
+import { optimizarPortada } from '@/lib/portada';
 import type { Portada } from '@/lib/datos/esquemas';
-interface Props { portada: Portada; variante: 'tarjeta' | 'nota' }
-const { portada, variante } = Astro.props;
+interface Props { portada: Portada; variante: 'tarjeta' | 'nota'; sizes: string; class?: string }
+const { portada, variante, sizes, class: clase } = Astro.props;
 
 const PROPORCION = 16 / 9;
 const ANCHOS = { tarjeta: [480, 720, 960, 1280], nota: [640, 960, 1280, 1600, 1920] };
-// Lo que ocupa en la pantalla, para que el navegador elija la variante. El contenedor mide 100vw − 2,5rem, hasta 80rem.
-// Tarjeta: una columna en el celular y dos desde md en el listado (gap de 1rem); la grilla del inicio es de tres y
-// pide un poco más de lo justo, que está bien. Nota: la figura mide como mucho 56rem (max-w-4xl).
-const TAMANOS = {
-  tarjeta: '(min-width: 82.5rem) 39.5rem, (min-width: 48rem) calc(50vw - 1.75rem), calc(100vw - 2.5rem)',
-  nota: '(min-width: 58.5rem) 56rem, calc(100vw - 2.5rem)',
-};
 // sharp no agranda: una variante más ancha que la foto saldría del tamaño de la foto y el srcset mentiría. El tope es el
 // ancho que da la foto recortada a 16:9 (una panorámica de 2400×900 da 1600 de ancho, no 2400).
 const tope = Math.min(portada.ancho, Math.floor(portada.alto * PROPORCION));
@@ -29,20 +25,24 @@ const pedidos = ANCHOS[variante];
 const ultimo = Math.min(tope, pedidos.at(-1)!);
 const anchos = [...pedidos.filter((a) => a < ultimo), ultimo];
 const enLaNota = variante === 'nota';
+const imagen = await optimizarPortada({
+  src: portada.url,
+  alt: enLaNota ? portada.alt : '',
+  width: ultimo,
+  height: Math.round(ultimo / PROPORCION),
+  widths: anchos,
+  sizes,
+  fit: 'cover',
+  position: 'center',
+  format: 'webp',
+  loading: enLaNota ? 'eager' : 'lazy',
+  decoding: 'async',
+  fetchpriority: enLaNota ? 'high' : undefined,
+});
+// Sin `class` en el pedido: las clases van aparte (abajo), como en <Image>.
+const atributos = { ...(imagen.srcSet.values.length > 0 ? { srcset: imagen.srcSet.attribute } : {}), ...imagen.attributes };
 // La proporción va también en las clases (aspect-video): si la foto todavía no llegó, el lugar ya mide lo que va a medir
-// y no salta nada. Clases y no un <style>: el estilo con alcance de este componente no le llega al <img> que arma <Image>.
+// y no salta nada.
+const clases = ['portada-novedad block aspect-video h-auto w-full object-cover object-center', clase].filter(Boolean).join(' ');
 ---
-<Image
-  src={portada.url}
-  alt={enLaNota ? portada.alt : ''}
-  width={ultimo}
-  height={Math.round(ultimo / PROPORCION)}
-  widths={anchos}
-  sizes={TAMANOS[variante]}
-  fit="cover"
-  position="center"
-  format="webp"
-  loading={enLaNota ? 'eager' : 'lazy'}
-  fetchpriority={enLaNota ? 'high' : undefined}
-  class="portada-novedad block aspect-video h-auto w-full object-cover object-center"
-/>
+<img src={imagen.src} {...atributos} class={clases} />

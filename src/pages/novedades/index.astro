@@ -6,13 +6,15 @@ import Seccion from '@/components/ui/Seccion.astro';
 import { datos } from '@/lib/datos';
 import { fechaLarga } from '@/lib/formato';
 const novedades = await datos.novedades();
+// Lo que ocupa la foto en la grilla de dos columnas (gap de 1rem) de un contenedor de 100vw − 2,5rem, hasta 80rem.
+const TAMANO_FOTO = '(min-width: 82.5rem) 39.5rem, (min-width: 48rem) calc(50vw - 1.75rem), calc(100vw - 2.5rem)';
 ---
 <Base titulo="Novedades" descripcion="Novedades de Covicen: adjudicación, inicio de operación, tarifas, obras y peajes del Tramo Centro." migas={[{ nombre: 'Novedades', href: '/novedades' }]}>
   {/* Bajada con el texto que mandó el cliente el 24/09/2026. */}
   <Seccion nivel="h1" eyebrow="Novedades" titulo="Lo que pasa en el tramo" intro="Conocé las principales novedades, avances y acciones que llevamos adelante para brindar un mejor servicio a quienes transitan nuestras rutas." class="pt-10">
     <ul class="escalonar grid gap-4 md:grid-cols-2">
       {novedades.map((n, i) => (
-        <li style={`--i: ${i}`}><Card href={`/novedades/${n.slug}`} etiqueta={fechaLarga(n.fecha)}>{n.portada && <PortadaNovedad slot="medio" portada={n.portada} variante="tarjeta" />}<h2 class="text-xl">{n.titulo}</h2><p class="mt-2 text-texto-2">{n.resumen}</p>{n.etiquetas.length > 0 && <p class="mt-3 flex flex-wrap gap-2">{n.etiquetas.map((e) => <span class="anotacion rounded-sm border border-borde px-2 py-0.5 text-xs text-texto-2">{e}</span>)}</p>}</Card></li>
+        <li style={`--i: ${i}`}><Card href={`/novedades/${n.slug}`} etiqueta={fechaLarga(n.fecha)}>{n.portada && <PortadaNovedad slot="medio" portada={n.portada} variante="tarjeta" sizes={TAMANO_FOTO} />}<h2 class="text-xl">{n.titulo}</h2><p class="mt-2 text-texto-2">{n.resumen}</p>{n.etiquetas.length > 0 && <p class="mt-3 flex flex-wrap gap-2">{n.etiquetas.map((e) => <span class="anotacion rounded-sm border border-borde px-2 py-0.5 text-xs text-texto-2">{e}</span>)}</p>}</Card></li>
       ))}
     </ul>
   </Seccion>

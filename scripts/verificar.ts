@@ -4,7 +4,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { FileSystemConfigLoader, HtmlValidate } from 'html-validate';
+import { FileSystemConfigLoader, HtmlValidate, type ConfigData } from 'html-validate';
 import { loadEnv } from 'vite';
 import { contraste, leerTemas } from './lib/contraste.ts';
 import {
@@ -16,7 +16,8 @@ import {
   jsonLdDe,
   linksInternos,
   paginasDe,
-  referenciasAHost,
+  imagenesDeAfuera,
+  referenciasAlServidor,
   textoVisible,
 } from './lib/html.ts';
 import { apiHostDe } from './lib/integracion-reglas.ts';
@@ -34,11 +35,14 @@ import {
 } from './lib/reglas.ts';
 import { publicado } from '../src/lib/publicado.ts';
 import { esquemaReglas, esquemaSello } from '../src/lib/datos/esquemas.ts';
+import { baseDe, sitioDe } from '../src/lib/direcciones.ts';
 import { esIndexable, esProduccion } from '../src/lib/indexacion.ts';
 import { ID_GOOGLE_ANALYTICS, idAnalyticsActivo } from '../src/lib/analitica.ts';
 
 const env = loadEnv(process.env.NODE_ENV ?? 'production', process.cwd(), '');
-const base = `/${(env.PUBLIC_BASE_PATH || '/').replace(/^\/+|\/+$/g, '')}/`.replace('//', '/');
+// El sitio y la base, con la regla de src/lib/direcciones.ts: la misma que usa el armado.
+const base = baseDe(env.PUBLIC_BASE_PATH);
+const sitio = sitioDe(env.PUBLIC_SITE_URL);
 // La misma regla que src/lib/config.ts y astro.config.mjs: sin la variable, el sitio entero (desde el 06/10/2026). Si
 // este control leyera distinto que el build, Amplify armaría una cosa, verificaría otra, fallaría y no publicaría nada.
 const sitioCompleto = (env.PUBLIC_SITIO_COMPLETO ?? '') === '' || env.PUBLIC_SITIO_COMPLETO === 'true';
@@ -51,7 +55,10 @@ const gaActivo = idAnalyticsActivo(ID_GOOGLE_ANALYTICS, enProduccion);
 // `AWS_APP_ID`, el build de Amplify. Sirve para exigir cosas que en local serían molestas y afuera son errores.
 const hospedado = Boolean(process.env.CI || process.env.AWS_APP_ID);
 // El dominio de la API en modo API (FUENTE_DATOS=api), con la misma regla que astro.config.mjs; null en modo local.
+// `apiHost` es el nombre solo (el que usa `image.domains`); `servidorApi`, el host con puerto, que es lo que distingue
+// a la API del sitio cuando comparten nombre (localhost:8000 y localhost:4321).
 const apiHost = apiHostDe(env);
+const servidorApi = apiHost ? new URL(env.API_URL!).host : null;
 const DIST = process.argv[2] || 'dist';
 if (!existsSync(DIST)) {
   console.error(
@@ -74,9 +81,11 @@ const avisosDeMuestra = leerAvisosDeMuestra();
 const paginas = paginasDe(DIST).filter((p) => !p.includes('404'));
 console.log(`Verificando ${paginas.length} páginas${DIST === 'dist' ? '' : ` de ${DIST}/`} (base ${base}, indexable ${indexable}, ${sitioCompleto ? 'sitio completo' : 'PORTADA SOLA'})…`);
 
-// Validador de HTML (pliego 61.7: estándares W3C). `new HtmlValidate()` a secas usa un loader estático que ignora el
-// disco; con FileSystemConfigLoader busca .htmlvalidate.json desde la carpeta de cada página hacia arriba y toma el de
-// la raíz del repo. JSON no admite comentarios, así que lo que ahí se apaga o se afina se justifica acá:
+// Validador de HTML (pliego 61.7: estándares W3C), con la configuración del repo (.htmlvalidate.json) pasada a mano y
+// `root: true`. Antes FileSystemConfigLoader la buscaba desde la carpeta de cada página hacia arriba: con el armado
+// fuera del repo (una carpeta temporal) no la encontraba, validaba sin reglas y se caía con las directivas
+// `html-validate-disable-block` que usa el sitio (revisión de W4, vuelta 1). Así valida igual en cualquier carpeta.
+// JSON no admite comentarios, así que lo que ahí se apaga o se afina se justifica acá:
 // - no-inline-style: Astro emite `style="--i: 0"` (escalonado) y las coordenadas del mapa; son variables, no presentación.
 // - no-trailing-whitespace: espacios al final de línea del HTML emitido; cosmético, el lector no lo ve.
 // - require-sri: el único script de terceros es el cargador del formulario de Bitrix24 en /contacto/ (01/10/2026), y
@@ -90,7 +99,8 @@ console.log(`Verificando ${paginas.length} páginas${DIST === 'dist' ? '' : ` de
 //   celular, y el número (140) es una sola palabra que no puede partirse. Esos enlaces llevan la clase `tel-prosa`
 //   y la regla los saltea. Nada más se apaga.
 
-const validador = new HtmlValidate(new FileSystemConfigLoader());
+const configHtml = JSON.parse(readFileSync(new URL('../.htmlvalidate.json', import.meta.url), 'utf8')) as ConfigData;
+const validador = new HtmlValidate(new FileSystemConfigLoader({ ...configHtml, root: true }));
 
 for (const ruta of paginas) {
   const html = readFileSync(ruta, 'utf8');
@@ -188,7 +198,18 @@ for (const ruta of paginas) {
   // 18. Modo API (spec del gestor de contenidos, §7.4 y §8.7): ninguna página le pide nada al servidor del sistema. Las
   // fotos de portada se bajan y se optimizan al armar (astro.config.mjs, `image.domains`); si una quedara con su
   // dirección original, la web publicada dependería del sistema y se rompería el día que se mude o se caiga.
-  if (apiHost) for (const r of new Set(referenciasAHost(html, apiHost))) fallo(`${nombre}: apunta al servidor del sistema (${apiHost}) → ${r.slice(0, 120)}`);
+  // Se compara el host con puerto de cada dirección (y de cada candidato de un srcset), no el nombre como texto: con
+  // la API y el sitio en el mismo nombre (localhost:8000 y localhost:4321) caían el canonical y el og.png de todas las
+  // páginas, y 127.0.0.1 encontraba 127.0.0.10. Y como una foto de otro dominio tampoco se optimiza, toda imagen que la
+  // página pide o comparte (img, source, og:image, twitter:image, JSON-LD) tiene que ser del sitio (revisión de W4,
+  // vuelta 1). La del servidor del sistema ya se dijo: no se repite como imagen de afuera.
+  if (apiHost && servidorApi) {
+    for (const r of new Set(referenciasAlServidor(html, env.API_URL!, sitio))) fallo(`${nombre}: apunta al servidor del sistema (${servidorApi}) → ${r.slice(0, 120)}`);
+    for (const u of imagenesDeAfuera(html, sitio)) {
+      const host = new URL(u, `${sitio}/`).host;
+      if (host !== servidorApi) fallo(`${nombre}: pide una imagen de afuera del sitio (${host}) → ${u.slice(0, 120)}`);
+    }
+  }
   // 19. Modo API (27/11/2026): el cuerpo de cada novedad, solo con las etiquetas del repertorio del editor. El sistema lo
   // valida antes de publicar, pero su validador (markdown-it) y el procesador de Markdown de la web no leen igual, y
   // cuerpos que allá pasaban salían acá con fotos externas, código o notas al pie. La web es la última barrera.

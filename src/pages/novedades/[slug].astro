@@ -1,5 +1,4 @@
 ---
-import { getImage } from 'astro:assets';
 import { getCollection, render } from 'astro:content';
 import Base from '@/layouts/Base.astro';
 import PortadaNovedad from '@/components/novedades/PortadaNovedad.astro';
@@ -7,6 +6,7 @@ import Boton from '@/components/ui/Boton.astro';
 import { datos } from '@/lib/datos';
 import { fechaLarga } from '@/lib/formato';
 import { absoluta } from '@/lib/rutas';
+import { optimizarPortada } from '@/lib/portada';
 import { jsonLdArticulo } from '@/lib/seo';
 import { config } from '@/lib/config';
 
@@ -26,8 +26,9 @@ const { Content } = await render(entrada);
 const url = absoluta(`/novedades/${slug}`);
 // Al compartirla (WhatsApp, Facebook): con foto, la portada recortada al centro a 1200×630, lo que declara Seo.astro, y
 // en JPEG, que lo lee cualquiera; sin foto, la imagen de siempre. El `src` ya trae la `base`: solo le falta el sitio.
+// optimizarPortada frena el armado si la foto no se pudo optimizar (sin eso salía «sitio» pegado a «http://…»).
 const imagen = novedad.portada
-  ? `${config.sitio}${(await getImage({ src: novedad.portada.url, width: 1200, height: 630, fit: 'cover', position: 'center', format: 'jpg' })).src}`
+  ? `${config.sitio}${(await optimizarPortada({ src: novedad.portada.url, width: 1200, height: 630, fit: 'cover', position: 'center', format: 'jpg' })).src}`
   : undefined;
 ---
 <Base titulo={novedad.titulo} descripcion={novedad.resumen} tipo="article" imagen={imagen} jsonLd={[jsonLdArticulo(novedad, url, `${config.sitio}${config.base}`, imagen)]} migas={[{ nombre: 'Novedades', href: '/novedades' }, { nombre: novedad.titulo, href: `/novedades/${slug}` }]}>
@@ -39,18 +40,15 @@ const imagen = novedad.portada
     </header>
     {/* La foto va DEBAJO del encabezado, nunca detrás de texto (spec §4), y un poco más ancha que el texto. El marco es
         el de las tarjetas (el anillo de luz, como el organigrama de Quiénes somos): la misma familia que la tarjeta con
-        foto del listado. Sin overflow-hidden, que recortaría el halo de afuera: la que se redondea es la foto (abajo).
+        foto del listado. Sin overflow-hidden, que recortaría el halo de afuera: la que se redondea es la foto, con una
+        clase (un <style> en esta página le sumaba atributos de estilo a toda la nota, con foto o sin ella).
         Sin el fundido de entrada (`revelar`) del encabezado y el cuerpo: es la imagen principal, se pide ya y con
         prioridad, y el fundido la mostraría tarde (decisión del controlador, 27/11/2026).
         Sin foto, el cuerpo sigue al encabezado como siempre. */}
     {novedad.portada && (
-      <figure class="tarjeta portada-nota mx-auto mt-10 max-w-4xl md:mt-12"><PortadaNovedad portada={novedad.portada} variante="nota" /></figure>
+      <figure class="tarjeta portada-nota mx-auto mt-10 max-w-4xl md:mt-12"><PortadaNovedad portada={novedad.portada} variante="nota" sizes="(min-width: 58.5rem) 56rem, calc(100vw - 2.5rem)" class="rounded-[calc(var(--tarjeta-radio)-1.5px)]" /></figure>
     )}
     <div class="prose-covicen revelar mx-auto mt-12 max-w-prose text-lg text-texto-2"><Content /></div>
     <div class="revelar mt-12 flex justify-center"><Boton href="/novedades" variante="secundario">Todas las novedades</Boton></div>
   </article>
 </Base>
-<style>
-  /* Las esquinas de la foto, las del interior de la tarjeta (el radio menos el anillo de 1,5 px). */
-  .portada-nota :global(img) { border-radius: calc(var(--tarjeta-radio) - 1.5px); }
-</style>

@@ -33,11 +33,55 @@ describe('scripts/verificar.ts', () => {
     writeFileSync(join(dist, 'index.html'), `<!doctype html><html lang="es-AR"><head><title>x</title></head><body><h1>x</h1><img src="${foto}" alt="Ruta"><p>127.0.0.1 en el texto no cuenta</p></body></html>`);
     const conApi = verificar(dist, { FUENTE_DATOS: 'api', API_URL: 'http://127.0.0.1:4329', PUBLIC_SITIO_COMPLETO: 'true' });
     expect(conApi.status).toBe(1);
-    expect(conApi.stderr).toContain(`- index.html: apunta al servidor del sistema (127.0.0.1) → ${foto}`);
+    expect(conApi.stderr).toContain(`- index.html: apunta al servidor del sistema (127.0.0.1:4329) → ${foto}`);
     expect(conApi.stderr.match(/apunta al servidor del sistema/g)).toHaveLength(1);
     // Sin modo API no hay dominio de la API que buscar.
     const local = verificar(dist, { FUENTE_DATOS: '', API_URL: '', PUBLIC_SITIO_COMPLETO: 'true' });
     expect(local.stderr).not.toContain('apunta al servidor del sistema');
+  });
+
+  // Revisión de W4, vuelta 1: la API y el sitio con el mismo nombre de host (localhost:8000 y localhost:4321, sin
+  // PUBLIC_SITE_URL). Antes se buscaba «localhost» como texto y caían el canonical y el og.png de todas las páginas.
+  // Además, una foto de otro dominio (Astro no la optimiza y deja su dirección) se marca como imagen de afuera.
+  it('en modo API, compara host con puerto y marca las imágenes de afuera del sitio', () => {
+    const dist = mkdtempSync(join(tmpdir(), 'covicen-verificar-'));
+    carpetas.push(dist);
+    mkdirSync(join(dist, '_astro'));
+    writeFileSync(
+      join(dist, 'index.html'),
+      '<!doctype html><html lang="es-AR"><head><title>x</title><link rel="canonical" href="http://localhost:4321/">' +
+        '<meta property="og:image" content="http://localhost:4321/og.png"></head><body><h1>x</h1>' +
+        '<img src="http://localhost:8000/media/a.jpg" alt="A"><img src="https://otro.test/foto.jpg" alt="B">' +
+        '<a href="http://127.0.0.10:8000/x">c</a></body></html>',
+    );
+    const r = verificar(dist, { FUENTE_DATOS: 'api', API_URL: 'http://localhost:8000', PUBLIC_SITE_URL: '', PUBLIC_SITIO_COMPLETO: 'true' });
+    expect(r.status).toBe(1);
+    expect(r.stderr.match(/apunta al servidor del sistema/g)).toHaveLength(1);
+    expect(r.stderr).toContain('- index.html: apunta al servidor del sistema (localhost:8000) → http://localhost:8000/media/a.jpg');
+    // La foto del sistema ya se dijo arriba: no se repite como imagen de afuera.
+    expect(r.stderr.match(/pide una imagen de afuera del sitio/g)).toHaveLength(1);
+    expect(r.stderr).toContain('- index.html: pide una imagen de afuera del sitio (otro.test) → https://otro.test/foto.jpg');
+    expect(r.stderr).not.toContain('localhost:4321/og.png');
+  });
+
+  // Revisión de W4, vuelta 1: html-validate busca su configuración desde la carpeta de cada página hacia arriba. Con el
+  // armado fuera del repo no la encontraba: validaba sin reglas y se caía con las directivas que el sitio usa
+  // (`html-validate-disable-block`). Con la configuración del repo pasada a mano, valida igual en cualquier carpeta.
+  it('html-validate usa la configuración del repo aunque el armado esté en otra carpeta', () => {
+    const dist = mkdtempSync(join(tmpdir(), 'covicen-verificar-'));
+    carpetas.push(dist);
+    mkdirSync(join(dist, '_astro'));
+    writeFileSync(
+      join(dist, 'index.html'),
+      '<!doctype html><html lang="es-AR"><head><title>x</title></head><body><h1>x</h1>' +
+        '<!-- [html-validate-disable-block no-redundant-role: prueba] --><table role="table"><tbody><tr><td>a</td></tr></tbody></table>' +
+        '<a href="tel:08004447777">0800 444 7777</a></body></html>',
+    );
+    const r = verificar(dist, { FUENTE_DATOS: '', API_URL: '', PUBLIC_SITIO_COMPLETO: 'true' });
+    expect(r.stderr).not.toContain('TypeError');
+    expect(r.status).toBe(1);
+    // Una regla que sale de la configuración del repo (recommended) y no de un validador sin reglas.
+    expect(r.stderr).toMatch(/- index\.html: HTML tel-non-breaking/);
   });
 
   // Chequeo 19 (pedido del controlador, 27/11/2026): en modo API, el cuerpo de cada novedad solo trae etiquetas del

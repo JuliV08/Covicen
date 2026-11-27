@@ -6,7 +6,8 @@ import {
   jsonLdDe,
   linksInternos,
   normalizarHref,
-  referenciasAHost,
+  imagenesDeAfuera,
+  referenciasAlServidor,
   textoVisible,
 } from '../../scripts/lib/html.ts';
 
@@ -25,23 +26,85 @@ describe('linksInternos', () => {
   });
 });
 
-describe('referenciasAHost', () => {
-  it('encuentra el host en src, srcset, href y content, y no marca lo de /_astro/', () => {
+// Chequeo 18 (revisión de W4, vuelta 1): se compara el host CON puerto de cada dirección, resuelta contra el sitio, con
+// el de API_URL; y cada candidato del srcset por separado. Buscar el nombre del host como texto marcaba el canonical y
+// el og.png cuando la API y el sitio comparten nombre (localhost:8000 y localhost:4321), y 127.0.0.1 encontraba
+// 127.0.0.10.
+describe('referenciasAlServidor', () => {
+  it('encuentra el servidor en src, srcset (cada candidato), href y content, y no marca lo de /_astro/', () => {
     const html = [
       '<img src="http://127.0.0.1:4329/media/x.jpg" alt="a">',
       '<img src="/_astro/x.webp" srcset="/_astro/x-480.webp 480w, http://127.0.0.1:4329/media/x.jpg 1600w" alt="b">',
       '<img data-src="http://127.0.0.1:4329/media/y.jpg" src="/_astro/x.webp" srcset="/_astro/x.webp 1x" alt="c">',
       '<meta property="og:image" content="http://127.0.0.1:4329/media/x.jpg">',
       '<a href="HTTP://127.0.0.1:4329/admin/">d</a>',
-      '<p>El texto que nombra 127.0.0.1 no es una referencia.</p>',
+      '<a href="//127.0.0.1:4329/sin-protocolo/">e</a>',
+      '<p>El texto que nombra 127.0.0.1:4329 no es una referencia.</p>',
     ].join('');
-    expect(referenciasAHost(html, '127.0.0.1')).toEqual([
+    expect(referenciasAlServidor(html, 'http://127.0.0.1:4329', 'https://covicen.test')).toEqual([
       'http://127.0.0.1:4329/media/x.jpg',
-      '/_astro/x-480.webp 480w, http://127.0.0.1:4329/media/x.jpg 1600w',
+      'http://127.0.0.1:4329/media/x.jpg',
       'http://127.0.0.1:4329/media/x.jpg',
       'HTTP://127.0.0.1:4329/admin/',
+      '//127.0.0.1:4329/sin-protocolo/',
     ]);
-    expect(referenciasAHost('<img src="/_astro/x.webp" srcset="/_astro/x-480.webp 480w" alt="">', '127.0.0.1')).toEqual([]);
+    expect(referenciasAlServidor('<img src="/_astro/x.webp" srcset="/_astro/x-480.webp 480w" alt="">', 'http://127.0.0.1:4329', 'https://covicen.test')).toEqual([]);
+  });
+
+  it('la API y el sitio con el mismo nombre de host: solo cuenta el puerto de la API', () => {
+    const html = [
+      '<link rel="canonical" href="http://localhost:4321/novedades/">',
+      '<meta property="og:image" content="http://localhost:4321/og.png">',
+      '<a href="/tarifas/">t</a>',
+      '<img src="http://localhost:8000/media/a.jpg" alt="">',
+    ].join('');
+    expect(referenciasAlServidor(html, 'http://localhost:8000', 'http://localhost:4321')).toEqual(['http://localhost:8000/media/a.jpg']);
+  });
+
+  it('127.0.0.1 no encuentra 127.0.0.10, ni el mismo host en otro puerto', () => {
+    const html = '<a href="http://127.0.0.10:4329/x">a</a><a href="http://127.0.0.1:8000/y">b</a><a href="http://127.0.0.1:4329/z">c</a>';
+    expect(referenciasAlServidor(html, 'http://127.0.0.1:4329', 'https://covicen.test')).toEqual(['http://127.0.0.1:4329/z']);
+  });
+});
+
+// Chequeo 18, segunda parte (revisión de W4, vuelta 1): una foto que Astro no pudo optimizar queda con su dirección
+// original, y puede no ser del dominio de API_URL. Toda imagen que la página pide o comparte (img src y srcset, source
+// srcset, og:image, twitter:image y las imágenes del JSON-LD) tiene que ser del sitio.
+describe('imagenesDeAfuera', () => {
+  it('marca las imágenes absolutas de otro origen y deja pasar las del sitio y las relativas', () => {
+    const html = [
+      '<html><head>',
+      '<meta property="og:image" content="http://fotos.test/og.jpg">',
+      '<meta name="twitter:image" content="https://covicen.test/og.png">',
+      '<script type="application/ld+json">',
+      JSON.stringify({ '@type': 'Article', image: 'https://cdn.test/articulo.jpg', publisher: { logo: { url: 'https://covicen.test/logo.png' } } }),
+      '</script>',
+      '<script type="application/ld+json">',
+      JSON.stringify({ '@type': 'Organization', logo: 'https://otra.test/logo.png', image: ['https://covicen.test/a.jpg', { url: 'https://otra.test/b.jpg' }] }),
+      '</script></head><body>',
+      '<img src="/_astro/a.webp" srcset="/_astro/a-480.webp 480w, https://cdn.test/a-960.webp 960w" alt="">',
+      '<img src="https://covicen.test/_astro/b.webp" alt="">',
+      '<img src="https://otro.test/foto.jpg" alt="">',
+      '<img src="data:image/gif;base64,R0lGOD" alt="">',
+      '<picture><source srcset="//cdn.test/c.avif 1x"><img src="/_astro/c.webp" alt=""></picture>',
+      '<a href="https://otro.test/">un enlace no es una imagen</a>',
+      '</body></html>',
+    ].join('');
+    expect(imagenesDeAfuera(html, 'https://covicen.test')).toEqual([
+      'https://cdn.test/a-960.webp',
+      'https://otro.test/foto.jpg',
+      '//cdn.test/c.avif',
+      'http://fotos.test/og.jpg',
+      'https://cdn.test/articulo.jpg',
+      'https://otra.test/logo.png',
+      'https://otra.test/b.jpg',
+    ]);
+  });
+
+  it('las del sitio, con o sin puerto igual al del sitio, pasan', () => {
+    const html = '<meta property="og:image" content="http://localhost:4321/_astro/a.jpg"><img src="http://localhost:4321/x.png" alt="">';
+    expect(imagenesDeAfuera(html, 'http://localhost:4321')).toEqual([]);
+    expect(imagenesDeAfuera(html, 'http://localhost:4322')).toEqual(['http://localhost:4321/x.png', 'http://localhost:4321/_astro/a.jpg']);
   });
 });
 

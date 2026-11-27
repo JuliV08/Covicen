@@ -96,7 +96,7 @@ export function acomodarEnlaces(html: string, base: string, sitiosPropios: strin
 export const telefonosSinCortes = (html: string): string =>
   html.replace(/(<a\b[^>]*\shref="tel:[^"]*"[^>]*>)([\s\S]*?)(<\/a>)/g, (_, apertura: string, adentro: string, cierre: string) => {
     const sinCortes = adentro.replace(/(<[^>]*>)|([^<]+)/g, (__, etiqueta: string | undefined, texto: string | undefined) =>
-      etiqueta ?? texto!.replace(/[ \t\r\n]+/g, ' ').replaceAll('-', '‑'),
+      etiqueta ?? texto!.replace(/[ \t\r\n]+/g, '\u00a0').replaceAll('-', '\u2011'),
     );
     return `${apertura}${sinCortes}${cierre}`;
   });
