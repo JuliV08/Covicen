@@ -1,4 +1,6 @@
 // Chequeos sobre dist/ sin navegador. Uso: pnpm verificar (hace build antes).
+// Otra carpeta, como primer argumento: `node scripts/verificar.ts dist-api` (lo usa pnpm verificar:api, que arma aparte
+// para no pisar el dist/ que publica Pages). Sin argumento, dist/.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -36,7 +38,7 @@ const gaActivo = idAnalyticsActivo(ID_GOOGLE_ANALYTICS, enProduccion);
 // ¿Este build va a parar a un hosting, o es alguien compilando en su máquina? `CI` lo pone GitHub Actions;
 // `AWS_APP_ID`, el build de Amplify. Sirve para exigir cosas que en local serían molestas y afuera son errores.
 const hospedado = Boolean(process.env.CI || process.env.AWS_APP_ID);
-const DIST = 'dist';
+const DIST = process.argv[2] || 'dist';
 const fallos: string[] = [];
 const fallo = (m: string) => fallos.push(m);
 
@@ -50,7 +52,7 @@ const SIN_PLIEGO = (nombre: string) => !nombre.startsWith('responsabilidad-civil
 // 16d (abajo). Los avisos de muestra del estado de la traza, que no pueden llegar a ninguna página.
 const avisosDeMuestra = leerAvisosDeMuestra();
 const paginas = paginasDe(DIST).filter((p) => !p.includes('404'));
-console.log(`Verificando ${paginas.length} páginas (base ${base}, indexable ${indexable}, ${sitioCompleto ? 'sitio completo' : 'PORTADA SOLA'})…`);
+console.log(`Verificando ${paginas.length} páginas${DIST === 'dist' ? '' : ` de ${DIST}/`} (base ${base}, indexable ${indexable}, ${sitioCompleto ? 'sitio completo' : 'PORTADA SOLA'})…`);
 
 // Validador de HTML (pliego 61.7: estándares W3C). `new HtmlValidate()` a secas usa un loader estático que ignora el
 // disco; con FileSystemConfigLoader busca .htmlvalidate.json desde la carpeta de cada página hacia arriba y toma el de
@@ -194,18 +196,18 @@ for (const archivo of archivosDe(DIST).filter((a) => /\.(json|xml)$/.test(a) && 
 for (const [archivo, esquema] of [['publicado.json', esquemaSello], [REGLAS_JSON, esquemaReglas]] as const) {
   const ruta = join(DIST, archivo);
   if (!existsSync(ruta)) {
-    fallo(`falta dist/${archivo}, que lee el sistema`);
+    fallo(`falta ${DIST}/${archivo}, que lee el sistema`);
     continue;
   }
   let datos: unknown;
   try {
     datos = JSON.parse(readFileSync(ruta, 'utf8'));
   } catch (e) {
-    fallo(`dist/${archivo} no es JSON (${(e as Error).message})`);
+    fallo(`${DIST}/${archivo} no es JSON (${(e as Error).message})`);
     continue;
   }
   const r = esquema.safeParse(datos);
-  if (!r.success) fallo(`dist/${archivo} no cumple su contrato: ${r.error.issues.map((i) => `${i.path.join('.') || '(raíz)'} ${i.message}`).join('; ')}`);
+  if (!r.success) fallo(`${DIST}/${archivo} no cumple su contrato: ${r.error.issues.map((i) => `${i.path.join('.') || '(raíz)'} ${i.message}`).join('; ')}`);
 }
 
 // 11. páginas que tienen que existir (una por estación de peaje). Solo con el sitio entero: con la portada sola no
@@ -295,7 +297,7 @@ if (totalJs > 30 * 1024) fallo(`JS enviado ${(totalJs / 1024).toFixed(1)} KB gz 
 // `existsSync` antes de medir: og.png sale de `node scripts/generar-og.ts` y está gitignoreado, así que en un
 // clone limpio puede no estar. Sin esta guarda el script moría con un ENOENT en vez de decir qué falta.
 if (!existsSync(join(DIST, 'og.png'))) {
-  fallo('falta dist/og.png (lo genera `node scripts/generar-og.ts`, que corre como primer paso de `pnpm build`)');
+  fallo(`falta ${DIST}/og.png (lo genera \`node scripts/generar-og.ts\`, que corre como primer paso de \`pnpm build\`)`);
 } else {
   const og = statSync(join(DIST, 'og.png')).size;
   if (og > 300 * 1024) fallo(`og.png pesa ${(og / 1024).toFixed(0)} KB > 300 KB`);
