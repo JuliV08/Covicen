@@ -25,6 +25,11 @@ export default defineConfig({
   output: 'static',
   trailingSlash: 'always',
   build: { format: 'directory' },
+  // Las fotos de portada de las novedades (spec del gestor de contenidos, §7.4): viven en el dominio de la API y se
+  // bajan y optimizan al armar; lo publicado sale de /_astro/, nunca del sistema (lo mira el chequeo 18 de
+  // scripts/verificar.ts). `domains` compara solo el nombre del host, sin el puerto: con la API de prueba,
+  // 127.0.0.1:4329 entra por 127.0.0.1. Sin modo API no hay fotos remotas (los .md no traen portada).
+  image: { domains: apiHost ? [apiHost] : [] },
   // Sin @astrojs/react en v1: su entrypoint de cliente pesa ~60 KB gz aunque no haya islas.
   // Cuando haga falta una isla interactiva: `pnpm astro add react`.
   integrations: [

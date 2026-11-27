@@ -1,10 +1,38 @@
 import { describe, expect, it } from 'vitest';
-import { hrefsConEsquemaProhibido, jsonLdDe, linksInternos, normalizarHref, textoVisible } from '../../scripts/lib/html.ts';
+import { hrefsConEsquemaProhibido, jsonLdDe, linksInternos, normalizarHref, referenciasAHost, textoVisible } from '../../scripts/lib/html.ts';
 
 describe('linksInternos', () => {
   it('devuelve solo hrefs internos, sin anclas ni externos ni tel/mailto', () => {
     const html = `<a href="/tarifas/">a</a><a href="/obras/#x">b</a><a href="https://x.com">c</a><a href="tel:1">d</a><a href="mailto:a@b">e</a><a href="#arriba">f</a>`;
     expect(linksInternos(html)).toEqual(['/tarifas/', '/obras/']);
+  });
+
+  // La ruta termina en `?` o en `#`: `/tarifas/?x=1` y `/tarifas/#cuadro` son /tarifas/. Sin cortar la consulta, el
+  // chequeo de links rotos buscaba un archivo llamado «?x=1». El sistema replica esta regla para revisar los enlaces de
+  // una novedad antes de publicarla.
+  it('corta la consulta y el ancla antes de comparar con las rutas', () => {
+    const html = `<a href="/tarifas/?x=1">a</a><a href="/tarifas/#cuadro">b</a><a href="/?utm=1#arriba">c</a><a href="/obras/#x?y">d</a><a href="/?">e</a>`;
+    expect(linksInternos(html)).toEqual(['/tarifas/', '/tarifas/', '/', '/obras/', '/']);
+  });
+});
+
+describe('referenciasAHost', () => {
+  it('encuentra el host en src, srcset, href y content, y no marca lo de /_astro/', () => {
+    const html = [
+      '<img src="http://127.0.0.1:4329/media/x.jpg" alt="a">',
+      '<img src="/_astro/x.webp" srcset="/_astro/x-480.webp 480w, http://127.0.0.1:4329/media/x.jpg 1600w" alt="b">',
+      '<img data-src="http://127.0.0.1:4329/media/y.jpg" src="/_astro/x.webp" srcset="/_astro/x.webp 1x" alt="c">',
+      '<meta property="og:image" content="http://127.0.0.1:4329/media/x.jpg">',
+      '<a href="HTTP://127.0.0.1:4329/admin/">d</a>',
+      '<p>El texto que nombra 127.0.0.1 no es una referencia.</p>',
+    ].join('');
+    expect(referenciasAHost(html, '127.0.0.1')).toEqual([
+      'http://127.0.0.1:4329/media/x.jpg',
+      '/_astro/x-480.webp 480w, http://127.0.0.1:4329/media/x.jpg 1600w',
+      'http://127.0.0.1:4329/media/x.jpg',
+      'HTTP://127.0.0.1:4329/admin/',
+    ]);
+    expect(referenciasAHost('<img src="/_astro/x.webp" srcset="/_astro/x-480.webp 480w" alt="">', '127.0.0.1')).toEqual([]);
   });
 });
 

@@ -14,7 +14,10 @@ import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { esquemaPaginaNovedades, esquemaReglas, esquemaSello } from '../src/lib/datos/esquemas.ts';
+import { parseHTML } from 'linkedom';
+import sharp from 'sharp';
+import { loadEnv } from 'vite';
+import { esquemaPaginaNovedades, esquemaReglas, esquemaSello, type NovedadApi } from '../src/lib/datos/esquemas.ts';
 import { levantarApiDePrueba, PUERTO_DE_PRUEBA } from './api-de-prueba.ts';
 import { escapar } from './lib/reglas.ts';
 
@@ -89,15 +92,87 @@ export async function conApiDePrueba(pasos: string[], { puerto = PUERTO_DE_PRUEB
 
 const leerJson = (ruta: string): unknown => JSON.parse(readFileSync(ruta, 'utf8'));
 
+/** El bloque JSON-LD de tipo Article de una página, o undefined. */
+const articuloDe = (documento: Document): Record<string, unknown> | undefined =>
+  [...documento.querySelectorAll('script[type="application/ld+json"]')]
+    .map((s) => JSON.parse(s.textContent ?? 'null') as Record<string, unknown> | null)
+    .find((b) => b?.['@type'] === 'Article') ?? undefined;
+
+/** La foto de portada en el armado (W4, spec §7.4 y §8.7), para una novedad con foto y una sin foto:
+ *  - en la nota, encabezado → foto → cuerpo, sin texto adentro de la foto (nunca texto sobre la foto: spec §4), servida
+ *    desde /_astro/ (optimizada al armar, no desde la API) y con el alt que mandó la API;
+ *  - al compartir, la foto recortada: un .jpg de 1200×630 del armado, con la dirección absoluta del sitio; el Article
+ *    lleva la misma; la novedad sin foto, la imagen de siempre (og.png) y ninguna foto en la página;
+ *  - la tarjeta del listado lleva la foto con al menos dos variantes, todas en el armado. */
+async function chequeosDeLaFoto(dist: string, n: NovedadApi, listado: Document | null, sitio: string, base: string): Promise<string[]> {
+  const fallos: string[] = [];
+  const fallo = (m: string) => fallos.push(m);
+  const { slug, portada } = n;
+  const enElArmado = (ruta: string) => ruta.startsWith(base) && existsSync(join(dist, ruta.slice(base.length)));
+  const { document } = parseHTML(readFileSync(join(dist, 'novedades', slug, 'index.html'), 'utf8'));
+  const og = document.querySelector('meta[property="og:image"]')?.getAttribute('content') ?? '';
+  if (!portada) {
+    if (document.querySelector('article figure, article img')) fallo(`la novedad ${slug} no tiene foto y su página muestra una`);
+    const deSiempre = `${sitio}${base}og.png`;
+    if (og !== deSiempre) fallo(`la novedad ${slug} no tiene foto y se comparte con ${og}: tiene que ser la imagen de siempre (${deSiempre})`);
+    return fallos;
+  }
+
+  const header = document.querySelector('article > header');
+  const figura = header?.nextElementSibling?.tagName === 'FIGURE' ? header.nextElementSibling : null;
+  if (!figura || !figura.nextElementSibling?.classList.contains('prose-covicen')) {
+    fallo(`la novedad ${slug} tiene foto y su página no la muestra entre el encabezado y el cuerpo`);
+  } else {
+    const texto = (figura.textContent ?? '').trim();
+    if (texto) fallo(`la foto de la novedad ${slug} tiene texto adentro («${texto}»): nunca texto sobre la foto`);
+    const img = figura.querySelector('img');
+    const src = img?.getAttribute('src') ?? '';
+    if (!src.startsWith(`${base}_astro/`)) fallo(`la foto de la novedad ${slug} no salió optimizada en ${base}_astro/: ${src}`);
+    else if (!enElArmado(src)) fallo(`la foto de la novedad ${slug} apunta a ${src}, que no está en el armado`);
+    if (img?.getAttribute('alt') !== portada.alt) fallo(`la foto de la novedad ${slug} no tiene el texto alternativo que mandó la API`);
+  }
+
+  const prefijo = `${sitio}${base}_astro/`;
+  if (!og.startsWith(prefijo) || !og.endsWith('.jpg')) {
+    fallo(`el og:image de ${slug} tiene que ser su foto recortada (un .jpg en ${prefijo}), y es ${og}`);
+  } else if (!enElArmado(og.slice(sitio.length))) {
+    fallo(`el og:image de ${slug} apunta a ${og}, que no está en el armado`);
+  } else {
+    const { width, height } = await sharp(join(dist, og.slice(`${sitio}${base}`.length))).metadata();
+    if (width !== 1200 || height !== 630) fallo(`el og:image de ${slug} mide ${width}×${height}, y tiene que medir 1200×630`);
+  }
+  if (articuloDe(document)?.image !== og) fallo(`el Article de ${slug} no lleva la misma imagen que se comparte (${og})`);
+
+  const enLaTarjeta = listado?.querySelector(`a[href$="/novedades/${slug}/"]`)?.querySelector('img');
+  if (!enLaTarjeta) {
+    fallo(`la tarjeta de ${slug} en /novedades/ no lleva la foto`);
+  } else {
+    const variantes = (enLaTarjeta.getAttribute('srcset') ?? '').split(',').map((v) => v.trim().split(/\s+/)[0]!).filter(Boolean);
+    for (const v of variantes) if (!enElArmado(v)) fallo(`la tarjeta de ${slug} en /novedades/ pide ${v}, que no está en el armado`);
+    if (variantes.length < 2) {
+      fallo(`la tarjeta de ${slug} en /novedades/ tiene ${variantes.length} variante${variantes.length === 1 ? '' : 's'} de la foto: hacen falta al menos 2 para que el navegador elija según la pantalla`);
+    }
+  }
+  return fallos;
+}
+
 /** Lo propio del modo API sobre un armado ya verificado. Devuelve los fallos (vacío si está todo bien):
  *  - cada novedad de la API tiene su página, y ninguna de los .md del repo que la API no trae (el loader reemplazó al
  *    `glob`, no se sumó);
  *  - el sello dice `fuente: api` y trae, para cada novedad, la versión que mandó la API, ni una más;
- *  - las reglas traen el dominio de la API (lo que ninguna página puede nombrar). */
-export const chequeosDelModoApi = (
+ *  - las reglas traen el dominio de la API (lo que ninguna página puede nombrar);
+ *  - la foto de portada, en la nota, al compartir y en la tarjeta (`chequeosDeLaFoto`). `sitio` y `base` son los del
+ *    armado (PUBLIC_SITE_URL y PUBLIC_BASE_PATH). */
+export const chequeosDelModoApi = async (
   dist: string,
-  { apiHost, fixture = 'tests/fixtures/api/novedades.json', mdLocales = 'src/content/novedades' }: { apiHost: string; fixture?: string; mdLocales?: string },
-): string[] => {
+  {
+    apiHost,
+    sitio,
+    base = '/',
+    fixture = 'tests/fixtures/api/novedades.json',
+    mdLocales = 'src/content/novedades',
+  }: { apiHost: string; sitio: string; base?: string; fixture?: string; mdLocales?: string },
+): Promise<string[]> => {
   const fallos: string[] = [];
   const fallo = (m: string) => fallos.push(m);
   const novedades = esquemaPaginaNovedades.parse(leerJson(fixture)).results;
@@ -129,10 +204,21 @@ export const chequeosDelModoApi = (
     const reglas = esquemaReglas.parse(leerJson(rutaReglas));
     if (!reglas.frases.some((f) => f.patron === escapar(apiHost))) fallo(`las reglas no traen el dominio de la API (${apiHost})`);
   }
+
+  const rutaListado = join(dist, 'novedades', 'index.html');
+  const listado = existsSync(rutaListado) ? parseHTML(readFileSync(rutaListado, 'utf8')).document : null;
+  for (const n of novedades) {
+    // La que falta ya se dijo arriba.
+    if (existsSync(join(dist, 'novedades', n.slug, 'index.html'))) fallos.push(...(await chequeosDeLaFoto(dist, n, listado, sitio, base)));
+  }
   return fallos;
 };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  // El sitio y la base del armado, con la misma regla que src/lib/config.ts y scripts/verificar.ts.
+  const env = loadEnv(process.env.NODE_ENV ?? 'production', process.cwd(), '');
+  const sitio = (env.PUBLIC_SITE_URL || 'http://localhost:4321').replace(/\/+$/, '');
+  const base = `/${(env.PUBLIC_BASE_PATH || '/').replace(/^\/+|\/+$/g, '')}/`.replace('//', '/');
   let apiHost = '';
   const codigo = await conApiDePrueba([`pnpm build --outDir ${DIST_API}`, `node scripts/verificar.ts ${DIST_API}`], {
     alLevantar: (url) => {
@@ -144,7 +230,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.error(`\nverificar:api: un paso salió con el código ${codigo}. La API de prueba ya está abajo.`);
     process.exit(codigo);
   }
-  const fallos = chequeosDelModoApi(DIST_API, { apiHost });
+  const fallos = await chequeosDelModoApi(DIST_API, { apiHost, sitio, base });
   if (fallos.length) {
     console.error(`\nverificar:api: ${fallos.length} fallo(s) del modo API:\n- ${fallos.join('\n- ')}`);
     process.exit(1);

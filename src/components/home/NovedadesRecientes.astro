@@ -1,4 +1,5 @@
 ---
+import PortadaNovedad from '@/components/novedades/PortadaNovedad.astro';
 import Card from '@/components/ui/Card.astro';
 import Seccion from '@/components/ui/Seccion.astro';
 import type { Novedad } from '@/lib/datos/esquemas';
@@ -12,6 +13,7 @@ const { novedades } = Astro.props;
       {novedades.slice(0, 3).map((n, i) => (
         <li style={`--i: ${i}`}>
           <Card href={`/novedades/${n.slug}`} etiqueta={fechaLarga(n.fecha)}>
+            {n.portada && <PortadaNovedad slot="medio" portada={n.portada} variante="tarjeta" />}
             <h3 class="text-xl">{n.titulo}</h3>
             <p class="mt-2 text-texto-2">{n.resumen}</p>
           </Card>

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import sharp from 'sharp';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { esquemaPaginaNovedades, esquemaTarifario, esquemaTramo } from '@/lib/datos/esquemas';
 import { levantarApiDePrueba, PUERTO_DE_PRUEBA, type ApiDePrueba } from '../../scripts/api-de-prueba.ts';
 import { chequeosDelModoApi, conApiDePrueba, correr, cortar, DIST_API } from '../../scripts/verificar-api.ts';
@@ -199,43 +199,88 @@ describe('conApiDePrueba', () => {
 describe('chequeosDelModoApi', () => {
   const fixture = esquemaPaginaNovedades.parse(JSON.parse(readFileSync('tests/fixtures/api/novedades.json', 'utf8'))).results;
   const versiones = Object.fromEntries(fixture.map((n) => [n.slug, n.version]));
+  const conFoto = fixture.find((n) => n.portada)!;
+  const sinFoto = fixture.find((n) => !n.portada)!;
+  const SITIO = 'https://covicen.test';
+  const OG_FOTO = `${SITIO}/_astro/portada-og.jpg`;
+  const opciones = { apiHost: '127.0.0.1', sitio: SITIO, base: '/' };
   const reglas = (patron: string) => ({ armadoEn: '2026-11-27T12:00:00.000Z', frases: [{ patron, banderas: 'i', motivo: 'Enlaza al servidor del sistema.' }], rutas: ['/'] });
   const armado = (archivos: Record<string, unknown>) => {
     const dist = carpetaTemporal();
     for (const [ruta, contenido] of Object.entries(archivos)) {
       mkdirSync(dirname(join(dist, ruta)), { recursive: true });
-      writeFileSync(join(dist, ruta), typeof contenido === 'string' ? contenido : JSON.stringify(contenido));
+      writeFileSync(join(dist, ruta), typeof contenido === 'string' || Buffer.isBuffer(contenido) ? contenido : JSON.stringify(contenido));
     }
     return dist;
   };
+  // Lo que deja un armado bien hecho: la nota con la foto entre el encabezado y el cuerpo, la tarjeta del listado con
+  // sus variantes, el og:image de 1200×630 y el Article con la misma imagen.
+  const jpeg = (width: number, height: number) => sharp({ create: { width, height, channels: 3, background: '#1E4870' } }).jpeg().toBuffer();
+  let ogDeLaFoto: Buffer;
+  let ogChico: Buffer;
+  beforeAll(async () => {
+    [ogDeLaFoto, ogChico] = await Promise.all([jpeg(1200, 630), jpeg(800, 600)]);
+  });
+  const figura = (alt: string, src = '/_astro/portada-1280.webp', adentro = '') =>
+    `<figure class="portada-nota"><img src="${src}" srcset="/_astro/portada-960.webp 960w, /_astro/portada-1280.webp 1280w" alt="${alt}">${adentro}</figure>`;
+  const nota = (
+    n: (typeof fixture)[number],
+    {
+      og = n.portada ? OG_FOTO : `${SITIO}/og.png`,
+      medio = n.portada ? figura(n.portada.alt) : '',
+      imagen = n.portada ? og : undefined,
+      antes = '',
+    }: { og?: string; medio?: string; imagen?: string; antes?: string } = {},
+  ) =>
+    `<html><head><meta property="og:image" content="${og}">` +
+    `<script type="application/ld+json">${JSON.stringify({ '@type': 'Article', headline: n.titulo, ...(imagen ? { image: imagen } : {}) })}</script></head>` +
+    `<body><article>${antes}<header><p>fecha</p><h1>${n.titulo}</h1><p>bajada</p></header>${medio}<div class="prose-covicen"><p>Cuerpo.</p></div></article></body></html>`;
+  const variantes = '/_astro/portada-480.webp 480w, /_astro/portada-960.webp 960w, /_astro/portada-1280.webp 1280w';
+  const tarjeta = (n: (typeof fixture)[number], srcset = variantes) =>
+    `<li><a href="/novedades/${n.slug}/" class="card tarjeta">` +
+    (n.portada ? `<div class="tarjeta-medio"><img src="/_astro/portada-1280.webp" srcset="${srcset}" alt="${n.portada.alt}"></div>` : '') +
+    `<p class="eyebrow mb-3">fecha</p><div class="flex-1"><h2>${n.titulo}</h2></div></a></li>`;
+  const listado = (tarjetas = fixture.map((n) => tarjeta(n))) => `<html><body><ul>${tarjetas.join('')}</ul></body></html>`;
   const bueno = (): Record<string, unknown> => ({
-    ...Object.fromEntries(fixture.map((n) => [`novedades/${n.slug}/index.html`, '<html></html>'])),
+    ...Object.fromEntries(fixture.map((n) => [`novedades/${n.slug}/index.html`, nota(n)])),
+    'novedades/index.html': listado(),
+    '_astro/portada-480.webp': 'webp',
+    '_astro/portada-960.webp': 'webp',
+    '_astro/portada-1280.webp': 'webp',
+    '_astro/portada-og.jpg': ogDeLaFoto,
     'publicado.json': { armadoEn: '2026-11-27T12:00:00.000Z', fuente: 'api', colecciones: { novedades: versiones } },
     'reglas-de-publicacion.json': reglas('127\\.0\\.0\\.1'),
   });
+  const chequear = (archivos: Record<string, unknown>) => chequeosDelModoApi(armado(archivos), opciones);
+  const paginaDe = (n: (typeof fixture)[number]) => `novedades/${n.slug}/index.html`;
 
   it('el armado se llama dist-api (no pisa el dist/ que publica Pages)', () => {
     expect(DIST_API).toBe('dist-api');
     expect(readFileSync('.gitignore', 'utf8')).toMatch(/^dist-\*\/$/m);
   });
 
-  it('un armado bien hecho no tiene fallos', () => {
-    expect(chequeosDelModoApi(armado(bueno()), { apiHost: '127.0.0.1' })).toEqual([]);
+  it('un armado bien hecho no tiene fallos', async () => {
+    expect(await chequear(bueno())).toEqual([]);
   });
 
-  it('falta la página de una novedad de la API', () => {
-    const { [`novedades/${fixture[0]!.slug}/index.html`]: _, ...sinUna } = bueno();
-    expect(chequeosDelModoApi(armado(sinUna), { apiHost: '127.0.0.1' })).toEqual([`falta la página de la novedad ${fixture[0]!.slug}, que manda la API`]);
+  it('el fixture trae una novedad con foto y una sin foto', () => {
+    expect(conFoto).toBeDefined();
+    expect(sinFoto).toBeDefined();
   });
 
-  it('una novedad de los .md que la API no trae quiere decir que no leyó la API', () => {
-    const fallos = chequeosDelModoApi(armado({ ...bueno(), 'novedades/2026-08-26-que-cambia-el-7-de-octubre/index.html': '' }), { apiHost: '127.0.0.1' });
+  it('falta la página de una novedad de la API', async () => {
+    const { [paginaDe(fixture[0]!)]: _, ...sinUna } = bueno();
+    expect(await chequear(sinUna)).toEqual([`falta la página de la novedad ${fixture[0]!.slug}, que manda la API`]);
+  });
+
+  it('una novedad de los .md que la API no trae quiere decir que no leyó la API', async () => {
+    const fallos = await chequear({ ...bueno(), 'novedades/2026-08-26-que-cambia-el-7-de-octubre/index.html': '' });
     expect(fallos).toEqual(['la novedad 2026-08-26-que-cambia-el-7-de-octubre es de los .md del repo y la API no la trae: el armado no leyó la API']);
   });
 
-  it('el sello tiene que decir api y traer las versiones de la API, ni una más', () => {
+  it('el sello tiene que decir api y traer las versiones de la API, ni una más', async () => {
     const sello = { armadoEn: '2026-11-27T12:00:00.000Z', fuente: 'local', colecciones: { novedades: { ...versiones, [fixture[0]!.slug]: 'otra', sobra: 'x' } } };
-    const fallos = chequeosDelModoApi(armado({ ...bueno(), 'publicado.json': sello }), { apiHost: '127.0.0.1' });
+    const fallos = await chequear({ ...bueno(), 'publicado.json': sello });
     expect(fallos).toEqual([
       'el sello dice fuente «local», tiene que decir «api»',
       `el sello dice que ${fixture[0]!.slug} está en la versión otra y la API mandó ${fixture[0]!.version}`,
@@ -243,8 +288,61 @@ describe('chequeosDelModoApi', () => {
     ]);
   });
 
-  it('las reglas tienen que traer el dominio de la API', () => {
-    const fallos = chequeosDelModoApi(armado({ ...bueno(), 'reglas-de-publicacion.json': reglas('api\\.covicen\\.com\\.ar') }), { apiHost: '127.0.0.1' });
+  it('las reglas tienen que traer el dominio de la API', async () => {
+    const fallos = await chequear({ ...bueno(), 'reglas-de-publicacion.json': reglas('api\\.covicen\\.com\\.ar') });
     expect(fallos).toEqual(['las reglas no traen el dominio de la API (127.0.0.1)']);
+  });
+
+  // W4: encabezado → foto → cuerpo, y nunca texto sobre la foto (spec §4).
+  it('la foto de la nota va entre el encabezado y el cuerpo', async () => {
+    const fallos = await chequear({ ...bueno(), [paginaDe(conFoto)]: nota(conFoto, { medio: '', antes: figura(conFoto.portada!.alt) }) });
+    expect(fallos).toEqual([`la novedad ${conFoto.slug} tiene foto y su página no la muestra entre el encabezado y el cuerpo`]);
+  });
+
+  it('la foto de la nota no lleva texto adentro', async () => {
+    const fallos = await chequear({ ...bueno(), [paginaDe(conFoto)]: nota(conFoto, { medio: figura(conFoto.portada!.alt, undefined, '<figcaption>Foto: Covicen</figcaption>') }) });
+    expect(fallos).toEqual([`la foto de la novedad ${conFoto.slug} tiene texto adentro («Foto: Covicen»): nunca texto sobre la foto`]);
+  });
+
+  it('la foto de la nota sale optimizada de /_astro/, con el alt de la API', async () => {
+    const fallos = await chequear({ ...bueno(), [paginaDe(conFoto)]: nota(conFoto, { medio: figura('Otra cosa', conFoto.portada!.url) }) });
+    expect(fallos).toEqual([
+      `la foto de la novedad ${conFoto.slug} no salió optimizada en /_astro/: ${conFoto.portada!.url}`,
+      `la foto de la novedad ${conFoto.slug} no tiene el texto alternativo que mandó la API`,
+    ]);
+  });
+
+  it('se comparte con la foto: .jpg de 1200×630 del armado, absoluto y del sitio', async () => {
+    expect(await chequear({ ...bueno(), [paginaDe(conFoto)]: nota(conFoto, { og: `${SITIO}/og.png` }) })).toEqual([
+      `el og:image de ${conFoto.slug} tiene que ser su foto recortada (un .jpg en ${SITIO}/_astro/), y es ${SITIO}/og.png`,
+    ]);
+    expect(await chequear({ ...bueno(), '_astro/portada-og.jpg': ogChico })).toEqual([`el og:image de ${conFoto.slug} mide 800×600, y tiene que medir 1200×630`]);
+    const { '_astro/portada-og.jpg': _, ...sinOg } = bueno();
+    expect(await chequear(sinOg)).toEqual([`el og:image de ${conFoto.slug} apunta a ${OG_FOTO}, que no está en el armado`]);
+  });
+
+  it('el Article lleva la misma imagen que se comparte', async () => {
+    const fallos = await chequear({ ...bueno(), [paginaDe(conFoto)]: nota(conFoto, { imagen: `${SITIO}/otra.jpg` }) });
+    expect(fallos).toEqual([`el Article de ${conFoto.slug} no lleva la misma imagen que se comparte (${OG_FOTO})`]);
+  });
+
+  it('la novedad sin foto se comparte con la imagen de siempre y no muestra ninguna', async () => {
+    const fallos = await chequear({ ...bueno(), [paginaDe(sinFoto)]: nota(sinFoto, { og: OG_FOTO, medio: figura('Una foto') }) });
+    expect(fallos).toEqual([
+      `la novedad ${sinFoto.slug} no tiene foto y su página muestra una`,
+      `la novedad ${sinFoto.slug} no tiene foto y se comparte con ${OG_FOTO}: tiene que ser la imagen de siempre (${SITIO}/og.png)`,
+    ]);
+  });
+
+  it('la tarjeta del listado lleva la foto, con al menos dos variantes que están en el armado', async () => {
+    expect(await chequear({ ...bueno(), 'novedades/index.html': listado([tarjeta(sinFoto), tarjeta({ ...conFoto, portada: null })]) })).toEqual([
+      `la tarjeta de ${conFoto.slug} en /novedades/ no lleva la foto`,
+    ]);
+    expect(await chequear({ ...bueno(), 'novedades/index.html': listado([tarjeta(sinFoto), tarjeta(conFoto, '/_astro/portada-480.webp 480w, /_astro/no-esta.webp 960w')]) })).toEqual([
+      `la tarjeta de ${conFoto.slug} en /novedades/ pide /_astro/no-esta.webp, que no está en el armado`,
+    ]);
+    expect(await chequear({ ...bueno(), 'novedades/index.html': listado([tarjeta(sinFoto), tarjeta(conFoto, '/_astro/portada-480.webp 480w')]) })).toEqual([
+      `la tarjeta de ${conFoto.slug} en /novedades/ tiene 1 variante de la foto: hacen falta al menos 2 para que el navegador elija según la pantalla`,
+    ]);
   });
 });

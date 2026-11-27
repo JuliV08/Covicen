@@ -49,11 +49,14 @@ export const jsonLdMigas = (migas: Array<{ nombre: string; url: string }>): Json
   itemListElement: migas.map((m, i) => ({ '@type': 'ListItem', position: i + 1, name: m.nombre, item: m.url })),
 });
 
-export const jsonLdArticulo = (n: Novedad, url: string, sitio: string): JsonLd => ({
+/** `imagen`: la URL absoluta de la foto de portada tal como se comparte (la del og:image). Sin foto, el Article no la
+ *  lleva. */
+export const jsonLdArticulo = (n: Novedad, url: string, sitio: string, imagen?: string): JsonLd => ({
   '@context': 'https://schema.org',
   '@type': 'Article',
   headline: n.titulo,
   description: n.resumen,
+  ...(imagen ? { image: imagen } : {}),
   datePublished: n.fecha,
   dateModified: n.fecha,
   inLanguage: 'es-AR',

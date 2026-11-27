@@ -19,13 +19,24 @@ export const paginasDe = (dir: string): string[] => {
   return salida;
 };
 
-/** hrefs internos (empiezan con "/"), sin ancla, sin duplicar el protocolo. */
+/** hrefs internos (empiezan con "/"), sin consulta ni ancla, sin duplicar el protocolo. La ruta termina en el primer `?`
+ *  o `#`: `/tarifas/?x=1` y `/tarifas/#cuadro` son /tarifas/ (el sistema replica esta regla para revisar los enlaces de
+ *  una novedad antes de publicarla). */
 export const linksInternos = (html: string): string[] =>
   [...html.matchAll(/href="([^"]+)"/g)]
     .map((m) => m[1]!)
     .filter((h) => h.startsWith('/') && !h.startsWith('//'))
-    .map((h) => h.split('#')[0]!)
+    .map((h) => h.split(/[?#]/)[0]!)
     .filter((h) => h !== '');
+
+/** Los valores de `src`, `srcset`, `href` y `content` que nombran un host (sin distinguir mayúsculas): lo que una página
+ *  le pediría a ese servidor (una foto, un enlace, la imagen al compartir). Con el dominio de la API, tiene que dar
+ *  vacío: ninguna página publicada depende del sistema (spec del gestor de contenidos, §8.7). El texto que se lee no
+ *  cuenta; `data-src` y parecidos tampoco (el navegador no los pide). */
+export const referenciasAHost = (html: string, host: string): string[] => {
+  const buscado = host.toLowerCase();
+  return [...html.matchAll(/\s(?:src|srcset|href|content)\s*=\s*"([^"]*)"/gi)].map((m) => m[1]!).filter((v) => v.toLowerCase().includes(buscado));
+};
 
 /** Los únicos esquemas de href que el sitio usa. Todo lo demás (javascript:, data:, vbscript:…) es un fallo. */
 const ESQUEMAS_HREF = new Set(['http', 'https', 'tel', 'mailto']);

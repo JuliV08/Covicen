@@ -7,7 +7,8 @@ import { gzipSync } from 'node:zlib';
 import { FileSystemConfigLoader, HtmlValidate } from 'html-validate';
 import { loadEnv } from 'vite';
 import { contraste, leerTemas } from './lib/contraste.ts';
-import { archivosDe, existeDestino, hrefsConEsquemaProhibido, jsonLdDe, linksInternos, paginasDe, textoVisible } from './lib/html.ts';
+import { archivosDe, existeDestino, hrefsConEsquemaProhibido, jsonLdDe, linksInternos, paginasDe, referenciasAHost, textoVisible } from './lib/html.ts';
+import { apiHostDe } from './lib/integracion-reglas.ts';
 import { alcanzables } from './lib/solo-portada.ts';
 import { paresContraste } from './lib/pares.ts';
 import {
@@ -38,6 +39,8 @@ const gaActivo = idAnalyticsActivo(ID_GOOGLE_ANALYTICS, enProduccion);
 // ¿Este build va a parar a un hosting, o es alguien compilando en su máquina? `CI` lo pone GitHub Actions;
 // `AWS_APP_ID`, el build de Amplify. Sirve para exigir cosas que en local serían molestas y afuera son errores.
 const hospedado = Boolean(process.env.CI || process.env.AWS_APP_ID);
+// El dominio de la API en modo API (FUENTE_DATOS=api), con la misma regla que astro.config.mjs; null en modo local.
+const apiHost = apiHostDe(env);
 const DIST = process.argv[2] || 'dist';
 if (!existsSync(DIST)) {
   console.error(
@@ -171,6 +174,10 @@ for (const ruta of paginas) {
   // los va a mandar el backend (FUENTE_DATOS=api) y un `javascript:` en un href es ejecución de código con un click.
   // El contrato (lib/datos/esquemas) y esHttp (lib/rutas) lo atajan antes; esto lo comprueba sobre el HTML emitido.
   for (const h of new Set(hrefsConEsquemaProhibido(html))) fallo(`${nombre}: href con un esquema no permitido → ${h.slice(0, 60)}`);
+  // 18. Modo API (spec del gestor de contenidos, §7.4 y §8.7): ninguna página le pide nada al servidor del sistema. Las
+  // fotos de portada se bajan y se optimizan al armar (astro.config.mjs, `image.domains`); si una quedara con su
+  // dirección original, la web publicada dependería del sistema y se rompería el día que se mude o se caiga.
+  if (apiHost) for (const r of new Set(referenciasAHost(html, apiHost))) fallo(`${nombre}: apunta al servidor del sistema (${apiHost}) → ${r.slice(0, 120)}`);
 }
 
 // 6. contraste de tokens usados, en los dos temas (la lista de pares vive en scripts/lib/pares.ts)

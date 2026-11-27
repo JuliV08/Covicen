@@ -38,4 +38,12 @@ describe('JSON-LD', () => {
     expect(a['@type']).toBe('Article');
     expect(a.datePublished).toBe('2026-08-27');
   });
+  // Con foto de portada, la misma imagen que se comparte (og:image, 1200×630) va al Article.
+  it('jsonLdArticulo con imagen suma image; sin imagen no la tiene', () => {
+    const n = { slug: 'x', titulo: 'T', fecha: '2026-08-27', resumen: 'R', etiquetas: [], destacada: false, portada: null };
+    const conImagen = jsonLdArticulo(n, 'https://covicen.test/novedades/x/', 'https://covicen.test', 'https://covicen.test/_astro/foto.jpg');
+    expect(conImagen.image).toBe('https://covicen.test/_astro/foto.jpg');
+    const sinImagen = jsonLdArticulo(n, 'https://covicen.test/novedades/x/', 'https://covicen.test');
+    expect('image' in sinImagen).toBe(false);
+  });
 });
