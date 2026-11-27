@@ -34,7 +34,7 @@ describe('JSON-LD', () => {
     expect((m.itemListElement as Array<{ position: number }>)[1]?.position).toBe(2);
   });
   it('Article', () => {
-    const a = jsonLdArticulo({ slug: 'x', titulo: 'T', fecha: '2026-08-27', resumen: 'R', etiquetas: [], destacada: false }, 'https://covicen.test/novedades/x/', 'https://covicen.test');
+    const a = jsonLdArticulo({ slug: 'x', titulo: 'T', fecha: '2026-08-27', resumen: 'R', etiquetas: [], destacada: false, portada: null }, 'https://covicen.test/novedades/x/', 'https://covicen.test');
     expect(a['@type']).toBe('Article');
     expect(a.datePublished).toBe('2026-08-27');
   });

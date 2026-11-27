@@ -242,7 +242,63 @@ export const esquemaNovedadFrontmatter = z.object({
   destacada: z.boolean().default(false),
 });
 export type NovedadFrontmatter = z.infer<typeof esquemaNovedadFrontmatter>;
-export type Novedad = NovedadFrontmatter & { slug: string };
+
+/** La foto de portada de una novedad. `url` absoluta en el dominio de la API (el armado la baja y la optimiza: ninguna
+ *  página publicada apunta a la API). `alt` obligatorio si hay foto; `ancho` y `alto` en píxeles, del original. */
+export const esquemaPortada = z.object({
+  url,
+  alt: z.string().min(1).max(200),
+  ancho: z.number().int().positive(),
+  alto: z.number().int().positive(),
+});
+export type Portada = z.infer<typeof esquemaPortada>;
+
+/** La novedad tal como la manda la API pública (`GET /api/v1/novedades/`). `slug` es la dirección, fija desde la
+ *  primera publicación; `cuerpo`, el Markdown del repertorio del editor; `portada`, null sin foto; `version` cambia
+ *  con cada «Publicar cambios» y es lo que el sello informa al sistema para confirmar que llegó a la web. */
+export const esquemaNovedadApi = esquemaNovedadFrontmatter.extend({
+  slug,
+  cuerpo: z.string().min(1),
+  portada: esquemaPortada.nullable(),
+  version: z.string().min(1),
+});
+export type NovedadApi = z.infer<typeof esquemaNovedadApi>;
+
+/** Una página de la API pública (paginación por `limit`/`offset`, máx. 100 por página). */
+export const esquemaPaginaNovedades = z.object({
+  count: z.number().int().nonnegative(),
+  next: z.string().nullable(),
+  previous: z.string().nullable(),
+  results: z.array(esquemaNovedadApi),
+});
+
+/** El `schema` de la colección de novedades en los dos modos: los `.md` del repo no traen portada ni versión (la
+ *  portada queda en null y la versión la pone el `digest` de la entrada); la API trae las dos. */
+export const esquemaNovedadColeccion = esquemaNovedadFrontmatter.extend({
+  portada: esquemaPortada.nullable().default(null),
+  version: z.string().min(1).optional(),
+});
+/** `portada` siempre presente: null sin foto. */
+export type Novedad = z.infer<typeof esquemaNovedadColeccion> & { slug: string };
+
+/** El sello `/publicado.json` que deja cada armado en la raíz del sitio: qué versión de cada entrada quedó en la web.
+ *  `colecciones` = colección → slug → versión. El sistema lo lee para decir «En la web desde las HH:MM». */
+export const esquemaSello = z.object({
+  armadoEn: z.iso.datetime(),
+  fuente: z.enum(['local', 'api']),
+  colecciones: z.record(z.string(), z.record(z.string(), z.string().min(1))),
+});
+export type Sello = z.infer<typeof esquemaSello>;
+
+/** Las reglas `/reglas-de-publicacion.json` que deja cada armado: las frases que no pueden salir publicadas y las
+ *  rutas que existen en el sitio (para validar los enlaces internos del cuerpo). `patron` y `banderas` son el
+ *  `.source` y los `.flags` (sin `g`) de la RegExp de JS; `rutas` va sin `base` y con barra final en las páginas. */
+export const esquemaReglas = z.object({
+  armadoEn: z.iso.datetime(),
+  frases: z.array(z.object({ patron: z.string().min(1), banderas: z.string().regex(/^[imsuy]*$/), motivo: z.string().min(1) })),
+  rutas: z.array(z.string().regex(/^\//)),
+});
+export type Reglas = z.infer<typeof esquemaReglas>;
 
 export const esquemaPregunta = z.object({
   slug,

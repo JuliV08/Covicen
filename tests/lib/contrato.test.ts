@@ -1,6 +1,38 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { esquemaNovedadColeccion, esquemaPaginaNovedades, esquemaPortada, esquemaSello } from '@/lib/datos/esquemas';
 import { exportarContrato } from '../../scripts/exportar-contrato';
+
+// Forma mínima del JSON Schema que miran los tests de abajo (sin `any`: se tipa solo lo que se lee).
+type EsquemaObjeto = { type?: string; required: string[]; properties: Record<string, unknown> };
+
+describe('contrato de las novedades, del sello y de las reglas', () => {
+  it('novedades: la portada es nullable y exige alt, ancho y alto', () => {
+    const pagina = exportarContrato().novedades as {
+      properties: { results: { items: EsquemaObjeto & { properties: { portada: { anyOf: EsquemaObjeto[] } } } } };
+    };
+    const item = pagina.properties.results.items;
+    expect(item.required).toEqual(expect.arrayContaining(['slug', 'titulo', 'fecha', 'resumen', 'cuerpo', 'portada', 'version']));
+    const portada = item.properties.portada.anyOf.find((s) => s.type === 'object');
+    expect(portada?.required).toEqual(expect.arrayContaining(['url', 'alt', 'ancho', 'alto']));
+  });
+
+  it('el fixture de la API de novedades cumple el contrato', () => {
+    esquemaPaginaNovedades.parse(JSON.parse(readFileSync('tests/fixtures/api/novedades.json', 'utf8')));
+  });
+
+  it('una portada con url javascript: no pasa', () => {
+    expect(esquemaPortada.safeParse({ url: 'javascript:alert(1)', alt: 'x', ancho: 1, alto: 1 }).success).toBe(false);
+  });
+
+  it('la colección acepta una novedad local sin portada ni versión', () => {
+    expect(esquemaNovedadColeccion.parse({ titulo: 't', fecha: '2026-08-24', resumen: 'r' }).portada).toBeNull();
+  });
+
+  it('el sello no admite una versión vacía', () => {
+    expect(esquemaSello.safeParse({ armadoEn: '2026-11-24T06:00:00.000Z', fuente: 'api', colecciones: { novedades: { a: '' } } }).success).toBe(false);
+  });
+});
 
 describe('contrato exportado (docs/contrato)', () => {
   it('los JSON Schema commiteados coinciden con los esquemas Zod (si falla: pnpm contrato)', () => {
