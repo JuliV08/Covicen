@@ -1,5 +1,5 @@
 {
-  "armadoEn": "2026-11-27T15:15:36.168Z",
+  "armadoEn": "2026-11-27T15:40:50.666Z",
   "frases": [
     {
       "patron": "a confirmar",
@@ -69,212 +69,212 @@
     {
       "patron": "pasada 36",
       "banderas": "i",
-      "motivo": "Habla de los descuentos por frecuencia, que todavía no está confirmado para publicar."
+      "motivo": "Habla de los descuentos por frecuencia, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "pasada 45",
       "banderas": "i",
-      "motivo": "Habla de los descuentos por frecuencia, que todavía no está confirmado para publicar."
+      "motivo": "Habla de los descuentos por frecuencia, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "pasada 61",
       "banderas": "i",
-      "motivo": "Habla de los descuentos por frecuencia, que todavía no está confirmado para publicar."
+      "motivo": "Habla de los descuentos por frecuencia, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "descuentos? por frecuencia",
       "banderas": "i",
-      "motivo": "Habla de los descuentos por frecuencia, que todavía no está confirmado para publicar."
+      "motivo": "Habla de los descuentos por frecuencia, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "tarifas? diferencial",
       "banderas": "i",
-      "motivo": "Habla de la tarifa diferencial, que todavía no está confirmado para publicar."
+      "motivo": "Habla de la tarifa diferencial, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "tarifa vecinal",
       "banderas": "i",
-      "motivo": "Habla de la tarifa diferencial, que todavía no está confirmado para publicar."
+      "motivo": "Habla de la tarifa diferencial, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "frentista",
       "banderas": "i",
-      "motivo": "Habla de los trámites de vecinos frentistas y docentes, que todavía no está confirmado para publicar."
+      "motivo": "Habla de los trámites de vecinos frentistas y docentes, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "docente",
       "banderas": "i",
-      "motivo": "Habla de los trámites de vecinos frentistas y docentes, que todavía no está confirmado para publicar."
+      "motivo": "Habla de los trámites de vecinos frentistas y docentes, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "dos tarifas",
       "banderas": "i",
-      "motivo": "Habla de los recargos por pasar sin pagar, que todavía no está confirmado para publicar."
+      "motivo": "Habla de los recargos por pasar sin pagar, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "m[aá]s una tarifa",
       "banderas": "i",
-      "motivo": "Habla de los recargos por pasar sin pagar, que todavía no está confirmado para publicar."
+      "motivo": "Habla de los recargos por pasar sin pagar, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "tasa activa",
       "banderas": "i",
-      "motivo": "Habla de los recargos por pasar sin pagar, que todavía no está confirmado para publicar."
+      "motivo": "Habla de los recargos por pasar sin pagar, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "Banco Naci[oó]n",
       "banderas": "i",
-      "motivo": "Habla de los recargos por pasar sin pagar, que todavía no está confirmado para publicar."
+      "motivo": "Habla de los recargos por pasar sin pagar, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "pas(ar|aste|ás|an|é) sin pagar",
       "banderas": "i",
-      "motivo": "Habla de los recargos por pasar sin pagar, que todavía no está confirmado para publicar."
+      "motivo": "Habla de los recargos por pasar sin pagar, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "veces la tarifa",
       "banderas": "i",
-      "motivo": "Habla de los recargos por exceso de carga, que todavía no está confirmado para publicar."
+      "motivo": "Habla de los recargos por exceso de carga, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "exceso de carga",
       "banderas": "i",
-      "motivo": "Habla de los recargos por exceso de carga, que todavía no está confirmado para publicar."
+      "motivo": "Habla de los recargos por exceso de carga, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "exceso del \\d+ ?%",
       "banderas": "i",
-      "motivo": "Habla de los recargos por exceso de carga, que todavía no está confirmado para publicar."
+      "motivo": "Habla de los recargos por exceso de carga, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "categor[ií]as que van a regir",
       "banderas": "i",
-      "motivo": "Habla de las categorías que van a regir más adelante, que todavía no está confirmado para publicar."
+      "motivo": "Habla de las categorías que van a regir más adelante, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "permiso de circulaci[oó]n especial",
       "banderas": "i",
-      "motivo": "Habla de las categorías que van a regir más adelante, que todavía no está confirmado para publicar."
+      "motivo": "Habla de las categorías que van a regir más adelante, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "avance de (las )?obras",
       "banderas": "i",
-      "motivo": "Habla de los planes y avances de obras, que todavía no está confirmado para publicar."
+      "motivo": "Habla de los planes y avances de obras, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "plan de obras",
       "banderas": "i",
-      "motivo": "Habla de los planes y avances de obras, que todavía no está confirmado para publicar."
+      "motivo": "Habla de los planes y avances de obras, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "TelePASE sin costo",
       "banderas": "i",
-      "motivo": "Habla de TelePASE sin costo para el usuario, que todavía no está confirmado para publicar."
+      "motivo": "Habla de TelePASE sin costo para el usuario, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "TelePASE gratis",
       "banderas": "i",
-      "motivo": "Habla de TelePASE sin costo para el usuario, que todavía no está confirmado para publicar."
+      "motivo": "Habla de TelePASE sin costo para el usuario, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "dispositivo es gratis",
       "banderas": "i",
-      "motivo": "Habla de TelePASE sin costo para el usuario, que todavía no está confirmado para publicar."
+      "motivo": "Habla de TelePASE sin costo para el usuario, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "dispositivo,? sin cargo",
       "banderas": "i",
-      "motivo": "Habla de TelePASE sin costo para el usuario, que todavía no está confirmado para publicar."
+      "motivo": "Habla de TelePASE sin costo para el usuario, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "Gratis, y en todas las estaciones",
       "banderas": "i",
-      "motivo": "Habla de TelePASE sin costo para el usuario, que todavía no está confirmado para publicar."
+      "motivo": "Habla de TelePASE sin costo para el usuario, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "no tienen costo",
       "banderas": "i",
-      "motivo": "Habla de TelePASE sin costo para el usuario, que todavía no está confirmado para publicar."
+      "motivo": "Habla de TelePASE sin costo para el usuario, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "son gratuitos para el usuario",
       "banderas": "i",
-      "motivo": "Habla de TelePASE sin costo para el usuario, que todavía no está confirmado para publicar."
+      "motivo": "Habla de TelePASE sin costo para el usuario, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "es gratis: la adhesi",
       "banderas": "i",
-      "motivo": "Habla de TelePASE sin costo para el usuario, que todavía no está confirmado para publicar."
+      "motivo": "Habla de TelePASE sin costo para el usuario, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "Todos son gratuitos",
       "banderas": "i",
-      "motivo": "Habla de TelePASE sin costo para el usuario, que todavía no está confirmado para publicar."
+      "motivo": "Habla de TelePASE sin costo para el usuario, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "sanitarios p[uú]blicos",
       "banderas": "i",
-      "motivo": "Habla de los sanitarios públicos, que todavía no está confirmado para publicar."
+      "motivo": "Habla de los sanitarios públicos, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "cambiador",
       "banderas": "i",
-      "motivo": "Habla de los sanitarios públicos, que todavía no está confirmado para publicar."
+      "motivo": "Habla de los sanitarios públicos, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "Se habilita a los 90 d[ií]as",
       "banderas": "i",
-      "motivo": "Habla de la atención por WhatsApp, que todavía no está confirmado para publicar."
+      "motivo": "Habla de la atención por WhatsApp, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "Abrir WhatsApp",
       "banderas": "i",
-      "motivo": "Habla de la atención por WhatsApp, que todavía no está confirmado para publicar."
+      "motivo": "Habla de la atención por WhatsApp, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "correo y WhatsApp",
       "banderas": "i",
-      "motivo": "Habla de la atención por WhatsApp, que todavía no está confirmado para publicar."
+      "motivo": "Habla de la atención por WhatsApp, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "0800 o WhatsApp",
       "banderas": "i",
-      "motivo": "Habla de la atención por WhatsApp, que todavía no está confirmado para publicar."
+      "motivo": "Habla de la atención por WhatsApp, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "Datos de ejemplo",
       "banderas": "i",
-      "motivo": "Habla de la sección del estado de la traza, que todavía no está confirmado para publicar."
+      "motivo": "Habla de la sección del estado de la traza, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "Estado de la traza",
       "banderas": "i",
-      "motivo": "Habla de la sección del estado de la traza, que todavía no está confirmado para publicar."
+      "motivo": "Habla de la sección del estado de la traza, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "Inici[aá] tu tr[aá]mite",
       "banderas": "i",
-      "motivo": "Habla de la solicitud de trámites desde la web, que todavía no está confirmado para publicar."
+      "motivo": "Habla de la solicitud de trámites desde la web, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "id=\"formulario-tramites\"",
       "banderas": "",
-      "motivo": "Habla de la solicitud de trámites desde la web, que todavía no está confirmado para publicar."
+      "motivo": "Habla de la solicitud de trámites desde la web, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "id=\"formulario-telepase\"",
       "banderas": "",
-      "motivo": "Habla de las consultas de TelePASE por formulario, que todavía no está confirmado para publicar."
+      "motivo": "Habla de las consultas de TelePASE por formulario, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "Consultas sobre tu TelePASE",
       "banderas": "i",
-      "motivo": "Habla de las consultas de TelePASE por formulario, que todavía no está confirmado para publicar."
+      "motivo": "Habla de las consultas de TelePASE por formulario, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "gratis y con tiempos comprometidos",
       "banderas": "i",
-      "motivo": "Habla de la grúa gratis con tiempos comprometidos, que todavía no está confirmado para publicar."
+      "motivo": "Habla de la grúa gratis con tiempos comprometidos, y eso todavía no está confirmado para publicar."
     },
     {
       "patron": "Datos de ejemplo",

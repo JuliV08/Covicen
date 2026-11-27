@@ -15,6 +15,7 @@ import {
   TEXTOS_SIN_CERTIFICAR,
   VARIABLE_SIN_REEMPLAZAR,
   leerAvisosDeMuestra,
+  motivoDeProhibido,
   reglasDePublicacion,
 } from '../../scripts/lib/reglas.ts';
 import { apiHostDe, reglasDePublicacionIntegracion, rutasDe } from '../../scripts/lib/integracion-reglas.ts';
@@ -60,16 +61,28 @@ describe('reglasDePublicacion', () => {
     }
   });
 
-  it('las condicionadas salen solo con su interruptor apagado', () => {
-    const fuente = /tarifas? diferencial/i.source;
-    expect(reglasDePublicacion({ ...base, publicado: { ...publicado, tarifaDiferencial: false } }).frases).toContainEqual(conPatron(fuente));
-    expect(reglasDePublicacion({ ...base, publicado: { ...publicado, tarifaDiferencial: true } }).frases).not.toContainEqual(conPatron(fuente));
+  // Todas las claves, no una de muestra: con todos los interruptores apagados sale cada frase con el motivo de su
+  // interruptor; con todos prendidos, ninguna (las fijas quedan igual).
+  it('cada condicionada sale con su interruptor apagado y no sale con su interruptor prendido', () => {
+    const todos = (valor: boolean) => ({ ...publicado, ...Object.fromEntries(TEXTOS_SIN_CERTIFICAR.map(([clave]) => [clave, valor])) });
+    const apagados = reglasDePublicacion({ ...base, publicado: todos(false) }).frases;
+    const prendidos = reglasDePublicacion({ ...base, publicado: todos(true) }).frases;
+    let condicionadas = 0;
+    for (const [clave, patrones] of TEXTOS_SIN_CERTIFICAR) {
+      for (const r of patrones) {
+        condicionadas++;
+        const frase = { patron: r.source, banderas: r.flags.replace('g', '') };
+        expect(apagados, `${clave}: ${r} apagado`).toContainEqual({ ...frase, motivo: `Habla de ${DESCRIPCION_DE_INTERRUPTOR[clave]}, y eso todavía no está confirmado para publicar.` });
+        expect(prendidos, `${clave}: ${r} prendido`).not.toContainEqual(expect.objectContaining(frase));
+      }
+    }
+    expect(apagados.length - prendidos.length).toBe(condicionadas);
   });
 
   it('la condicionada le dice al redactor de qué habla, en criollo', () => {
     const { frases } = reglasDePublicacion({ ...base, publicado: { ...publicado, tarifaDiferencial: false } });
     expect(frases.find((f) => f.patron === /tarifas? diferencial/i.source)?.motivo).toBe(
-      'Habla de la tarifa diferencial, que todavía no está confirmado para publicar.',
+      'Habla de la tarifa diferencial, y eso todavía no está confirmado para publicar.',
     );
   });
 
@@ -82,15 +95,23 @@ describe('reglasDePublicacion', () => {
     for (const [clave, d] of Object.entries(DESCRIPCION_DE_INTERRUPTOR)) expect(d, clave).not.toMatch(/^el /i);
   });
 
+  // Por patrón, no por posición: reordenar PROHIBIDOS no puede cambiarle el motivo a nadie.
   it('cada frase fija lleva su propio motivo', () => {
     const { frases } = reglasDePublicacion(base);
-    const motivo = (r: RegExp) => frases.find((f) => f.patron === r.source)?.motivo ?? '';
-    const [aConfirmar, corredor, km681, efectivo] = PROHIBIDOS;
-    expect(motivo(aConfirmar!)).toMatch(/^Dice «a confirmar»: /);
-    expect(motivo(corredor!)).toContain('Corredor Vial del Centro');
-    expect(motivo(km681!)).toContain('681');
-    expect(motivo(efectivo!)).toContain('efectivo');
+    const motivo = (patron: string) => frases.find((f) => f.patron === patron)?.motivo ?? '';
+    const efectivo = PROHIBIDOS.find((r) => r.source.includes('efectivo'));
+    expect(motivo('a confirmar')).toMatch(/^Dice «a confirmar»: /);
+    expect(motivo('corredor vial del centro')).toContain('Corredor Vial del Centro');
+    expect(motivo(String.raw`\b681\b`)).toContain('681');
+    expect(motivo(efectivo!.source)).toMatch(/^Habla de pagar en efectivo/);
+    expect(new Set(PROHIBIDOS.map((r) => motivo(r.source))).size, 'dos expresiones con el mismo motivo').toBe(PROHIBIDOS.length);
     for (const f of frases) expect(f.motivo.length, f.patron).toBeGreaterThan(20);
+  });
+
+  it('el motivo de una prohibida se busca por su patrón, sin importar el orden ni el objeto', () => {
+    expect(motivoDeProhibido(/corredor vial del centro/i)).toContain('Corredor Vial del Centro');
+    expect(motivoDeProhibido(/a confirmar/i)).toMatch(/^Dice «a confirmar»/);
+    expect(() => motivoDeProhibido(/una prohibida nueva/i)).toThrow(/sin su motivo/);
   });
 
   it('verificar.ts no declara listas propias', () => {
@@ -180,6 +201,15 @@ describe('apiHostDe', () => {
   it('con api y sin API_URL devuelve null en vez de romper la config', () => {
     expect(apiHostDe({ FUENTE_DATOS: 'api', API_URL: '' })).toBeNull();
   });
+
+  // Mal escrita, `new URL` tira un «Invalid URL» que no dice qué variable ni qué se esperaba; sin protocolo
+  // (`localhost:8000`) ni siquiera tira: lee `localhost:` como protocolo y deja el dominio vacío.
+  it('con una API_URL mal escrita frena el armado diciendo qué variable y qué valor espera', () => {
+    for (const malEscrita of ['api.covicen.com.ar', 'localhost:8000', 'ftp://api.covicen.com.ar', 'https://']) {
+      expect(() => apiHostDe({ FUENTE_DATOS: 'api', API_URL: malEscrita }), malEscrita).toThrow(`API_URL no es una dirección válida: «${malEscrita}».`);
+      expect(() => apiHostDe({ FUENTE_DATOS: 'api', API_URL: malEscrita }), malEscrita).toThrow('por ejemplo https://api.covicen.com.ar');
+    }
+  });
 });
 
 describe('la integración del armado', () => {
@@ -230,6 +260,21 @@ describe('casos compartidos con el sistema (tests/fixtures/armado)', () => {
     expect(reglas.frases).toContainEqual(conPatron('api\\.covicen\\.com\\.ar'));
     expect(reglas.rutas).toContain('/novedades/');
     expect(reglas.rutas).not.toContain('/obras/');
+  });
+
+  // El fixture es la salida de reglasDePublicacion con TODOS los interruptores de TEXTOS_SIN_CERTIFICAR apagados (así
+  // trae las condicionadas enteras), `apiHost: 'api.covicen.com.ar'`, las rutas de un armado del sitio completo
+  // (`rutasDe('dist')`) y los avisos de muestra del repo, en JSON con dos espacios. Si una lista de reglas.ts cambia y el
+  // fixture no, el sistema corre su corpus contra reglas viejas. No mira publicado.ts: prender un interruptor no lo rompe.
+  it('el fixture trae cada expresión de las listas fijas y de todas las condicionadas', () => {
+    const fijas = [...PROHIBIDOS, ...PLAZOS_DE_RESPUESTA, ...PROHIBIDOS_USUARIO, VARIABLE_SIN_REEMPLAZAR, EMOJI];
+    const condicionadas = TEXTOS_SIN_CERTIFICAR.flatMap(([, patrones]) => [...patrones]);
+    const esperadas = [...fijas, ...condicionadas].map((r) => ({ patron: r.source, banderas: r.flags.replace('g', '') }));
+    esperadas.push({ patron: DATOS_DE_EJEMPLO, banderas: '' });
+    for (const e of esperadas) {
+      const esta = reglas.frases.some((f) => f.patron === e.patron && f.banderas === e.banderas);
+      expect(esta, `/${e.patron}/${e.banderas} no está en tests/fixtures/armado/reglas-de-publicacion.json: regenerá el fixture y revisá el corpus`).toBe(true);
+    }
   });
 
   it('el sello que acompaña cumple el contrato', () => {

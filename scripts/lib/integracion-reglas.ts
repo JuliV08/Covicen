@@ -28,9 +28,23 @@ export const rutasDe = (dist: string): string[] => {
 
 /** El dominio de la API que ninguna página puede nombrar: el `hostname` de API_URL (sin puerto: con
  *  `http://localhost:8000` es `localhost`), solo con FUENTE_DATOS=api. Sin API_URL devuelve null y deja que el que
- *  frene sea src/lib/config.ts, con su propio mensaje. */
-export const apiHostDe = (env: Record<string, string | undefined>): string | null =>
-  env.FUENTE_DATOS === 'api' && env.API_URL ? new URL(env.API_URL).hostname : null;
+ *  frene sea src/lib/config.ts, con su propio mensaje. Mal escrita, frena acá: `new URL` tiraría un «Invalid URL» que
+ *  no dice qué variable falló, y sin protocolo (`localhost:8000`) ni siquiera tira, deja el dominio vacío. */
+export const apiHostDe = (env: Record<string, string | undefined>): string | null => {
+  if (env.FUENTE_DATOS !== 'api' || !env.API_URL) return null;
+  let direccion: URL | null = null;
+  try {
+    direccion = new URL(env.API_URL);
+  } catch {
+    // Se explica abajo, con el mismo mensaje que el protocolo raro o el dominio vacío.
+  }
+  if (!direccion || !/^https?:$/.test(direccion.protocol) || !direccion.hostname) {
+    throw new Error(
+      `API_URL no es una dirección válida: «${env.API_URL}». Tiene que ser la dirección de la API del sistema, completa y con http:// o https:// adelante, por ejemplo https://api.covicen.com.ar`,
+    );
+  }
+  return direccion.hostname;
+};
 
 export const reglasDePublicacionIntegracion = (o: { apiHost: string | null }): AstroIntegration => ({
   name: 'covicen:reglas-de-publicacion',

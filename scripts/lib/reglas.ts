@@ -103,7 +103,7 @@ export const TEXTOS_SIN_CERTIFICAR = [
 /** Los interruptores de src/lib/publicado.ts que tienen frases en TEXTOS_SIN_CERTIFICAR. */
 export type ClaveConTextos = (typeof TEXTOS_SIN_CERTIFICAR)[number][0];
 
-/** Qué es cada interruptor, en criollo, para el motivo que lee el redactor: «Habla de ${esto}, que todavía no está
+/** Qué es cada interruptor, en criollo, para el motivo que lee el redactor: «Habla de ${esto}, y eso todavía no está
  *  confirmado para publicar.» Sin «el» adelante, que dejaría «de el» (lo mira tests/scripts/reglas.test.ts). */
 export const DESCRIPCION_DE_INTERRUPTOR: Record<ClaveConTextos, string> = {
   descuentosPorFrecuencia: 'los descuentos por frecuencia',
@@ -126,13 +126,25 @@ export const DESCRIPCION_DE_INTERRUPTOR: Record<ClaveConTextos, string> = {
 // El archivo /reglas-de-publicacion.json (spec §7.3). Cada frase lleva un `motivo`: lo que el sistema le muestra al
 // redactor al lado del campo, para que sepa qué cambiar sin entender la expresión.
 
-/** Uno por expresión de PROHIBIDOS, en el mismo orden (el test «cada frase fija lleva su propio motivo» los cruza). */
-const MOTIVOS_DE_PROHIBIDOS = [
-  'Dice «a confirmar»: la web no publica datos sin confirmar. Escribilo cuando esté confirmado, o sacá esa parte.',
-  'Dice «Corredor Vial del Centro»: ese nombre se sacó del sitio. Escribí «Tramo Centro» o «Covicen».',
-  'Tiene el número 681, que la web no publica: el largo oficial del tramo es 679 km. Si es otro dato (un kilómetro de la ruta, por ejemplo), consultalo con soporte antes de publicar.',
-  'Habla de pagar en efectivo: en la vía se cobra solo con medios electrónicos. Solo se puede decir que ya no se acepta («sin efectivo», «no se acepta en efectivo»).',
-];
+/** Uno por expresión de PROHIBIDOS, buscado por su patrón (`.source`) y no por su lugar en la lista: reordenarla no le
+ *  cambia el motivo a nadie. Una expresión nueva sin su motivo frena el armado (motivoDeProhibido). La de «efectivo»
+ *  se toma de la lista para no copiar su patrón, que es largo: es la única que nombra esa palabra. */
+const MOTIVOS_DE_PROHIBIDOS = new Map<string, string>([
+  [/a confirmar/i.source, 'Dice «a confirmar»: la web no publica datos sin confirmar. Escribilo cuando esté confirmado, o sacá esa parte.'],
+  [/corredor vial del centro/i.source, 'Dice «Corredor Vial del Centro»: ese nombre se sacó del sitio. Escribí «Tramo Centro» o «Covicen».'],
+  [/\b681\b/.source, 'Tiene el número 681, que la web no publica: el largo oficial del tramo es 679 km. Si es otro dato (un kilómetro de la ruta, por ejemplo), consultalo con soporte antes de publicar.'],
+  [
+    PROHIBIDOS.find((r) => r.source.includes('efectivo'))?.source ?? 'efectivo',
+    'Habla de pagar en efectivo: en la vía se cobra solo con medios electrónicos. Solo se puede decir que ya no se acepta («sin efectivo», «no se acepta en efectivo»).',
+  ],
+]);
+
+/** El motivo de una expresión de PROHIBIDOS, por su patrón. Sin motivo, frena: el redactor no sabría qué cambiar. */
+export const motivoDeProhibido = (r: RegExp): string => {
+  const motivo = MOTIVOS_DE_PROHIBIDOS.get(r.source);
+  if (!motivo) throw new Error(`${r} está en PROHIBIDOS sin su motivo en MOTIVOS_DE_PROHIBIDOS (scripts/lib/reglas.ts)`);
+  return motivo;
+};
 const MOTIVO_PLAZO = 'Promete un plazo de respuesta (en días o en horas): la web no se compromete a responder en un plazo. Sacá el plazo.';
 const MOTIVO_PLIEGO = 'Cita el pliego (PETG, PETP o la palabra «pliego»): la web no lo nombra. Decí lo mismo sin citarlo.';
 const MOTIVO_VARIABLE = 'Tiene una palabra entre llaves, como {nombre}: es un dato que quedó sin completar. Escribí el texto final.';
@@ -160,13 +172,8 @@ export const reglasDePublicacion = (o: {
   armadoEn: Date;
   avisosDeMuestra: string[];
 }): Reglas => {
-  const motivoDeProhibido = (r: RegExp, i: number): string => {
-    const motivo = MOTIVOS_DE_PROHIBIDOS[i];
-    if (!motivo) throw new Error(`${r} está en PROHIBIDOS sin su motivo en MOTIVOS_DE_PROHIBIDOS (scripts/lib/reglas.ts)`);
-    return motivo;
-  };
   const frases: Frase[] = [
-    ...PROHIBIDOS.map((r, i) => deRegExp(r, motivoDeProhibido(r, i))),
+    ...PROHIBIDOS.map((r) => deRegExp(r, motivoDeProhibido(r))),
     ...PLAZOS_DE_RESPUESTA.map((r) => deRegExp(r, MOTIVO_PLAZO)),
     ...PROHIBIDOS_USUARIO.map((r) => deRegExp(r, MOTIVO_PLIEGO)),
     deRegExp(VARIABLE_SIN_REEMPLAZAR, MOTIVO_VARIABLE),
@@ -174,7 +181,7 @@ export const reglasDePublicacion = (o: {
     ...TEXTOS_SIN_CERTIFICAR.flatMap(([clave, patrones]) =>
       o.publicado[clave] === true
         ? []
-        : patrones.map((r) => deRegExp(r, `Habla de ${DESCRIPCION_DE_INTERRUPTOR[clave]}, que todavía no está confirmado para publicar.`)),
+        : patrones.map((r) => deRegExp(r, `Habla de ${DESCRIPCION_DE_INTERRUPTOR[clave]}, y eso todavía no está confirmado para publicar.`)),
     ),
     deLiteral(DATOS_DE_EJEMPLO, MOTIVO_DATOS_DE_EJEMPLO),
     // Un aviso vacío sería una expresión vacía, que encuentra cualquier texto: frenaría toda publicación.
