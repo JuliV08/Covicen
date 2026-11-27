@@ -6,6 +6,8 @@
 // - Se baja del dominio de la API al armar y se publica la copia optimizada de /_astro/ (astro.config.mjs, `image`):
 //   ninguna página apunta al sistema.
 // - Es solo la imagen: nunca texto encima (spec §4). El marco lo pone quien la usa (Card.astro, la nota).
+// - El texto alternativo va solo en la nota. En la tarjeta la foto es decorativa (alt vacío): el enlace ya se nombra
+//   con el título, y la misma foto se describe en la nota (decisión del controlador, 27/11/2026).
 import { Image } from 'astro:assets';
 import type { Portada } from '@/lib/datos/esquemas';
 interface Props { portada: Portada; variante: 'tarjeta' | 'nota' }
@@ -32,7 +34,7 @@ const enLaNota = variante === 'nota';
 ---
 <Image
   src={portada.url}
-  alt={portada.alt}
+  alt={enLaNota ? portada.alt : ''}
   width={ultimo}
   height={Math.round(ultimo / PROPORCION)}
   widths={anchos}

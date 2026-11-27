@@ -40,9 +40,11 @@ const imagen = novedad.portada
     {/* La foto va DEBAJO del encabezado, nunca detrás de texto (spec §4), y un poco más ancha que el texto. El marco es
         el de las tarjetas (el anillo de luz, como el organigrama de Quiénes somos): la misma familia que la tarjeta con
         foto del listado. Sin overflow-hidden, que recortaría el halo de afuera: la que se redondea es la foto (abajo).
+        Sin el fundido de entrada (`revelar`) del encabezado y el cuerpo: es la imagen principal, se pide ya y con
+        prioridad, y el fundido la mostraría tarde (decisión del controlador, 27/11/2026).
         Sin foto, el cuerpo sigue al encabezado como siempre. */}
     {novedad.portada && (
-      <figure class="revelar tarjeta portada-nota mx-auto mt-10 max-w-4xl md:mt-12"><PortadaNovedad portada={novedad.portada} variante="nota" /></figure>
+      <figure class="tarjeta portada-nota mx-auto mt-10 max-w-4xl md:mt-12"><PortadaNovedad portada={novedad.portada} variante="nota" /></figure>
     )}
     <div class="prose-covicen revelar mx-auto mt-12 max-w-prose text-lg text-texto-2"><Content /></div>
     <div class="revelar mt-12 flex justify-center"><Boton href="/novedades" variante="secundario">Todas las novedades</Boton></div>

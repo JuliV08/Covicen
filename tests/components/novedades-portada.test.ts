@@ -61,12 +61,15 @@ describe('la tarjeta de una novedad', () => {
     expect(tarjeta.textContent).toContain(n.resumen);
   });
 
-  it('tarjeta con portada lleva la foto con su alt, antes del título', async () => {
+  it('tarjeta con portada lleva la foto antes del título, decorativa (alt vacío)', async () => {
     const [conFoto, sinFoto] = [novedad(1, foto), novedad(2)];
     const documento = await renderizar(NovedadesRecientes, { props: { novedades: [conFoto, sinFoto] } });
     const tarjeta = tarjetaDe(documento, conFoto);
     const img = tarjeta.querySelector('img')!;
-    expect(img.getAttribute('alt')).toBe(foto.alt);
+    // Decisión del controlador (27/11/2026): en la tarjeta la foto no se describe. El enlace ya se nombra con el título,
+    // y el lector de pantalla no tiene que oír la descripción antes; la foto se describe en la nota.
+    expect(img.hasAttribute('alt')).toBe(true);
+    expect(img.getAttribute('alt')).toBe('');
     const html = tarjeta.outerHTML;
     expect(html.indexOf('<img')).toBeLessThan(html.indexOf('<h3'));
     // De borde a borde, arriba de todo: lo primero de la tarjeta es la foto y después la fecha.
@@ -88,7 +91,7 @@ describe('la tarjeta de una novedad', () => {
     const [conFoto, sinFoto] = [novedad(1, foto), novedad(2)];
     estado.novedades = [conFoto, sinFoto];
     const documento = await renderizar(ListadoNovedades, { request: new Request('https://covicen.test/novedades/') });
-    expect(tarjetaDe(documento, conFoto).querySelector('img')!.getAttribute('alt')).toBe(foto.alt);
+    expect(tarjetaDe(documento, conFoto).querySelector('img')!.getAttribute('alt')).toBe('');
     expect(tarjetaDe(documento, conFoto).firstElementChild!.classList.contains('tarjeta-medio')).toBe(true);
     expect(tarjetaDe(documento, sinFoto).querySelector('img')).toBeNull();
     expect(tarjetaDe(documento, sinFoto).firstElementChild!.getAttribute('class')).toBe('eyebrow mb-3');
@@ -110,7 +113,11 @@ describe('la nota de una novedad', () => {
     expect(figure.textContent!.trim()).toBe('');
     const img = figure.querySelector('img')!;
     expect(img.getAttribute('alt')).toBe(foto.alt);
-    // Es lo primero grande que se ve: se pide ya y con prioridad.
+    // Es lo primero grande que se ve: se pide ya y con prioridad, y sin el fundido de entrada, que la mostraría tarde
+    // (decisión del controlador, 27/11/2026). El encabezado y el cuerpo siguen con el suyo.
+    expect(figure.classList.contains('revelar')).toBe(false);
+    expect(header.classList.contains('revelar')).toBe(true);
+    expect(figure.nextElementSibling!.classList.contains('revelar')).toBe(true);
     expect(img.getAttribute('loading')).toBe('eager');
     expect(img.getAttribute('fetchpriority')).toBe('high');
     expect(Number(img.getAttribute('width')) / Number(img.getAttribute('height'))).toBeCloseTo(16 / 9, 2);

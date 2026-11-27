@@ -238,7 +238,7 @@ describe('chequeosDelModoApi', () => {
   const variantes = '/_astro/portada-480.webp 480w, /_astro/portada-960.webp 960w, /_astro/portada-1280.webp 1280w';
   const tarjeta = (n: (typeof fixture)[number], srcset = variantes) =>
     `<li><a href="/novedades/${n.slug}/" class="card tarjeta">` +
-    (n.portada ? `<div class="tarjeta-medio"><img src="/_astro/portada-1280.webp" srcset="${srcset}" alt="${n.portada.alt}"></div>` : '') +
+    (n.portada ? `<div class="tarjeta-medio"><img src="/_astro/portada-1280.webp" srcset="${srcset}" alt=""></div>` : '') +
     `<p class="eyebrow mb-3">fecha</p><div class="flex-1"><h2>${n.titulo}</h2></div></a></li>`;
   const listado = (tarjetas = fixture.map((n) => tarjeta(n))) => `<html><body><ul>${tarjetas.join('')}</ul></body></html>`;
   const bueno = (): Record<string, unknown> => ({
