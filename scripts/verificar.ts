@@ -7,7 +7,18 @@ import { gzipSync } from 'node:zlib';
 import { FileSystemConfigLoader, HtmlValidate } from 'html-validate';
 import { loadEnv } from 'vite';
 import { contraste, leerTemas } from './lib/contraste.ts';
-import { archivosDe, existeDestino, hrefsConEsquemaProhibido, jsonLdDe, linksInternos, paginasDe, referenciasAHost, textoVisible } from './lib/html.ts';
+import {
+  REPERTORIO_DEL_EDITOR,
+  archivosDe,
+  etiquetasFueraDelRepertorio,
+  existeDestino,
+  hrefsConEsquemaProhibido,
+  jsonLdDe,
+  linksInternos,
+  paginasDe,
+  referenciasAHost,
+  textoVisible,
+} from './lib/html.ts';
 import { apiHostDe } from './lib/integracion-reglas.ts';
 import { alcanzables } from './lib/solo-portada.ts';
 import { paresContraste } from './lib/pares.ts';
@@ -178,6 +189,14 @@ for (const ruta of paginas) {
   // fotos de portada se bajan y se optimizan al armar (astro.config.mjs, `image.domains`); si una quedara con su
   // dirección original, la web publicada dependería del sistema y se rompería el día que se mude o se caiga.
   if (apiHost) for (const r of new Set(referenciasAHost(html, apiHost))) fallo(`${nombre}: apunta al servidor del sistema (${apiHost}) → ${r.slice(0, 120)}`);
+  // 19. Modo API (27/11/2026): el cuerpo de cada novedad, solo con las etiquetas del repertorio del editor. El sistema lo
+  // valida antes de publicar, pero su validador (markdown-it) y el procesador de Markdown de la web no leen igual, y
+  // cuerpos que allá pasaban salían acá con fotos externas, código o notas al pie. La web es la última barrera.
+  if (apiHost && /^novedades\/[^/]+\/index\.html$/.test(nombre)) {
+    const fuera = etiquetasFueraDelRepertorio(html);
+    if (fuera === null) fallo(`${nombre}: no se encuentra el cuerpo de la novedad (.prose-covicen) para revisar sus etiquetas`);
+    else for (const t of fuera) fallo(`${nombre}: el cuerpo de la novedad trae <${t}>, que no está en el repertorio del editor (${[...REPERTORIO_DEL_EDITOR].join(', ')})`);
+  }
 }
 
 // 6. contraste de tokens usados, en los dos temas (la lista de pares vive en scripts/lib/pares.ts)

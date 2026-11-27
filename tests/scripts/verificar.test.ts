@@ -39,4 +39,33 @@ describe('scripts/verificar.ts', () => {
     const local = verificar(dist, { FUENTE_DATOS: '', API_URL: '', PUBLIC_SITIO_COMPLETO: 'true' });
     expect(local.stderr).not.toContain('apunta al servidor del sistema');
   });
+
+  // Chequeo 19 (pedido del controlador, 27/11/2026): en modo API, el cuerpo de cada novedad solo trae etiquetas del
+  // repertorio del editor. La web es la última barrera si el validador del sistema deja pasar algo.
+  it('en modo API, el cuerpo de una novedad con etiquetas fuera del repertorio no pasa', () => {
+    const dist = mkdtempSync(join(tmpdir(), 'covicen-verificar-'));
+    carpetas.push(dist);
+    mkdirSync(join(dist, '_astro'));
+    mkdirSync(join(dist, 'novedades', 'con-tabla'), { recursive: true });
+    mkdirSync(join(dist, 'novedades', 'sin-cuerpo'), { recursive: true });
+    const nota = (cuerpo: string) =>
+      `<!doctype html><html lang="es-AR"><head><title>x</title></head><body><article><header><h1>x</h1></header>${cuerpo}</article></body></html>`;
+    writeFileSync(join(dist, 'index.html'), nota('<div class="prose-covicen"><table><tr><td>la home no es una novedad</td></tr></table></div>'));
+    writeFileSync(join(dist, 'novedades', 'index.html'), nota('<ul><li>listado</li></ul>'));
+    writeFileSync(join(dist, 'novedades', 'con-tabla', 'index.html'), nota('<div class="prose-covicen"><p>a</p><table><tbody><tr><td>b</td></tr></tbody></table><p><img src="/x.jpg" alt=""></p></div>'));
+    writeFileSync(join(dist, 'novedades', 'sin-cuerpo', 'index.html'), nota('<p>sin el contenedor del cuerpo</p>'));
+    const conApi = verificar(dist, { FUENTE_DATOS: 'api', API_URL: 'http://127.0.0.1:4329', PUBLIC_SITIO_COMPLETO: 'true' });
+    expect(conApi.status).toBe(1);
+    const repertorio = 'p, h2, h3, ul, ol, li, strong, em, a, br';
+    expect(conApi.stderr).toContain(`- novedades/con-tabla/index.html: el cuerpo de la novedad trae <table>, que no está en el repertorio del editor (${repertorio})`);
+    expect(conApi.stderr).toContain(`- novedades/con-tabla/index.html: el cuerpo de la novedad trae <img>, que no está en el repertorio del editor (${repertorio})`);
+    expect(conApi.stderr).toContain('- novedades/sin-cuerpo/index.html: no se encuentra el cuerpo de la novedad (.prose-covicen) para revisar sus etiquetas');
+    // Solo las páginas de novedad (ni la home ni el listado), y una vez por etiqueta: table, tbody, tr, td, img.
+    expect(conApi.stderr.match(/no está en el repertorio del editor/g)).toHaveLength(5);
+    expect(conApi.stderr).not.toMatch(/- (index\.html|novedades\/index\.html): (el cuerpo|no se encuentra el cuerpo)/);
+    // En modo local los cuerpos son los .md del repo: este chequeo no corre.
+    const local = verificar(dist, { FUENTE_DATOS: '', API_URL: '', PUBLIC_SITIO_COMPLETO: 'true' });
+    expect(local.stderr).not.toContain('repertorio del editor');
+    expect(local.stderr).not.toContain('no se encuentra el cuerpo');
+  });
 });

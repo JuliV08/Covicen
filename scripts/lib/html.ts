@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { parseHTML } from 'linkedom';
 
 /** Lista recursiva de TODOS los archivos bajo un directorio. */
 export const archivosDe = (dir: string): string[] =>
@@ -36,6 +37,22 @@ export const linksInternos = (html: string): string[] =>
 export const referenciasAHost = (html: string, host: string): string[] => {
   const buscado = host.toLowerCase();
   return [...html.matchAll(/\s(?:src|srcset|href|content)\s*=\s*"([^"]*)"/gi)].map((m) => m[1]!).filter((v) => v.toLowerCase().includes(buscado));
+};
+
+/** Las etiquetas que puede tener el cuerpo de una novedad: las del repertorio del editor del sistema (spec del gestor de
+ *  contenidos). Lo que la web le agrega sola a esas etiquetas son atributos (los `id` de los títulos), no etiquetas. */
+export const REPERTORIO_DEL_EDITOR: ReadonlySet<string> = new Set(['p', 'h2', 'h3', 'ul', 'ol', 'li', 'strong', 'em', 'a', 'br']);
+
+/** Las etiquetas del cuerpo de una nota (`article .prose-covicen`: ni el encabezado ni la foto de portada) que no son
+ *  del repertorio del editor, sin repetir y en el orden en que aparecen. `null` si la página no tiene ese cuerpo: así
+ *  un cambio de clase no se lee como «está todo bien». Es la última barrera en modo API: el validador del sistema y el
+ *  procesador de Markdown de la web no leen igual (markdown-it contra el de Astro), y algo que allá pasó como texto acá
+ *  puede salir como una foto externa, código o una nota al pie. */
+export const etiquetasFueraDelRepertorio = (html: string): string[] | null => {
+  const cuerpo = parseHTML(html).document.querySelector('article .prose-covicen');
+  if (!cuerpo) return null;
+  const etiquetas = [...cuerpo.querySelectorAll('*')].map((e) => e.tagName.toLowerCase());
+  return [...new Set(etiquetas.filter((t) => !REPERTORIO_DEL_EDITOR.has(t)))];
 };
 
 /** Los únicos esquemas de href que el sitio usa. Todo lo demás (javascript:, data:, vbscript:…) es un fallo. */
