@@ -54,6 +54,30 @@ afterEach(() => {
   for (const d of temporales.splice(0)) rmSync(d, { recursive: true, force: true });
 });
 
+// 8. Foco 5 del plan: «⚠️ Corte en RN 9» es el título típico de una novedad. Hasta el 28/11/2026 la clase cubría solo
+// U+1F300 a U+1FAFF, y los emojis del teclado que viven en el plano básico (⚠ ✅ ☎ ❤) pasaban en la web y en el sistema.
+describe('EMOJI', () => {
+  it.each([
+    ['⚠️ Corte en RN 9', 'la advertencia con el selector de emoji'],
+    ['Tramo habilitado ✅', 'la tilde verde'],
+    ['☎ Atención al usuario', 'el teléfono sin selector'],
+    ['Gracias por la paciencia ❤', 'el corazón sin selector'],
+    ['Gracias por la paciencia ❤️', 'el corazón con el selector U+FE0F'],
+    ['▶️ Mirá el video', 'un signo de texto que el selector vuelve emoji'],
+    ['⏰ Nuevo horario', 'el despertador, fuera de los bloques de símbolos'],
+    ['Feliz día de la Bandera 🇦🇷', 'la bandera, antes de U+1F300'],
+    ['Obra en el km 120 🚧', 'el cono, que ya frenaba'],
+  ])('frena «%s»: %s', (texto) => {
+    expect(EMOJI.test(texto)).toBe(true);
+  });
+
+  it('deja pasar los signos que la web usa: grado, raya, puntos suspensivos, comillas tipográficas, ®, × y la flecha', () => {
+    for (const texto of ['38 °C', 'km 120 – 130', 'Seguí…', '«despacio» y “sin apuro”', 'Covicen®', '2 × 1', 'Seguí → RN 9']) {
+      expect(EMOJI.test(texto), texto).toBe(false);
+    }
+  });
+});
+
 describe('reglasDePublicacion', () => {
   it('cada expresión de las listas sale en el archivo', () => {
     const { frases } = reglasDePublicacion(base);
@@ -118,7 +142,7 @@ describe('reglasDePublicacion', () => {
   it('verificar.ts no declara listas propias', () => {
     const fuente = readFileSync('scripts/verificar.ts', 'utf8');
     expect(fuente).not.toMatch(/const [A-Z_]+ = \[\//);
-    expect(fuente).not.toContain('\\u{1F300}');
+    expect(fuente).not.toMatch(/\\u\{1F|\\u2600/);
   });
 
   it('con apiHost suma el dominio de la API escapado', () => {
@@ -300,8 +324,9 @@ describe('casos compartidos con el sistema (tests/fixtures/armado)', () => {
 
   it('el corpus tiene forma y tamaño razonables', () => {
     expect(casos.length).toBeGreaterThanOrEqual(25);
-    // 43 desde el 28/11/2026: los casos de «efectivo» con guion (la dirección de una nota y el id de un subtítulo).
-    expect(casos.length).toBeLessThanOrEqual(43);
+    // 52 desde el 28/11/2026: los casos de «efectivo» con guion (la dirección de una nota y el id de un subtítulo) y
+    // los emojis del plano básico (⚠ ✅ ☎ ❤, con y sin selector), el despertador y la bandera.
+    expect(casos.length).toBeLessThanOrEqual(52);
     for (const c of casos) {
       expect(typeof c.texto).toBe('string');
       expect(typeof c.debeFrenar).toBe('boolean');

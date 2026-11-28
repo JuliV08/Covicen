@@ -1,5 +1,5 @@
 {
-  "armadoEn": "2026-11-28T10:08:39.307Z",
+  "armadoEn": "2026-11-28T12:13:00.007Z",
   "frases": [
     {
       "patron": "a confirmar",
@@ -62,7 +62,7 @@
       "motivo": "Tiene una palabra entre llaves, como {nombre}: es un dato que quedó sin completar. Escribí el texto final."
     },
     {
-      "patron": "[\\u{1F300}-\\u{1FAFF}]",
+      "patron": "[\\u231A\\u231B\\u23E9-\\u23EC\\u23F0\\u23F3\\u25FD\\u25FE\\u2600-\\u27BF\\u2B1B\\u2B1C\\u2B50\\u2B55\\uFE0F\\u{1F000}-\\u{1FAFF}]",
       "banderas": "u",
       "motivo": "Tiene un emoji: la web no los usa. Sacalo."
     },
@@ -319,6 +319,8 @@
     "/novedades/2026-08-24-adjudicacion-tramo-centro/",
     "/novedades/2026-08-26-que-cambia-el-7-de-octubre/",
     "/novedades/2026-10-11-nuevo-cuadro-tarifario/",
+    "/novedades/2026-11-28-como-comunicarte-con-covicen/",
+    "/novedades/2026-11-28-peajes-sin-efectivo/",
     "/peajes/carcarana/",
     "/peajes/franck/",
     "/peajes/james-craik/",

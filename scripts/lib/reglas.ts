@@ -45,7 +45,19 @@ export const PROHIBIDOS_USUARIO = [/\bPET[GP]\b/, /\bpliego/i];
 // Sin la bandera `g` (el archivo de reglas las lleva sin `g`): para recorrer todas, `new RegExp(VARIABLE_SIN_REEMPLAZAR, 'g')`.
 export const VARIABLE_SIN_REEMPLAZAR = /\{[\w.áéíóúñ]+\}/;
 // 8. Emojis en la UI: el sitio no los usa.
-export const EMOJI = /[\u{1F300}-\u{1FAFF}]/u;
+// Hasta el 28/11/2026 era solo U+1F300 a U+1FAFF, y pasaban los del teclado que viven en el plano básico: «⚠️ Corte en
+// RN 9» es el título típico de una novedad. Ahora, por partes:
+// - U+2600 a U+27BF, los bloques de símbolos varios y dingbats (⚠ ✅ ☎ ❤ ☀), con o sin selector;
+// - los que se dibujan como emoji sin selector y viven fuera de esos bloques (Emoji_Presentation de Unicode): ⌚ ⌛
+//   (U+231A, U+231B), ⏩ a ⏬ (U+23E9 a U+23EC), ⏰ (U+23F0), ⏳ (U+23F3), ◽ ◾ (U+25FD, U+25FE), ⬛ ⬜ (U+2B1B,
+//   U+2B1C), ⭐ (U+2B50) y ⭕ (U+2B55);
+// - U+FE0F, el selector que convierte en emoji un signo de texto (▶️ ↗️ ℹ️): solo, sin el signo, ya frena;
+// - U+1F000 a U+1FAFF, el plano de los emojis. Arranca en U+1F000 y no en U+1F300 para tomar las banderas (🇦🇷 son
+//   dos letras regionales, U+1F1E6 a U+1F1FF) y los recuadros como 🅿 y 🆕.
+// Lo que la web sí usa queda afuera: el grado, la raya, los puntos suspensivos, las comillas tipográficas, ® y →.
+// Sin `\p{}`: el sistema traduce esta expresión a Python a mano (`_como_python`), y cada \uHHHH y \u{…} pasa tal cual.
+export const EMOJI =
+  /[\u231A\u231B\u23E9-\u23EC\u23F0\u23F3\u25FD\u25FE\u2600-\u27BF\u2B1B\u2B1C\u2B50\u2B55\uFE0F\u{1F000}-\u{1FAFF}]/u;
 // 16d. El cartel de muestra del estado de la traza: ninguna página lo trae.
 export const DATOS_DE_EJEMPLO = 'Datos de ejemplo';
 
