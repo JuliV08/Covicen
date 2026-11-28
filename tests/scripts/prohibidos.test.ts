@@ -75,6 +75,16 @@ describe('efectivo, solo para decir que ya no hay', () => {
       expect(efectivo!.test(texto), `bloquea «${texto}»`).toBe(false);
     }
   });
+  // El id que la web le pone a un subtítulo (github-slugger) conserva los acentos: «## No se acepta más en efectivo»
+  // queda `no-se-acepta-más-en-efectivo`. La dirección de una nota sale sin acentos (`mas`): valen las dos.
+  it('deja pasar la negación con guion en el id de un subtítulo, que conserva el acento de «más»', () => {
+    for (const texto of [
+      '<h2 id="no-se-acepta-más-en-efectivo">No se acepta más en efectivo</h2>',
+      '<h2 id="ya-no-se-acepta-más-el-pago-en-efectivo">Ya no se acepta más el pago en efectivo</h2>',
+    ]) {
+      expect(efectivo!.test(texto), `bloquea «${texto}»`).toBe(false);
+    }
+  });
   it('con guion frena lo mismo que con espacio', () => {
     for (const texto of [
       '/novedades/2026-11-28-paga-en-efectivo/',

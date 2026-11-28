@@ -29,6 +29,7 @@
   { "texto": "efectivoé", "debeFrenar": true, "motivo": "\\b de JS: la é corta la palabra después de «efectivo». Con \\b Unicode no frenaría." },
   { "texto": "/novedades/2026-11-28-peajes-sin-efectivo/", "debeFrenar": false, "motivo": "La dirección de una nota: «sin» y «efectivo» unidos con guion. Es la misma negación que con espacio." },
   { "texto": "/novedades/2026-11-28-paga-en-efectivo/", "debeFrenar": true, "motivo": "Con guion, «efectivo» sin negar frena igual que con espacio." },
+  { "texto": "<h2 id=\"no-se-acepta-más-en-efectivo\">", "debeFrenar": false, "motivo": "El id de un subtítulo conserva el acento de «más»: es la misma negación con guion." },
   { "texto": "Respuesta en 5 días hábiles.", "debeFrenar": true, "motivo": "Plazo de respuesta con un dígito ASCII (\\d)." },
   { "texto": "Respuesta en ５ días hábiles.", "debeFrenar": false, "motivo": "５ es un dígito de ancho completo: \\d de JS solo toma 0-9. Con \\d Unicode frenaría." },
   { "texto": "Te respondemos en 10 días.", "debeFrenar": true, "motivo": "respond\\w* seguido de un plazo." },

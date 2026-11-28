@@ -13,14 +13,15 @@ import type { ClavePublicada } from '../../src/lib/publicado.ts';
 // «efectiva» ni «efectivamente»: en este sitio «efectivo» siempre quiso decir plata en mano. Desde el 05/10/2026 se
 // permite SOLO negada («sin efectivo»): la pregunta frecuente de cómo se paga tiene que decir que ya no hay. Desde el
 // 06/10/2026 también como «no se acepta (más) (el pago) en efectivo», que es como lo escribió la gerencia en esa misma
-// respuesta. Cualquier otra forma sigue prohibida. Desde el 28/11/2026, las mismas negaciones con guion y sin tilde
+// respuesta. Cualquier otra forma sigue prohibida. Desde el 28/11/2026, las mismas negaciones con guion
 // («peajes-sin-efectivo», «no-se-acepta-mas-el-pago-en-efectivo»): es como quedan en la dirección de una nota, que va
-// en el canonical, en el sitemap y en /publicado.json. Sin eso, «Peajes sin efectivo» frenaba su propio armado.
+// en el canonical, en el sitemap y en /publicado.json. Sin eso, «Peajes sin efectivo» frenaba su propio armado. La
+// dirección sale sin tildes («mas»); el id de un subtítulo las conserva («no-se-acepta-más-en-efectivo»).
 export const PROHIBIDOS = [
   /a confirmar/i,
   /corredor vial del centro/i,
   /\b681\b/,
-  /(?<!\bsin |\bno se acepta (?:más )?(?:el pago )?en |\bsin-|\bno-se-acepta-(?:mas-)?(?:el-pago-)?en-)\befectivo\b/i,
+  /(?<!\bsin |\bno se acepta (?:más )?(?:el pago )?en |\bsin-|\bno-se-acepta-(?:m[aá]s-)?(?:el-pago-)?en-)\befectivo\b/i,
 ];
 // Plazos de respuesta (02/10/2026): el gerente pidió «bajarle el compromiso de los días de respuesta» y Juli eligió
 // sacarlos de todos lados. Se guardan las frases que PROMETEN un plazo, no «días hábiles» a secas: la disponibilidad de

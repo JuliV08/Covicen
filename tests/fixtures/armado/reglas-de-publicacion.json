@@ -17,7 +17,7 @@
       "motivo": "Tiene el número 681, que la web no publica: el largo oficial del tramo es 679 km. Si es otro dato (un kilómetro de la ruta, por ejemplo), consultalo con soporte antes de publicar."
     },
     {
-      "patron": "(?<!\\bsin |\\bno se acepta (?:más )?(?:el pago )?en |\\bsin-|\\bno-se-acepta-(?:mas-)?(?:el-pago-)?en-)\\befectivo\\b",
+      "patron": "(?<!\\bsin |\\bno se acepta (?:más )?(?:el pago )?en |\\bsin-|\\bno-se-acepta-(?:m[aá]s-)?(?:el-pago-)?en-)\\befectivo\\b",
       "banderas": "i",
       "motivo": "Habla de pagar en efectivo: en la vía se cobra solo con medios electrónicos. Solo se puede decir que ya no se acepta («sin efectivo», «no se acepta en efectivo»)."
     },
