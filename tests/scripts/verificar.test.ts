@@ -64,6 +64,28 @@ describe('scripts/verificar.ts', () => {
     expect(r.stderr).not.toContain('localhost:4321/og.png');
   });
 
+  // Revisión de C1: una foto del servidor del sistema que está solo en el JSON-LD no es un atributo, así que el
+  // chequeo de referencias al servidor no la ve. El de imágenes de afuera la descartaba por host («ya se dijo») y no
+  // la decía nadie: ahora descarta por valor solo lo que ya se dijo.
+  it('en modo API, la foto del JSON-LD que apunta al servidor del sistema no pasa', () => {
+    const dist = mkdtempSync(join(tmpdir(), 'covicen-verificar-'));
+    carpetas.push(dist);
+    mkdirSync(join(dist, '_astro'));
+    const articulo = { '@context': 'https://schema.org', '@type': 'Article', image: 'http://localhost:8000/media/b.jpg' };
+    writeFileSync(
+      join(dist, 'index.html'),
+      '<!doctype html><html lang="es-AR"><head><title>x</title><link rel="canonical" href="http://localhost:4321/">' +
+        `<script type="application/ld+json">${JSON.stringify(articulo)}</script></head><body><h1>x</h1>` +
+        '<img src="http://localhost:8000/media/a.jpg" alt="A"></body></html>',
+    );
+    const r = verificar(dist, { FUENTE_DATOS: 'api', API_URL: 'http://localhost:8000', PUBLIC_SITE_URL: '', PUBLIC_SITIO_COMPLETO: 'true' });
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('- index.html: pide una imagen de afuera del sitio (localhost:8000) → http://localhost:8000/media/b.jpg');
+    // La del <img> ya se dijo como del servidor del sistema: no se repite.
+    expect(r.stderr.match(/apunta al servidor del sistema/g)).toHaveLength(1);
+    expect(r.stderr.match(/pide una imagen de afuera del sitio/g)).toHaveLength(1);
+  });
+
   // Revisión de W4, vuelta 1: html-validate busca su configuración desde la carpeta de cada página hacia arriba. Con el
   // armado fuera del repo no la encontraba: validaba sin reglas y se caía con las directivas que el sitio usa
   // (`html-validate-disable-block`). Con la configuración del repo pasada a mano, valida igual en cualquier carpeta.

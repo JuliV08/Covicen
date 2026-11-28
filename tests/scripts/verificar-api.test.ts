@@ -7,7 +7,7 @@ import sharp from 'sharp';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { esquemaPaginaNovedades, esquemaTarifario, esquemaTramo } from '@/lib/datos/esquemas';
 import { levantarApiDePrueba, PUERTO_DE_PRUEBA, type ApiDePrueba } from '../../scripts/api-de-prueba.ts';
-import { chequeosDelModoApi, conApiDePrueba, correr, cortar, DIST_API } from '../../scripts/verificar-api.ts';
+import { chequeosDelHtmlInyectado, chequeosDelModoApi, conApiDePrueba, correr, cortar, DIST_API } from '../../scripts/verificar-api.ts';
 
 // `pnpm verificar:api` (spec del gestor de contenidos, §8.7): arma la web contra una API de prueba con los fixtures y
 // la verifica. Acá se prueba lo que no necesita un armado: que la API de prueba sirve lo que el sistema serviría, que se
@@ -223,6 +223,8 @@ describe('chequeosDelModoApi', () => {
   });
   const figura = (alt: string, src = '/_astro/portada-1280.webp', adentro = '') =>
     `<figure class="portada-nota"><img src="${src}" srcset="/_astro/portada-960.webp 960w, /_astro/portada-1280.webp 1280w" alt="${alt}">${adentro}</figure>`;
+  /** El cuerpo como lo deja la web: lo que traiga como HTML sale como texto. */
+  const comoTexto = (cuerpo: string) => cuerpo.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
   const nota = (
     n: (typeof fixture)[number],
     {
@@ -230,11 +232,12 @@ describe('chequeosDelModoApi', () => {
       medio = n.portada ? figura(n.portada.alt) : '',
       imagen = n.portada ? og : undefined,
       antes = '',
-    }: { og?: string; medio?: string; imagen?: string; antes?: string } = {},
+      cuerpo = `<p>${comoTexto(n.cuerpo)}</p>`,
+    }: { og?: string; medio?: string; imagen?: string; antes?: string; cuerpo?: string } = {},
   ) =>
     `<html><head><meta property="og:image" content="${og}">` +
     `<script type="application/ld+json">${JSON.stringify({ '@type': 'Article', headline: n.titulo, ...(imagen ? { image: imagen } : {}) })}</script></head>` +
-    `<body><article>${antes}<header><p>fecha</p><h1>${n.titulo}</h1><p>bajada</p></header>${medio}<div class="prose-covicen"><p>Cuerpo.</p></div></article></body></html>`;
+    `<body><article>${antes}<header><p>fecha</p><h1>${n.titulo}</h1><p>bajada</p></header>${medio}<div class="prose-covicen">${cuerpo}</div></article></body></html>`;
   const variantes = '/_astro/portada-480.webp 480w, /_astro/portada-960.webp 960w, /_astro/portada-1280.webp 1280w';
   const tarjeta = (n: (typeof fixture)[number], srcset = variantes) =>
     `<li><a href="/novedades/${n.slug}/" class="card tarjeta">` +
@@ -332,6 +335,40 @@ describe('chequeosDelModoApi', () => {
       `la novedad ${sinFoto.slug} no tiene foto y su página muestra una`,
       `la novedad ${sinFoto.slug} no tiene foto y se comparte con ${OG_FOTO}: tiene que ser la imagen de siempre (${SITIO}/og.png)`,
     ]);
+  });
+
+  // Revisión de C1 (spec §9: la web no convierte en elementos un HTML inyectado). Con un parser, dentro del <article>.
+  describe('el HTML que trae un cuerpo sale como texto', () => {
+    const inyectada = { slug: '2026-11-28-inyectada', cuerpo: 'Antes.\n\n<script>alert(1)</script> y <img src=x onerror=alert(1)>\n\nDespués.' };
+    const conArticulo = (adentro: string) => `<html><head><script type="application/ld+json">{}</script></head><body><article>${adentro}</article><script type="module" src="/_astro/x.js"></script></body></html>`;
+
+    it('como texto, pasa (los <script> fuera del artículo no cuentan)', () => {
+      expect(chequeosDelHtmlInyectado(conArticulo(`<div class="prose-covicen"><p>Antes.</p><p>${comoTexto('<script>alert(1)</script> y <img src=x onerror=alert(1)>')}</p></div>`), inyectada)).toEqual([]);
+    });
+
+    it('convertido en elementos, no pasa: el <script>, el onerror y el texto que falta', () => {
+      expect(chequeosDelHtmlInyectado(conArticulo('<div class="prose-covicen"><p>Antes.</p><script>alert(1)</script> y <img src="x" onerror="alert(1)"></div>'), inyectada)).toEqual([
+        `la nota ${inyectada.slug} tiene 1 <script> dentro del artículo`,
+        `la nota ${inyectada.slug} tiene el atributo onerror en un <img> dentro del artículo`,
+        `el cuerpo de ${inyectada.slug} trae <script> y la nota no lo muestra como texto`,
+        `el cuerpo de ${inyectada.slug} trae </script> y la nota no lo muestra como texto`,
+        `el cuerpo de ${inyectada.slug} trae <img src=x onerror=alert(1)> y la nota no lo muestra como texto`,
+      ]);
+    });
+
+    it('las comillas tipográficas del Markdown cuentan como las rectas', () => {
+      const conComillas = { slug: inyectada.slug, cuerpo: '<a href="x" onclick=\'y\'>' };
+      expect(chequeosDelHtmlInyectado(conArticulo('<p>&lt;a href=“x” onclick=‘y’&gt;</p>'), conComillas)).toEqual([]);
+    });
+
+    it('sin <article>, lo dice', () => {
+      expect(chequeosDelHtmlInyectado('<html><body><p>nada</p></body></html>', inyectada)).toEqual([`la página de la novedad ${inyectada.slug} no tiene <article>`]);
+    });
+
+    it('chequeosDelModoApi lo corre en cada nota de la API', async () => {
+      const fallos = await chequear({ ...bueno(), [paginaDe(sinFoto)]: nota(sinFoto, { antes: '<script>alert(1)</script>' }) });
+      expect(fallos).toEqual([`la nota ${sinFoto.slug} tiene 1 <script> dentro del artículo`]);
+    });
   });
 
   it('la tarjeta del listado lleva la foto, con al menos dos variantes que están en el armado', async () => {

@@ -157,11 +157,37 @@ async function chequeosDeLaFoto(dist: string, n: NovedadApi, listado: Document |
   return fallos;
 }
 
+/** Las comillas tipográficas que el procesador de Markdown pone en el texto, pasadas a las rectas que escribió el sistema. */
+const comillasRectas = (texto: string) => texto.replace(/[“”]/g, '"').replace(/[‘’]/g, "'");
+
+/** El HTML que traiga el cuerpo de una novedad, en su nota armada (spec §9: «la web no convierte en elementos un HTML
+ *  inyectado»). El sistema no deja guardarlo; esto prueba la segunda defensa de la web (`neutralizarHtml`, en
+ *  src/lib/datos/fuentes/novedades-api.ts) sobre la página que sale, con un parser y no buscando texto en el HTML:
+ *  dentro del <article>, ningún <script> ni atributo `on…`, y cada etiqueta que trae el cuerpo se lee como texto. */
+export const chequeosDelHtmlInyectado = (html: string, { slug, cuerpo }: Pick<NovedadApi, 'slug' | 'cuerpo'>): string[] => {
+  const articulo = parseHTML(html).document.querySelector('article');
+  if (!articulo) return [`la página de la novedad ${slug} no tiene <article>`];
+  const fallos: string[] = [];
+  const scripts = articulo.querySelectorAll('script').length;
+  if (scripts > 0) fallos.push(`la nota ${slug} tiene ${scripts} <script> dentro del artículo`);
+  for (const elemento of articulo.querySelectorAll('*')) {
+    for (const atributo of elemento.getAttributeNames().filter((a) => /^on/i.test(a))) {
+      fallos.push(`la nota ${slug} tiene el atributo ${atributo} en un <${elemento.tagName.toLowerCase()}> dentro del artículo`);
+    }
+  }
+  const texto = comillasRectas(articulo.textContent ?? '');
+  for (const etiqueta of new Set(cuerpo.match(/<\/?[a-z][^<>]*>/gi) ?? [])) {
+    if (!texto.includes(etiqueta)) fallos.push(`el cuerpo de ${slug} trae ${etiqueta} y la nota no lo muestra como texto`);
+  }
+  return fallos;
+};
+
 /** Lo propio del modo API sobre un armado ya verificado. Devuelve los fallos (vacío si está todo bien):
  *  - cada novedad de la API tiene su página, y ninguna de los .md del repo que la API no trae (el loader reemplazó al
  *    `glob`, no se sumó);
  *  - el sello dice `fuente: api` y trae, para cada novedad, la versión que mandó la API, ni una más;
  *  - las reglas traen el dominio de la API (lo que ninguna página puede nombrar);
+ *  - el HTML que traiga un cuerpo sale como texto, no como elementos (`chequeosDelHtmlInyectado`);
  *  - la foto de portada, en la nota, al compartir y en la tarjeta (`chequeosDeLaFoto`). `sitio` y `base` son los del
  *    armado (PUBLIC_SITE_URL y PUBLIC_BASE_PATH). */
 export const chequeosDelModoApi = async (
@@ -209,8 +235,10 @@ export const chequeosDelModoApi = async (
   const rutaListado = join(dist, 'novedades', 'index.html');
   const listado = existsSync(rutaListado) ? parseHTML(readFileSync(rutaListado, 'utf8')).document : null;
   for (const n of novedades) {
-    // La que falta ya se dijo arriba.
-    if (existsSync(join(dist, 'novedades', n.slug, 'index.html'))) fallos.push(...(await chequeosDeLaFoto(dist, n, listado, sitio, base)));
+    const pagina = join(dist, 'novedades', n.slug, 'index.html');
+    if (!existsSync(pagina)) continue; // La que falta ya se dijo arriba.
+    fallos.push(...chequeosDelHtmlInyectado(readFileSync(pagina, 'utf8'), n));
+    fallos.push(...(await chequeosDeLaFoto(dist, n, listado, sitio, base)));
   }
   return fallos;
 };

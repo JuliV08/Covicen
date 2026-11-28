@@ -202,12 +202,14 @@ for (const ruta of paginas) {
   // la API y el sitio en el mismo nombre (localhost:8000 y localhost:4321) caían el canonical y el og.png de todas las
   // páginas, y 127.0.0.1 encontraba 127.0.0.10. Y como una foto de otro dominio tampoco se optimiza, toda imagen que la
   // página pide o comparte (img, source, og:image, twitter:image, JSON-LD) tiene que ser del sitio (revisión de W4,
-  // vuelta 1). La del servidor del sistema ya se dijo: no se repite como imagen de afuera.
+  // vuelta 1). La dirección que ya se dijo como del servidor del sistema no se repite como imagen de afuera; se compara
+  // por valor y no por host (revisión de C1): referenciasAlServidor mira atributos, y una foto del sistema que está solo
+  // en el JSON-LD, descartada por host, no la decía nadie.
   if (apiHost && servidorApi) {
-    for (const r of new Set(referenciasAlServidor(html, env.API_URL!, sitio))) fallo(`${nombre}: apunta al servidor del sistema (${servidorApi}) → ${r.slice(0, 120)}`);
+    const alServidor = new Set(referenciasAlServidor(html, env.API_URL!, sitio));
+    for (const r of alServidor) fallo(`${nombre}: apunta al servidor del sistema (${servidorApi}) → ${r.slice(0, 120)}`);
     for (const u of imagenesDeAfuera(html, sitio)) {
-      const host = new URL(u, `${sitio}/`).host;
-      if (host !== servidorApi) fallo(`${nombre}: pide una imagen de afuera del sitio (${host}) → ${u.slice(0, 120)}`);
+      if (!alServidor.has(u)) fallo(`${nombre}: pide una imagen de afuera del sitio (${new URL(u, `${sitio}/`).host}) → ${u.slice(0, 120)}`);
     }
   }
   // 19. Modo API (27/11/2026): el cuerpo de cada novedad, solo con las etiquetas del repertorio del editor. El sistema lo
