@@ -27,6 +27,8 @@
   { "texto": "Ya no se acepta más el pago en efectivo.", "debeFrenar": false, "motivo": "La negación larga, como la escribió la gerencia (lookbehind de largo variable)." },
   { "texto": "ásin efectivo", "debeFrenar": false, "motivo": "\\b de JS: la á no es letra, así que «sin » arranca en borde y cuenta como negación. Con \\b Unicode frenaría." },
   { "texto": "efectivoé", "debeFrenar": true, "motivo": "\\b de JS: la é corta la palabra después de «efectivo». Con \\b Unicode no frenaría." },
+  { "texto": "/novedades/2026-11-28-peajes-sin-efectivo/", "debeFrenar": false, "motivo": "La dirección de una nota: «sin» y «efectivo» unidos con guion. Es la misma negación que con espacio." },
+  { "texto": "/novedades/2026-11-28-paga-en-efectivo/", "debeFrenar": true, "motivo": "Con guion, «efectivo» sin negar frena igual que con espacio." },
   { "texto": "Respuesta en 5 días hábiles.", "debeFrenar": true, "motivo": "Plazo de respuesta con un dígito ASCII (\\d)." },
   { "texto": "Respuesta en ５ días hábiles.", "debeFrenar": false, "motivo": "５ es un dígito de ancho completo: \\d de JS solo toma 0-9. Con \\d Unicode frenaría." },
   { "texto": "Te respondemos en 10 días.", "debeFrenar": true, "motivo": "respond\\w* seguido de un plazo." },

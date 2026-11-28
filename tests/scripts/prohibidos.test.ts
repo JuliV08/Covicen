@@ -60,4 +60,30 @@ describe('efectivo, solo para decir que ya no hay', () => {
       expect(efectivo!.test(texto), `deja pasar «${texto}»`).toBe(true);
     }
   });
+  // La dirección de una nota (28/11/2026): «Peajes sin efectivo» se publica en /novedades/AAAA-MM-DD-peajes-sin-efectivo/,
+  // y esa dirección va en el canonical, en el sitemap y en /publicado.json. Las palabras van unidas con guion y sin tilde
+  // («mas»), como las deja la dirección: son las mismas negaciones. Sin esto el armado se frenaba solo, y el sistema, que
+  // revisa la dirección con estas reglas, no dejaba publicar la nota.
+  it('deja pasar las mismas negaciones escritas con guion, como en la dirección de una nota', () => {
+    for (const texto of [
+      'https://www.covicen.com.ar/novedades/2026-11-28-peajes-sin-efectivo/',
+      '"2026-11-28-peajes-sin-efectivo": "a1b2c3d4e5f6"',
+      '/novedades/2026-11-28-ya-no-se-acepta-mas-el-pago-en-efectivo/',
+      '/novedades/2026-11-28-no-se-acepta-mas-en-efectivo/',
+      '/novedades/2026-11-28-no-se-acepta-en-efectivo/',
+    ]) {
+      expect(efectivo!.test(texto), `bloquea «${texto}»`).toBe(false);
+    }
+  });
+  it('con guion frena lo mismo que con espacio', () => {
+    for (const texto of [
+      '/novedades/2026-11-28-paga-en-efectivo/',
+      '/novedades/2026-11-28-se-acepta-efectivo-y-tarjeta/',
+      '/novedades/2026-11-28-efectivo-o-telepase/',
+      '/novedades/2026-11-28-ya-no-se-acepta-tarjeta-solo-efectivo/',
+      '/novedades/2026-11-28-pagos-sin-efectivo-y-pagos-en-efectivo/',
+    ]) {
+      expect(efectivo!.test(texto), `deja pasar «${texto}»`).toBe(true);
+    }
+  });
 });

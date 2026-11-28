@@ -300,7 +300,8 @@ describe('casos compartidos con el sistema (tests/fixtures/armado)', () => {
 
   it('el corpus tiene forma y tamaño razonables', () => {
     expect(casos.length).toBeGreaterThanOrEqual(25);
-    expect(casos.length).toBeLessThanOrEqual(40);
+    // 42 desde el 28/11/2026: los dos casos de «efectivo» en la dirección de una nota (con guion).
+    expect(casos.length).toBeLessThanOrEqual(42);
     for (const c of casos) {
       expect(typeof c.texto).toBe('string');
       expect(typeof c.debeFrenar).toBe('boolean');
