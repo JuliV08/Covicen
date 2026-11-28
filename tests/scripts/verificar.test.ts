@@ -14,7 +14,8 @@ const verificar = (dist: string, env: NodeJS.ProcessEnv = {}) =>
 
 // `node scripts/verificar.ts <carpeta>` (lo usa pnpm verificar:api con dist-api). Revisión de W3: con la carpeta mal
 // escrita moría con un ENOENT de readdirSync, que no dice qué hacer.
-describe('scripts/verificar.ts', () => {
+// Cada test lanza `node scripts/verificar.ts`: con la máquina cargada, 5 s no alcanzan (revisión de C1).
+describe('scripts/verificar.ts', { timeout: 30_000 }, () => {
   it('una carpeta que no existe lo dice en criollo y sale con 1', () => {
     const r = verificar('dist-que-no-existe');
     expect(r.status).toBe(1);

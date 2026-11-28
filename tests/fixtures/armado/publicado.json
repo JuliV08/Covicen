@@ -1,11 +1,1 @@
-{
-  "armadoEn": "2026-11-27T15:15:08.605Z",
-  "fuente": "local",
-  "colecciones": {
-    "novedades": {
-      "2026-08-24-adjudicacion-tramo-centro": "971fd112a86f6330",
-      "2026-08-26-que-cambia-el-7-de-octubre": "89f8d2f1aa0d5371",
-      "2026-10-11-nuevo-cuadro-tarifario": "5b02a47af980081a"
-    }
-  }
-}
+{"armadoEn":"2026-11-28T10:08:38.954Z","fuente":"api","colecciones":{"novedades":{"2026-08-24-adjudicacion-tramo-centro":"4df5e2596dc1","2026-08-26-que-cambia-el-7-de-octubre":"08132f12d7c0","2026-10-11-nuevo-cuadro-tarifario":"48bbc8890b23"}}}

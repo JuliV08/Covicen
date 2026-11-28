@@ -113,7 +113,8 @@ describe('la API de prueba', () => {
   });
 });
 
-describe('conApiDePrueba', () => {
+// Estos tests lanzan procesos (una shell por paso): con la máquina cargada, 5 s no alcanzan (revisión de C1).
+describe('conApiDePrueba', { timeout: 30_000 }, () => {
   beforeEach(() => {
     vi.spyOn(console, 'log').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -196,7 +197,7 @@ describe('conApiDePrueba', () => {
     } finally {
       if (vive(pid)) process.kill(pid);
     }
-  }, 20_000);
+  }, 30_000);
 });
 
 describe('chequeosDelModoApi', () => {
@@ -272,6 +273,35 @@ describe('chequeosDelModoApi', () => {
   it('el fixture trae una novedad con foto y una sin foto', () => {
     expect(conFoto).toBeDefined();
     expect(sinFoto).toBeDefined();
+  });
+
+  // Revisión de C1, vuelta 1: el fixture es la salida real del sistema más lo que el sistema no deja publicar. Si alguien
+  // lo vuelve a generar desde el sistema, estas dos guardas avisan qué se perdió.
+  it('el fixture trae la nota con HTML inyectado: sin ella, el chequeo del HTML inyectado no prueba nada', () => {
+    const inyectadas = fixture.filter((n) => n.cuerpo.includes('<script>alert(1)</script>') && /<img\b[^>]*\bonerror=/i.test(n.cuerpo));
+    expect(inyectadas.map((n) => n.slug)).toHaveLength(1);
+  });
+
+  // Lo que escribe el editor del panel (Tiptap con @tiptap/markdown), escrito como lo escribe. `pnpm verificar:api` es el
+  // único lugar donde un cuerpo de la API se arma de verdad como página: el chequeo del repertorio del editor y la regla
+  // de los teléfonos (tel-non-breaking) se prueban sobre esto, justo donde el lector del sistema y el de la web pueden
+  // no leer igual.
+  const REPERTORIO_DEL_EDITOR: [string, RegExp][] = [
+    ['subtítulo (h2)', /^## \S/m],
+    ['subtítulo chico (h3)', /^### \S/m],
+    ['lista (ul)', /^- \S/m],
+    ['lista numerada (ol)', /^\d+\. \S/m],
+    ['negrita (strong)', /\*\*[^*\n]+\*\*/],
+    ['cursiva (em)', /(?<![*\\])\*[^*\s][^*\n]*(?<![\s*\\])\*(?!\*)/],
+    ['salto de renglón (br), dos espacios y fin de renglón', / {2}\n\S/],
+    ['enlace https', /\]\(https:\/\//],
+    ['enlace mailto:', /\]\(mailto:/],
+    ['enlace tel:', /\]\(tel:/],
+    ['enlace a una página del sitio', /\]\(\/(?![/\\])/],
+  ];
+  it('el fixture trae todo el repertorio del editor', () => {
+    const faltan = REPERTORIO_DEL_EDITOR.filter(([, patron]) => !fixture.some((n) => patron.test(n.cuerpo))).map(([nombre]) => nombre);
+    expect(faltan).toEqual([]);
   });
 
   it('falta la página de una novedad de la API', async () => {
