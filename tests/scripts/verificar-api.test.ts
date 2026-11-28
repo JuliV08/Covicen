@@ -286,7 +286,7 @@ describe('chequeosDelModoApi', () => {
   // único lugar donde un cuerpo de la API se arma de verdad como página: el chequeo del repertorio del editor y la regla
   // de los teléfonos (tel-non-breaking) se prueban sobre esto, justo donde el lector del sistema y el de la web pueden
   // no leer igual.
-  const REPERTORIO_DEL_EDITOR: [string, RegExp][] = [
+  const CONSTRUCCIONES_DEL_EDITOR: [string, RegExp][] = [
     ['subtítulo (h2)', /^## \S/m],
     ['subtítulo chico (h3)', /^### \S/m],
     ['lista (ul)', /^- \S/m],
@@ -300,7 +300,7 @@ describe('chequeosDelModoApi', () => {
     ['enlace a una página del sitio', /\]\(\/(?![/\\])/],
   ];
   it('el fixture trae todo el repertorio del editor', () => {
-    const faltan = REPERTORIO_DEL_EDITOR.filter(([, patron]) => !fixture.some((n) => patron.test(n.cuerpo))).map(([nombre]) => nombre);
+    const faltan = CONSTRUCCIONES_DEL_EDITOR.filter(([, patron]) => !fixture.some((n) => patron.test(n.cuerpo))).map(([nombre]) => nombre);
     expect(faltan).toEqual([]);
   });
 
