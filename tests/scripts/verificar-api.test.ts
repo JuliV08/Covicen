@@ -53,6 +53,9 @@ const pidAnotado = async (archivo: string) => {
  *  de verdad, shell y node, como con `pnpm build`. A los 60 s se va igual, para no dejar nada colgado si el test se cae. */
 const pasoQueNoSeVa = `node -e "require('node:fs').writeFileSync(process.env.ARCHIVO_PID, String(process.pid)); setTimeout(() => {}, 60000)" && echo fin`;
 
+/** Cuántas novedades trae el fixture: sale del archivo, que desde C1 es la salida real del sistema. */
+const EN_EL_FIXTURE = esquemaPaginaNovedades.parse(JSON.parse(readFileSync('tests/fixtures/api/novedades.json', 'utf8'))).count;
+
 describe('la API de prueba', () => {
   let api: ApiDePrueba;
   beforeEach(async () => {
@@ -67,11 +70,11 @@ describe('la API de prueba', () => {
 
   it('pagina las novedades por limit y offset, como el sistema', async () => {
     const todas = esquemaPaginaNovedades.parse(await (await fetch(`${api.url}/api/v1/novedades/?limit=100&offset=0`)).json());
-    expect(todas.count).toBe(2);
-    expect(todas.results).toHaveLength(2);
+    expect(todas.count).toBe(EN_EL_FIXTURE);
+    expect(todas.results).toHaveLength(EN_EL_FIXTURE);
     expect(todas.next).toBeNull();
     const segunda = esquemaPaginaNovedades.parse(await (await fetch(`${api.url}/api/v1/novedades/?limit=1&offset=1`)).json());
-    expect(segunda.count).toBe(2);
+    expect(segunda.count).toBe(EN_EL_FIXTURE);
     expect(segunda.results.map((n) => n.slug)).toEqual([todas.results[1]!.slug]);
     expect(segunda.previous).toBe(`${api.url}/api/v1/novedades/?limit=1&offset=0`);
     // Más de 100 no: el máximo del sistema.
@@ -119,7 +122,7 @@ describe('conApiDePrueba', () => {
 
   it('los pasos corren con la API arriba, FUENTE_DATOS=api, API_URL y el sitio entero; después la baja', async () => {
     let url = '';
-    const paso = `node -e "const e = process.env; if (e.FUENTE_DATOS !== 'api' || e.PUBLIC_SITIO_COMPLETO !== 'true') process.exit(5); fetch(e.API_URL + '/api/v1/novedades/?limit=100&offset=0').then((r) => r.json()).then((j) => process.exit(j.count === 2 ? 0 : 6), () => process.exit(7))"`;
+    const paso = `node -e "const e = process.env; if (e.FUENTE_DATOS !== 'api' || e.PUBLIC_SITIO_COMPLETO !== 'true') process.exit(5); fetch(e.API_URL + '/api/v1/novedades/?limit=100&offset=0').then((r) => r.json()).then((j) => process.exit(j.count === ${EN_EL_FIXTURE} ? 0 : 6), () => process.exit(7))"`;
     expect(await conApiDePrueba([paso], { puerto: 0, alLevantar: (u) => (url = u) })).toBe(0);
     expect(url).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
     expect(await estaAbajo(url)).toBe(true);
@@ -276,9 +279,14 @@ describe('chequeosDelModoApi', () => {
     expect(await chequear(sinUna)).toEqual([`falta la página de la novedad ${fixture[0]!.slug}, que manda la API`]);
   });
 
+  // Desde C1 el fixture es la salida real del sistema, que ya importó los .md del repo: la novedad local que la API no
+  // trae se arma en una carpeta de .md propia del test.
   it('una novedad de los .md que la API no trae quiere decir que no leyó la API', async () => {
-    const fallos = await chequear({ ...bueno(), 'novedades/2026-08-26-que-cambia-el-7-de-octubre/index.html': '' });
-    expect(fallos).toEqual(['la novedad 2026-08-26-que-cambia-el-7-de-octubre es de los .md del repo y la API no la trae: el armado no leyó la API']);
+    const mdLocales = carpetaTemporal();
+    writeFileSync(join(mdLocales, '2026-08-26-que-cambia-el-7-de-octubre.md'), '');
+    writeFileSync(join(mdLocales, '2026-08-19-solo-en-el-repo.md'), '');
+    const fallos = await chequeosDelModoApi(armado({ ...bueno(), 'novedades/2026-08-19-solo-en-el-repo/index.html': '' }), { ...opciones, mdLocales });
+    expect(fallos).toEqual(['la novedad 2026-08-19-solo-en-el-repo es de los .md del repo y la API no la trae: el armado no leyó la API']);
   });
 
   it('el sello tiene que decir api y traer las versiones de la API, ni una más', async () => {

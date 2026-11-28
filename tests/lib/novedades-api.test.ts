@@ -14,7 +14,9 @@ vi.mock('@/lib/config', async (original) => {
 
 const API = 'https://api.covicen.test';
 const fixture = JSON.parse(readFileSync('tests/fixtures/api/novedades.json', 'utf8')) as { results: NovedadApi[] };
-const [conFoto, sinFoto] = [fixture.results[1]!, fixture.results[0]!];
+// Por lo que traen y no por su lugar: desde C1 el fixture es la salida real del sistema y su orden es el de la API.
+const conFoto = fixture.results.find((n) => n.portada)!;
+const sinFoto = fixture.results.find((n) => !n.portada)!;
 const pagina = (results: unknown[], count = results.length, next: string | null = null) => ({ count, next, previous: null, results });
 const comoRespuesta = (cuerpo: unknown, status = 200) =>
   new Response(JSON.stringify(cuerpo), { status, headers: { 'Content-Type': 'application/json' } });

@@ -1,8 +1,26 @@
 {
-    "count": 2,
+    "count": 5,
     "next": null,
     "previous": null,
     "results": [
+        {
+            "slug": "2026-11-28-peajes-sin-efectivo",
+            "titulo": "Peajes sin efectivo",
+            "fecha": "2026-11-28",
+            "resumen": "En las estaciones de peaje del Tramo Centro se paga con TelePASE, prepago, pospago o con medios electrónicos en la vía.",
+            "etiquetas": [
+                "peajes"
+            ],
+            "destacada": false,
+            "cuerpo": "En las estaciones de peaje del Tramo Centro se paga sin efectivo.\n\n## Cómo se paga\n\n- Con **TelePASE**, prepago o pospago.\n- En la vía, con medios electrónicos, en las terminales POS de las estaciones con cabina.\n\nLas tarifas de cada categoría están en [Tarifas](/tarifas/).",
+            "portada": {
+                "url": "http://127.0.0.1:4329/media/portada-de-prueba.jpg",
+                "alt": "Ruta de dos carriles entre campos verdes, bajo un cielo despejado",
+                "ancho": 1600,
+                "alto": 900
+            },
+            "version": "a5167f49ef1d"
+        },
         {
             "slug": "2026-10-11-nuevo-cuadro-tarifario",
             "titulo": "Nuevo cuadro tarifario desde el 11 de octubre",
@@ -12,9 +30,23 @@
                 "tarifas"
             ],
             "destacada": false,
-            "cuerpo": "Desde las 00:00 del domingo 11 de octubre de 2026 rige un nuevo cuadro tarifario en las estaciones de peaje Carcarañá, James Craik y Franck.\n\n## Cuánto es\n\n- **Categoría 1:** $1.850,10\n- **Categoría 2:** $3.700,20\n- **Categoría 3:** $5.550,31\n- **Categoría 4:** $7.400,41\n- **Categoría 5:** $9.250,51\n\nSon las tarifas al público, con IVA incluido, y valen igual con TelePASE que con pago electrónico en la vía. En las estaciones se paga sin efectivo.\n\nQué vehículos entran en cada categoría y el cuadro de cada estación están en [Tarifas](../../tarifas/).\n\nPor consultas, llamá a la línea gratuita [0800-444-7777](tel:08004447777). Ante una emergencia en la ruta, [llamá al 140](tel:140).",
+            "cuerpo": "Desde las 00:00 del domingo 11 de octubre de 2026 rige un nuevo cuadro tarifario en las estaciones de peaje Carcarañá, James Craik y Franck.\n\n## Cuánto es\n\n- **Categoría 1:** $1.850,10\n- **Categoría 2:** $3.700,20\n- **Categoría 3:** $5.550,31\n- **Categoría 4:** $7.400,41\n- **Categoría 5:** $9.250,51\n\nSon las tarifas al público, con IVA incluido, y valen igual con TelePASE que con pago electrónico en la vía. En las estaciones se paga sin efectivo.\n\nQué vehículos entran en cada categoría y el cuadro de cada estación están en [Tarifas](/tarifas/).",
             "portada": null,
-            "version": "a1b2c3d4e5f6"
+            "version": "48bbc8890b23"
+        },
+        {
+            "slug": "2026-08-26-que-cambia-el-7-de-octubre",
+            "titulo": "Qué cambia el 7 de octubre para quien maneja por las rutas 9, 19 y 34",
+            "fecha": "2026-08-26",
+            "resumen": "Las estaciones de Carcarañá, James Craik y Franck continúan operando. San Vicente deja de operar. Y hay un número de emergencias para todo el tramo.",
+            "etiquetas": [
+                "usuarios",
+                "peajes"
+            ],
+            "destacada": true,
+            "cuerpo": "El 7 de octubre de 2026 Covicen toma la operación del Tramo Centro. Esto es lo que cambia, y lo que no, para quien circula.\n\n## Las estaciones\n\n- **Siguen operando:** Carcarañá y James Craik (RN 9) y Franck (RN 19).\n- **Deja de operar:** San Vicente (RN 34).\n\n## La tarifa\n\nDesde el 11 de octubre de 2026 rige un nuevo cuadro tarifario en estas estaciones. Los valores vigentes, por estación y categoría, están en [Tarifas](/tarifas/).\n\n## TelePASE\n\nSi ya tenés el dispositivo, funciona: es único para toda la red nacional.\n\n## Emergencias\n\nEl **140**, gratis desde cualquier celular y visible en cada página de este sitio, para auxilio mecánico, accidentes, animales u objetos en la calzada.\n\n## Atención al usuario\n\nPara consultas y reclamos, la línea gratuita **0800 444 7777**, el formulario de Contacto o el correo atencionalusuario@covicen.com.ar.",
+            "portada": null,
+            "version": "08132f12d7c0"
         },
         {
             "slug": "2026-08-24-adjudicacion-tramo-centro",
@@ -26,14 +58,22 @@
                 "institucional"
             ],
             "destacada": true,
-            "cuerpo": "El 24 de agosto de 2026 el Ministerio de Economía publicó en el Boletín Oficial la **Resolución 1379/2026**, que adjudica los ocho tramos de la Etapa III de la Red Federal de Concesiones: más de 3.900 km de rutas nacionales en once provincias.\n\nEl **Tramo Centro** —679 km sobre las rutas nacionales 9, 19 y 34, en Córdoba y Santa Fe— fue adjudicado al consorcio integrado por **AFEMA S.A., Pablo Federico e Hijos S.A. y Guido Mogetta S.A.**, que opera bajo la marca Covicen.\n\nFuente: [Resolución 1379/2026 — Boletín Oficial](https://www.boletinoficial.gob.ar/detalleAviso/primera/346271/20260824).\n\n### Próximos pasos\n\n1. La toma de posesión del tramo.\n2. El inicio de la operación, *según el cronograma oficial*.\n\nLas novedades del tramo se publican en esta sección.\\\nGracias por acompañarnos.",
-            "portada": {
-                "url": "http://127.0.0.1:4329/media/portada-de-prueba.jpg",
-                "alt": "Ruta nacional 9 en el Tramo Centro",
-                "ancho": 1600,
-                "alto": 900
-            },
-            "version": "9f8e7d6c5b4a"
+            "cuerpo": "El 24 de agosto de 2026 el Ministerio de Economía publicó en el Boletín Oficial la **Resolución 1379/2026**, que adjudica los ocho tramos de la Etapa III de la Red Federal de Concesiones: más de 3.900 km de rutas nacionales en once provincias.\n\nEl **Tramo Centro** —679 km sobre las rutas nacionales 9, 19 y 34, en Córdoba y Santa Fe— fue adjudicado al consorcio integrado por **AFEMA S.A., Pablo Federico e Hijos S.A. y Guido Mogetta S.A.**, que opera bajo la marca Covicen.\n\nFuente: [Resolución 1379/2026 — Boletín Oficial](https://www.boletinoficial.gob.ar/detalleAviso/primera/346271/20260824).",
+            "portada": null,
+            "version": "4df5e2596dc1"
+        },
+        {
+            "slug": "2026-08-20-prueba-de-html-inyectado",
+            "titulo": "Prueba de HTML inyectado en el cuerpo",
+            "fecha": "2026-08-20",
+            "resumen": "Entrada de prueba agregada a mano: el sistema no la dejaría publicar, y la web igual tiene que mostrar ese HTML como texto.",
+            "etiquetas": [
+                "prueba"
+            ],
+            "destacada": false,
+            "cuerpo": "Este cuerpo trae HTML que el sistema no deja guardar.\n\n<script>alert(1)</script>\n\nY una imagen con un manejador de eventos: <img src=x onerror=alert(1)>\n\nLa web tiene que mostrar las dos cosas como texto.",
+            "portada": null,
+            "version": "c1c1c1c1c1c1"
         }
     ]
 }
