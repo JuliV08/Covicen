@@ -292,7 +292,8 @@ describe('chequeosDelModoApi', () => {
     ['lista (ul)', /^- \S/m],
     ['lista numerada (ol)', /^\d+\. \S/m],
     ['negrita (strong)', /\*\*[^*\n]+\*\*/],
-    ['cursiva (em)', /(?<![*\\])\*[^*\s][^*\n]*(?<![\s*\\])\*(?!\*)/],
+    // Con guion bajo, como la escribe el editor (`_…_`); con asteriscos no la escribe nunca.
+    ['cursiva (em), con guion bajo', /(?<![\w\\])_[^_\s][^_\n]*(?<![\s\\])_(?!\w)/],
     ['salto de renglón (br), dos espacios y fin de renglón', / {2}\n\S/],
     ['enlace https', /\]\(https:\/\//],
     ['enlace mailto:', /\]\(mailto:/],
