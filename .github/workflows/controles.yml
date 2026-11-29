@@ -10,8 +10,9 @@ name: Controles
 # Seguridad: `pull_request`, nunca `pull_request_target`. Un PR que viene de un fork corre con un token de solo
 # lectura, sin secretos, y no puede tocar el repo. Este workflow no usa secretos ni variables del repo.
 #
-# Para que un control en rojo FRENE el merge hace falta una regla de rama en covicen/website que lo exija, y la tiene
-# que crear un admin del repo: docs/deploy-produccion.md, «La protección de rama en GitHub».
+# Para que «Controles del sitio» en rojo FRENE el merge hace falta una regla de rama en covicen/website que lo exija, y
+# la tiene que crear un admin del repo. «Dependencias sin avisos altos» no va en esa regla: avisa en rojo, pero no
+# frena. Detalle y qué hacer cuando sale en rojo: docs/deploy-produccion.md, «La protección de rama en GitHub».
 on:
   pull_request:
     branches: [main, dev]
@@ -62,7 +63,9 @@ jobs:
       - run: pnpm verificar:api
   dependencias:
     # Aparte del job de arriba para que un aviso de seguridad nuevo (que aparece un día cualquiera, sin que el PR tenga
-    # la culpa) se vea como tal y no como «se rompió el sitio». También va en la regla de rama.
+    # la culpa) se vea como tal y no como «se rompió el sitio». NO va en la regla de rama: se ve en rojo pero no frena el
+    # merge, así un aviso nuevo no traba el arreglo urgente de otra cosa. Se arregla con un PR propio que suba la
+    # dependencia (docs/deploy-produccion.md, «La protección de rama en GitHub»).
     name: Dependencias sin avisos altos
     runs-on: ubuntu-latest
     timeout-minutes: 10

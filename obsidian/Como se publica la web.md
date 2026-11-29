@@ -22,7 +22,10 @@ Dónde vive `https://www.covicen.com.ar/`, cómo llega el código ahí y por qu�
 > `dev`, sin publicar): check, test, los `verificar` con la configuración de producción y con la de revisión,
 > `verificar:api` y `pnpm audit --prod --audit-level=high`. Hasta ahí nada corría en los PR (`pages.yml` solo después
 > del push a `main`, y en `covicen/website` está apagado). **No frena el merge** hasta que un admin de
-> `covicen/website` cree la regla de rama (pasos en `docs/deploy-produccion.md`). La organización tiene plan **Team**
+> `covicen/website` cree la regla de rama (pasos en `docs/deploy-produccion.md`). La regla exige **solo «Controles del
+> sitio»**: «Dependencias sin avisos altos» se ve en rojo pero no frena, porque un aviso nuevo aparece sin que el PR
+> tenga la culpa y trabaría arreglos urgentes; se arregla con un PR propio (ver [[Dependencias y avisos de seguridad]]).
+> La organización tiene plan **Team**
 > (`gh api orgs/covicen` lo muestra a cualquier miembro), así que proteger ramas del repo privado no cuesta nada extra.
 
 ## El hallazgo

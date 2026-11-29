@@ -159,7 +159,8 @@ Son dos redes, no una repetida:
   `.github/workflows/controles.yml`: `check`, `test`, los dos `verificar` de arriba con la configuración de producción,
   `verificar` con la de revisión (la de Pages: fuera del dominio oficial no se indexa ni carga Analytics),
   `verificar:api` y `pnpm audit --prod --audit-level=high`. No publica nada. **Avisa, pero no frena** hasta que un
-  admin del repo lo haga obligatorio (abajo, «La protección de rama en GitHub»).
+  admin del repo haga obligatorio «Controles del sitio» (abajo, «La protección de rama en GitHub»). El control de
+  dependencias avisa siempre y no frena nunca.
 - **Al publicar.** Amplify corre la compuerta de arriba y, si falla, no publica.
 
 `.github/workflows/pages.yml` corre lo mismo, pero después del merge y solo en el repo de revisión
@@ -233,9 +234,27 @@ armado si alguna página trae uno de esos avisos o el cartel «Datos de ejemplo�
    - **Restrict deletions** y **Block force pushes**.
    - **Require a pull request before merging**: que nadie empuje directo a esas ramas. Con 0 aprobaciones alcanza
      para esto; pedir una aprobación es otra decisión, del equipo.
-   - **Require status checks to pass**, con los dos controles: **«Controles del sitio»** y **«Dependencias sin avisos
-     altos»**. El buscador los muestra recién cuando corrieron una vez, así que conviene crear la regla después del
-     primer PR que los corra.
+   - **Require status checks to pass**, con **un solo control: «Controles del sitio»**. El buscador lo muestra recién
+     cuando corrió una vez, así que conviene crear la regla después del primer PR que lo corra.
+   - **«Dependencias sin avisos altos» NO va en la regla.** Corre en cada PR y se ve en rojo, pero no frena el merge.
+     Un aviso de seguridad nuevo aparece un día cualquiera, sin que el PR tenga la culpa: si frenara, trabaría también
+     el arreglo urgente de otra cosa, y nadie podría saltearlo (la lista de excepciones está vacía).
 
    Sin esa regla, cualquiera con acceso puede mergear a `main` con los controles en rojo, y lo único que frena es la
    compuerta de `amplify.yml`, que llega tarde: con el cambio ya en `main`.
+
+   **Cuando «Dependencias sin avisos altos» sale en rojo:**
+   1. Si el PR tocó `package.json` o `pnpm-lock.yaml`, el aviso puede venir de ese cambio: se arregla en el mismo PR
+      antes de mergear. Si no los tocó, el aviso es nuevo y ajeno al PR, que se puede mergear con «Controles del
+      sitio» en verde. Mientras no se arregle, todos los PR lo van a mostrar en rojo.
+   2. **Un PR propio, solo para subir la dependencia**: rama nueva desde `main`, sin mezclarlo con otros cambios, así
+      si la subida rompe algo se ve enseguida y se deshace sola, sin arrastrar nada más.
+   3. `pnpm audit --prod --audit-level=high` dice qué paquete trae el aviso y desde qué versión está arreglado. Primero
+      se sube dentro de la misma versión mayor (`pnpm update <paquete>`, que sirve también para las dependencias de las
+      dependencias); `pnpm.overrides` solo si nadie lo arregló más arriba. Pasar a una versión mayor nueva es otra
+      decisión, que se charla antes. Cómo y por qué: `obsidian/Dependencias y avisos de seguridad.md`.
+   4. **Las compuertas completas**, en local y en el PR: `pnpm install --frozen-lockfile`, `pnpm check`, `pnpm test`,
+      `pnpm verificar:portada`, `pnpm verificar` (con la configuración de producción y con la de revisión),
+      `pnpm verificar:api` y el `pnpm audit --prod --audit-level=high` limpio. Además, comparar el `dist` de antes y el
+      de después: fuera de los nombres con hash, lo que se publica no debería cambiar, y si cambia hay que poder
+      explicar por qué. Se mergea con los dos controles en verde.

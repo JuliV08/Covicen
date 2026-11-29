@@ -45,3 +45,12 @@ lo decida. Antes de pasar a 7.4, mirar:
 - **El Node**: pide 22.23.4 o más, y el CLI de astro corta el armado si no lo tiene. Revisar qué Node usa Amplify (el
   `nvm install 24` de `amplify.yml` termina en `|| echo` y, si falla, sigue con el de la imagen) y subir `engines`.
 - **Lo que se gana**: con 7.4 se van los dos avisos que quedan, el bajo y el moderado.
+
+## Cuando «Dependencias sin avisos altos» sale en rojo en un PR
+
+- **No frena el merge, a propósito**: la regla de rama exige solo «Controles del sitio» (decidido el 29/11). Un aviso
+  nuevo aparece un día cualquiera sin que el PR tenga la culpa, y si frenara trabaría también los arreglos urgentes.
+- Si el PR no tocó `package.json` ni `pnpm-lock.yaml`, el aviso es ajeno: el PR se mergea con el sitio en verde y el
+  aviso se arregla en **un PR propio, solo para subir la dependencia**, sin mezclarlo con otros cambios, con las
+  compuertas completas y la comparación de `dist` de arriba. Pasos en `docs/deploy-produccion.md`, «La protección de
+  rama en GitHub».
