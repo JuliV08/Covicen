@@ -15,7 +15,9 @@ const casos: Array<[string, unknown]> = [
   }],
   ['mínimo', { disponible: true }],
   ['no disponible', { disponible: false }],
-  ['km nulos, hora sin segundos y en Z', { disponible: true, incidentes: [{ ...aviso, ruta: 'RN 19', km: null, kmHasta: null, tipo: 'clima', desde: '2026-11-26T06:00Z' }] }],
+  ['km nulos y en Z', { disponible: true, incidentes: [{ ...aviso, ruta: 'RN 19', km: null, kmHasta: null, tipo: 'clima', desde: '2026-11-26T06:00:00Z' }] }],
+  // Desde Zod 4.6 se rechaza (la RFC 3339 exige los segundos cuando la hora lleva zona); hasta Zod 4.4 pasaba.
+  ['hora sin segundos', { disponible: true, incidentes: [{ ...aviso, desde: '2026-11-26T06:00Z' }] }],
   ['sin tipo y con fracción de segundo', { disponible: true, incidentes: [{ ...aviso, desde: '2026-11-26T06:00:00.123-03:00' }] }],
   ['claves de más', { disponible: true, otra: 1, incidentes: [{ ...aviso, color: 'rojo' }], programados: [{ ...aviso, fecha: '2026-11-30', ...franja, x: 1 }] }],
   ['29 de febrero bisiesto', { disponible: true, actualizado: '2028-02-29T10:00:00-03:00' }],

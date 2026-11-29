@@ -12,6 +12,7 @@ Este es el vault del proyecto (vive en el repo, viaja con el código). El punter
 - [[Sistema de diseno]] — concepto "La ruta, de noche", tokens, tipografía, movimiento, assets.
 - [[Sistema de diseno del panel]] — cómo se ve el backoffice en React: tema "Papel con marco de tinta" (handoff de Juli) con los colores y la letra de Covicen.
 - [[Como se publica la web]] — dónde vive el sitio en vivo (AWS, no Pages), por qué un push **no** llega a producción, cómo se comprobó sin acceso a la consola, y el interruptor de lo que se publica. **Leé esto antes de tocar nada que tenga que salir al aire.**
+- [[Dependencias y avisos de seguridad]] — por qué `pnpm audit` queda en rojo aunque los padres acepten la versión corregida, cómo se sube sin cambiar lo publicado y qué cambió de verdad al subir (Zod exige segundos).
 - [[Sistemas de Covicen]] — el mapa objetivo de sistemas, el roadmap y el primer sistema (tarifario + catálogo del tramo) con las decisiones cerradas el 2026-09-05.
 
 ## Documentos del repo
