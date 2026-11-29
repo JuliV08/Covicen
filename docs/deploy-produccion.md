@@ -142,7 +142,7 @@ maneja el `amplify.yml` del repositorio, y editarla a mano en la consola la desi
 
 ```
 pnpm check              →  0 errores de tipos
-pnpm test               →  los 550 tests
+pnpm test               →  todos los tests
 pnpm verificar:portada  →  la portada de «Próximamente»
 pnpm verificar          →  el sitio entero: links, contraste, HTML válido, presupuesto de JS…
 ```
@@ -153,8 +153,17 @@ camino que llega al público.
 
 Al estar adentro del build que publica, **no se puede saltear**: es la misma máquina.
 
-El GitHub Action (`.github/workflows/pages.yml`) sigue existiendo y corre lo mismo. Son dos redes, no una repetida:
-el Action avisa **antes** de mergear, y Amplify frena **en el momento de publicar**.
+Son dos redes, no una repetida:
+
+- **Antes de mergear.** Desde el 29/11/2026, cada pull request hacia `main` o `dev` corre
+  `.github/workflows/controles.yml`: `check`, `test`, los dos `verificar` de arriba con la configuración de producción,
+  `verificar` con la de revisión (la de Pages: fuera del dominio oficial no se indexa ni carga Analytics),
+  `verificar:api` y `pnpm audit --prod --audit-level=high`. No publica nada. **Avisa, pero no frena** hasta que un
+  admin del repo lo haga obligatorio (abajo, «La protección de rama en GitHub»).
+- **Al publicar.** Amplify corre la compuerta de arriba y, si falla, no publica.
+
+`.github/workflows/pages.yml` corre lo mismo, pero después del merge y solo en el repo de revisión
+(`JuliV08/Covicen`); en `covicen/website` está apagado.
 
 ---
 
@@ -203,6 +212,7 @@ armado si alguna página trae uno de esos avisos o el cartel «Datos de ejemplo�
 - [ ] Cargar las variables de las dos ramas.
 - [ ] Activar la contraseña en la rama `dev`.
 - [ ] Comprobar que el primer build de `dev` pasa la compuerta.
+- [ ] Que un admin de `covicen/website` active la regla de rama (abajo, «La protección de rama en GitHub»).
 
 ---
 
@@ -210,7 +220,22 @@ armado si alguna página trae uno de esos avisos o el cartel «Datos de ejemplo�
 
 1. **El dominio pelado (`covicen.com.ar`) no redirige al `www`**: responde 200 en lugar del 301 que exige el
    contrato de concesión. Se configura en Amplify, en *Custom domains*.
-2. **La protección de rama en GitHub.** Mientras el repositorio sea **público**, exigir que el CI pase antes de
-   mergear a `main` es gratis. Si pasa a privado, hace falta el plan Team de GitHub (unos 4 dólares por usuario por
-   mes). Sin eso, cualquiera con acceso puede mergear a `main` sin que nadie apruebe, y la única red que queda es la
-   compuerta de `amplify.yml`.
+2. **La protección de rama en GitHub.** Desde el 29/11/2026 cada pull request corre los controles
+   (`.github/workflows/controles.yml`), pero **un control en rojo no impide el merge** hasta que exista una regla que
+   lo exija. Al 29/11/2026 el repositorio es privado, `main` no tiene protección ni reglas, y la organización tiene el
+   plan **Team**, que es el que hace falta para proteger ramas de un repo privado: no hay que pagar nada más. La regla
+   la tiene que crear **un admin de `covicen/website`** (Juli puede escribir en el repo, pero no es admin).
+
+   Qué tiene que activar el admin, en *Settings* → *Rules* → *Rulesets* → *New ruleset* → *New branch ruleset*
+   (o en *Settings* → *Branches* → *Add classic branch protection rule*, que sirve igual):
+   - **Enforcement status**: *Active*. **Target branches**: `main` y `dev`.
+   - **Bypass list** vacía, así la regla vale también para los admins.
+   - **Restrict deletions** y **Block force pushes**.
+   - **Require a pull request before merging**: que nadie empuje directo a esas ramas. Con 0 aprobaciones alcanza
+     para esto; pedir una aprobación es otra decisión, del equipo.
+   - **Require status checks to pass**, con los dos controles: **«Controles del sitio»** y **«Dependencias sin avisos
+     altos»**. El buscador los muestra recién cuando corrieron una vez, así que conviene crear la regla después del
+     primer PR que los corra.
+
+   Sin esa regla, cualquiera con acceso puede mergear a `main` con los controles en rojo, y lo único que frena es la
+   compuerta de `amplify.yml`, que llega tarde: con el cambio ya en `main`.
