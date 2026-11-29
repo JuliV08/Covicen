@@ -21,7 +21,7 @@ importers:
         specifier: ^4.3.5
         version: 4.3.5(vite@8.4.0(@types/node@26.4.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       astro:
-        specifier: ^7.3.7
+        specifier: ~7.3.7
         version: 7.3.7(@types/node@26.4.0)(jiti@2.7.0)(yaml@2.9.1)
       tailwindcss:
         specifier: ^4.3.5

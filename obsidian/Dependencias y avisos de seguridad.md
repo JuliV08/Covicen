@@ -38,3 +38,10 @@ avisos altos que venían de antes (dependencias de astro, @tailwindcss/vite y @a
 de 14,7 a 14,8 KB gz y pide Node 22.23.4 o más. 7.3.7 limpia todos los avisos altos y deja dos de astro mismo que acá
 no aplican: uno bajo (etiquetas dinámicas con texto de afuera: las nuestras salen de literales) y uno moderado (el
 endpoint de imágenes de `@astrojs/node`, que no usamos).
+
+**Está trabado con `"astro": "~7.3.7"`** (29/11/2026), para que un `pnpm update` a secas no lo pase a 7.4 sin que nadie
+lo decida. Antes de pasar a 7.4, mirar:
+- **El scroll**: cambia cómo se recupera al recargar o al volver atrás. Probarlo en la web armada, no solo en los tests.
+- **El Node**: pide 22.23.4 o más, y el CLI de astro corta el armado si no lo tiene. Revisar qué Node usa Amplify (el
+  `nvm install 24` de `amplify.yml` termina en `|| echo` y, si falla, sigue con el de la imagen) y subir `engines`.
+- **Lo que se gana**: con 7.4 se van los dos avisos que quedan, el bajo y el moderado.
