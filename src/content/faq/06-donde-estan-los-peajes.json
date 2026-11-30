@@ -4,5 +4,5 @@
   "orden": 6,
   "enHome": true,
   "pregunta": "¿Dónde están los peajes del Tramo Centro?",
-  "respuesta": "Hoy cobran {cabinas.operativas.cuantas}: {cabinas.operativas.conKm}. Las {cabinas.sinCobrar.cuantas} nuevas —{cabinas.sinCobrar.conKm}— cobran cuando Vialidad Nacional las habilite. El mapa de El tramo tiene la ficha de cada una."
+  "respuesta": "{cabinas.operativas.oracion} {cabinas.nuevas.oracion} El mapa de El tramo tiene la ficha de cada una."
 }
