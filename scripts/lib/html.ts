@@ -141,3 +141,35 @@ export const jsonLdDe = (html: string): unknown[] =>
 /** Solo lo que un lector ve: sin <script>, <style> ni etiquetas (los atributos y los hashes de assets no cuentan). */
 export const textoVisible = (html: string): string =>
   html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ');
+
+// S5 (30/11/2026): las reglas de textos de verificar.ts se buscan en el HTML crudo, para agarrar también lo que vive en
+// meta, alt, aria-label y JSON-LD. Pero el mapa escribe en el crudo sus coordenadas tal cual y números que salen de
+// cuentas sobre ellas: una ciudad que el panel pone en x = 681 frenaba el armado por «el 681», y el panel no tenía forma
+// de verlo. Lo que se saca acá es lo que nadie lee:
+// - los atributos de dibujo: posiciones, medidas, trazos, encuadre y transformaciones. Son números, nunca texto. Los
+//   `width` y `height` de una imagen tampoco se leen.
+// - los `data-*` del dibujo, uno por uno, después de mirar qué hace cada script con ellos: `data-red` (scripts/mapa.ts
+//   calcula el viaje del auto), `data-geometria-km` (scripts/estado-traza.ts ubica los avisos; el título de cada aviso
+//   sale del aviso, no de acá), `data-rumbo` (hacia dónde mira el auto) y `data-vp` (el punto de fuga del parallax).
+//   Es una lista cerrada y no «todos los data-* menos los que se leen»: un `data-*` nuevo que un script pase a texto
+//   (como `data-contador`, que scripts/contador.ts escribe en pantalla) se sigue mirando sin que nadie se acuerde de
+//   agregarlo, y si es de dibujo y da una falsa alarma, la alarma se ve.
+// Todo lo demás se sigue mirando: el texto, los rótulos (<text>) y títulos (<title>) del mapa, aria-label, alt, title,
+// los meta, el JSON-LD, las direcciones y los id (van en la dirección de un subtítulo) y el `style` (el CSS puede
+// mostrar una variable con `content:`, como el paso del formulario del CRM).
+const NO_SE_LEEN = new Set([
+  'd', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'r', 'rx', 'ry', 'fx', 'fy', 'dx', 'dy', 'points', 'viewBox',
+  'transform', 'width', 'height', 'pathLength', 'stroke-width', 'stroke-dasharray', 'stroke-dashoffset', 'offset',
+  'stdDeviation', 'opacity', 'fill-opacity', 'stroke-opacity', 'stop-opacity',
+  'data-red', 'data-geometria-km', 'data-rumbo', 'data-vp',
+]);
+// Un atributo con su valor entre comillas dobles, simples o sin comillas. Con el valor entero adentro del patrón, un
+// «>», un espacio o un «x=» dentro de un valor no se toman por otra cosa.
+const VALOR = String.raw`(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>\x60]+))?`;
+const ATRIBUTO = new RegExp(String.raw`\s+([^\s=/>]+)${VALOR}`, 'g');
+const ETIQUETA = new RegExp(String.raw`<[a-zA-Z][^\s/>]*(?:\s+[^\s=/>]+${VALOR})*\s*\/?>`, 'g');
+
+/** El HTML crudo sin lo que nadie lee: los atributos de dibujo y los datos del dibujo, solo adentro de las etiquetas.
+ *  Para las reglas de textos de verificar.ts; las de estructura (links, meta, alt…) siguen con el HTML tal cual. */
+export const sinDibujo = (html: string): string =>
+  html.replace(ETIQUETA, (etiqueta) => etiqueta.replace(ATRIBUTO, (atributo, nombre: string) => (NO_SE_LEEN.has(nombre) ? '' : atributo)));

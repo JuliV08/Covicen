@@ -38,7 +38,9 @@ describe('plazos de respuesta en la cara del público', () => {
     ]) expect(agarra(texto), `falso positivo con «${texto}»`).toBe(false);
   });
   it('se aplica al HTML crudo, al texto visible y a los json/xml', () => {
-    expect(fuente).toMatch(/PLAZOS_DE_RESPUESTA\) if \(p\.test\(html\) \|\| p\.test\(plano\) \|\| p\.test\(planoLlano\)\)/);
+    // El crudo sin la geometría del mapa ni los datos del dibujo (S5, scripts/lib/html.ts `sinDibujo`): lo que se lee.
+    expect(fuente).toContain('const crudo = sinDibujo(html);');
+    expect(fuente).toMatch(/PLAZOS_DE_RESPUESTA\) if \(p\.test\(crudo\) \|\| p\.test\(plano\) \|\| p\.test\(planoLlano\)\)/);
     expect(fuente).toContain('[...PROHIBIDOS, ...PLAZOS_DE_RESPUESTA]');
   });
 });

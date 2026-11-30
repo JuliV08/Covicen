@@ -18,6 +18,7 @@ import {
   paginasDe,
   imagenesDeAfuera,
   referenciasAlServidor,
+  sinDibujo,
   textoVisible,
 } from './lib/html.ts';
 import { apiHostDe } from './lib/integracion-reglas.ts';
@@ -161,8 +162,13 @@ for (const ruta of paginas) {
   // 10. textos prohibidos y datos oficiales (spec 2026-09-13 §2, §3, §12.1.2): criterio "esconder", marca y el largo
   // del tramo (el del dato desde el bug #1; antes, 679 escrito).
   // Los prohibidos se buscan en el HTML crudo (meta, alt, aria-label, JSON-LD incluidos); los obligatorios, en el texto visible.
-  for (const p of PROHIBIDOS) if (p.test(html)) fallo(`${nombre}: contiene ${p}`);
-  if (SIN_PLIEGO(nombre)) for (const p of PROHIBIDOS_USUARIO) if (p.test(html)) fallo(`${nombre}: cita el pliego en la cara del público (${p})`);
+  // S5 (30/11/2026): el crudo de las reglas de textos (las cuatro de acá abajo) va sin lo que nadie lee —la geometría
+  // del mapa y los datos del dibujo, scripts/lib/html.ts `sinDibujo`—. Una ciudad que el panel ubicaba en x = 681
+  // frenaba el armado por «el 681». Va para las cuatro y no solo para PROHIBIDOS: todas buscan textos que alguien lee,
+  // y una regla con números (un porcentaje, un plazo) caería en la misma falsa alarma.
+  const crudo = sinDibujo(html);
+  for (const p of PROHIBIDOS) if (p.test(crudo)) fallo(`${nombre}: contiene ${p}`);
+  if (SIN_PLIEGO(nombre)) for (const p of PROHIBIDOS_USUARIO) if (p.test(crudo)) fallo(`${nombre}: cita el pliego en la cara del público (${p})`);
   // Sobre el HTML crudo Y sobre el texto visible normalizado. Lo segundo no es redundante: una frase partida por
   // una etiqueta («50 veces» y «la tarifa vigente» salen en dos <dd> distintos) NUNCA puede coincidir en el crudo, y
   // así se colaba entera. Lo primero tampoco sobra: agarra lo que vive en meta, alt, aria-label y JSON-LD.
@@ -171,12 +177,12 @@ for (const ruta of paginas) {
   for (const [clave, patrones] of TEXTOS_SIN_CERTIFICAR) {
     if (publicado[clave]) continue;
     for (const p of patrones) {
-      if (p.test(html) || p.test(plano)) fallo(`${nombre}: publica ${p}, y publicado.${clave} está apagado`);
+      if (p.test(crudo) || p.test(plano)) fallo(`${nombre}: publica ${p}, y publicado.${clave} está apagado`);
     }
   }
   // Con el espacio duro pasado a espacio: «24&nbsp;horas» es la misma promesa.
   const planoLlano = plano.replace(/&nbsp;|\u00a0/g, ' ');
-  for (const p of PLAZOS_DE_RESPUESTA) if (p.test(html) || p.test(plano) || p.test(planoLlano)) fallo(`${nombre}: promete un plazo de respuesta (${p})`);
+  for (const p of PLAZOS_DE_RESPUESTA) if (p.test(crudo) || p.test(plano) || p.test(planoLlano)) fallo(`${nombre}: promete un plazo de respuesta (${p})`);
   const visible = plano;
   if (dichoElLargo && (nombre === 'index.html' || nombre.startsWith('el-tramo')) && !dichoElLargo.test(visible)) fallo(`${nombre}: falta la longitud del tramo (${largoDelTramo} km)`);
   if (!visible.includes('Última actualización')) fallo(`${nombre}: falta "Última actualización" en el pie`);

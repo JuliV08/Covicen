@@ -8,8 +8,61 @@ import {
   normalizarHref,
   imagenesDeAfuera,
   referenciasAlServidor,
+  sinDibujo,
   textoVisible,
 } from '../../scripts/lib/html.ts';
+
+// S5 (30/11/2026): las reglas de textos se buscan en el HTML crudo, y el mapa escribe ahí sus coordenadas y números que
+// salen de cuentas sobre ellas. Una ciudad que el panel pone en x = 681 frenaba el armado por «el 681». `sinDibujo`
+// saca del crudo lo que nadie lee (la geometría y los datos del dibujo) y deja todo lo que se lee.
+describe('sinDibujo', () => {
+  it('saca la geometría del SVG y los datos del dibujo', () => {
+    const svg =
+      '<svg viewBox="0 0 681 400" data-red="{&quot;x&quot;:681}" data-geometria-km="{&quot;RN 9&quot;:{&quot;pkFinal&quot;:681}}">' +
+      '<path d="M681 1L2 3" stroke-width="681" pathLength="681"></path><rect x="681" y="681" width="681" height="681" rx="681" ry="681"></rect>' +
+      '<circle cx="681" cy="681" r="681"></circle><line x1="681" y1="681" x2="681" y2="681"></line><polyline points="681,1 2,3"></polyline>' +
+      '<g class="auto" transform="translate(681 2) rotate(681)" data-rumbo="681"></g><stop offset="681" stop-opacity="0.681"></stop>' +
+      '<g data-vp="0.681,0.5"></g></svg>';
+    expect(sinDibujo(svg)).not.toMatch(/681/);
+    expect(sinDibujo(svg)).toContain('<g class="auto">');
+  });
+
+  it('deja todo lo que se lee: texto, rótulos, title, aria-label, alt, meta, JSON-LD y el contador', () => {
+    const leibles = [
+      '<meta name="description" content="681">',
+      '<title>681</title>',
+      '<text>681</text>',
+      'aria-label="681"',
+      'title="681"',
+      'alt="681"',
+      'data-contador="681"',
+      '<p>681</p>',
+      '<script type="application/ld+json">{"x":"681"}</script>',
+      // Tampoco se tocan las direcciones, los id (van en la dirección de un subtítulo) ni el estilo (el CSS puede
+      // mostrar una variable con `content:`, como el paso del formulario del CRM).
+      'href="/n/681/"',
+      'id="km-681"',
+      'style="--paso: 681"',
+    ];
+    const html =
+      `${leibles[0]}<svg>${leibles[1]}<text x="1" y="2">681</text></svg>` +
+      `<a href="/n/681/" id="km-681" style="--paso: 681" aria-label="681" title="681"><img alt="681" src="/a.png" width="681" height="681"></a>` +
+      `<span data-contador="681"></span>${leibles[7]}${leibles[8]}`;
+    const resultado = sinDibujo(html);
+    // `<text>681</text>` sale de `<text x="1" y="2">681</text>`: se van las coordenadas y queda el rótulo.
+    for (const l of leibles) expect(resultado, l).toContain(l);
+    expect(resultado).not.toContain('width=');
+  });
+
+  it('no se confunde con comillas, espacios ni «>» dentro de un valor', () => {
+    expect(sinDibujo('<a aria-label="d=&quot;1&quot; > x=681 y" x="681" class="a b">ok</a>')).toBe('<a aria-label="d=&quot;1&quot; > x=681 y" class="a b">ok</a>');
+    expect(sinDibujo('<rect x=681 y=\'681\' />')).toBe('<rect />');
+  });
+
+  it('fuera de una etiqueta no toca nada, aunque el texto diga x="681"', () => {
+    expect(sinDibujo('<p>Escribí x="681" en el campo.</p>')).toBe('<p>Escribí x="681" en el campo.</p>');
+  });
+});
 
 describe('linksInternos', () => {
   it('devuelve solo hrefs internos, sin anclas ni externos ni tel/mailto', () => {

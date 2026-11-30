@@ -2,8 +2,11 @@ import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { afterEach, describe, expect, it } from 'vitest';
+import MapaTramo from '@/components/ilustraciones/MapaTramo.astro';
 import type { Tramo } from '@/lib/datos/esquemas';
+import { fuenteLocalJson } from '@/lib/datos/fuentes/local-json';
 import { levantarApiDePrueba, type ApiDePrueba } from '../../scripts/api-de-prueba.ts';
 
 const carpetas: string[] = [];
@@ -227,5 +230,52 @@ describe('scripts/verificar.ts lee el tramo del armado', { timeout: 30_000 }, ()
     expect(r.stderr).toContain('- no se pudo leer el tramo del armado');
     expect(r.stderr).not.toContain('falta la longitud');
     expect(r.stderr).not.toContain('falta la página /peajes/');
+  });
+});
+
+// S5 (30/11/2026): el 681 (y el resto de las reglas de textos) se buscan en el HTML crudo, y el mapa escribe ahí sus
+// coordenadas y números que salen de cuentas sobre ellas. Una ciudad o una estación que el panel ubique en 681, o que dé
+// 681 después de la cuenta de un rótulo, frenaba el armado sin que el panel pudiera verlo. Ahora esas reglas no miran
+// la geometría ni los datos del dibujo, y siguen mirando todo lo que se lee.
+describe('scripts/verificar.ts: el 681 no mira el dibujo del mapa', { timeout: 30_000 }, () => {
+  const EL_681 = String.raw`contiene /\b681\b/`;
+  const LOCAL = { FUENTE_DATOS: '', API_URL: '', PUBLIC_SITIO_COMPLETO: 'true' };
+  /** Verifica y se asegura de que llegó a la lista de fallos: un verificar que se cae antes no prueba nada. */
+  const verificarHastaElFinal = (dist: string) => {
+    const r = verificar(dist, LOCAL);
+    expect(r.stderr).toMatch(/\d+ fallo\(s\):/);
+    return r;
+  };
+  /** El tramo de hoy con estas ciudades (y sus estaciones, si lo son) movidas en el mapa. */
+  const movido = async (lugares: Record<string, { x: number; y: number }>): Promise<Tramo> => {
+    const t = await fuenteLocalJson.tramo();
+    const mover = <T extends { slug: string; mapa: { x: number; y: number } }>(c: T): T => (lugares[c.slug] ? { ...c, mapa: lugares[c.slug]! } : c);
+    return { ...t, ciudades: t.ciudades.map(mover), cabinas: t.cabinas.map(mover) };
+  };
+  const mapa = async (tramo: Tramo) => (await AstroContainer.create()).renderToString(MapaTramo, { props: { tramo, conEstado: true } });
+
+  it('una ciudad y una estación en x = 681, y un rótulo que da 681 después de la cuenta, no frenan', async () => {
+    // Carcarañá (ciudad y estación) en x = 681; el empalme con la RN 19, en 683,5 (su cuadrado se dibuja en x − 2,5); y
+    // Totoras en y = 699, con el rótulo de la estación 18 más arriba.
+    const html = await mapa(await movido({ carcarana: { x: 681, y: 445 }, 'empalme-rn-19': { x: 683.5, y: 136 }, totoras: { x: 673, y: 699 } }));
+    for (const dibujo of ['cx="681"', 'x="681"', 'y="681"']) expect(html, `el mapa no dibujó ${dibujo}`).toContain(dibujo);
+    expect(html).toMatch(/data-red="[^"]*\b681\b/);
+    const r = verificarHastaElFinal(armado({ 'index.html': 'Portada.', 'el-tramo/index.html': html }));
+    expect(r.stderr).not.toContain(EL_681);
+  });
+
+  it('un 681 que se lee sigue frenando: rótulo y título del mapa, aria-label, texto visible y el contador', () => {
+    const r = verificarHastaElFinal(
+      armado({
+        'index.html': 'Portada.',
+        'rotulo/index.html': '<svg viewBox="0 0 10 10"><text x="1" y="2">Peaje del km 681</text></svg>',
+        'titulo/index.html': '<svg viewBox="0 0 10 10"><title>Aviso en el km 681</title></svg>',
+        'aria/index.html': '<a href="/" aria-label="Estación Carcarañá, RN 9 km 681, operativa"></a>',
+        'visible/index.html': 'Son 681 km.',
+        // scripts/contador.ts escribe el número del contador como texto: se sigue mirando.
+        'contador/index.html': '<span data-contador="681">0</span>',
+      }),
+    );
+    for (const pagina of ['rotulo', 'titulo', 'aria', 'visible', 'contador']) expect(r.stderr).toContain(`- ${pagina}/index.html: ${EL_681}`);
   });
 });
