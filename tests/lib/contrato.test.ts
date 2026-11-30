@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { esquemaNovedadApi, esquemaNovedadColeccion, esquemaPaginaNovedades, esquemaPortada, esquemaReglas, esquemaSello } from '@/lib/datos/esquemas';
+import { esquemaNovedadApi, esquemaNovedadColeccion, esquemaPaginaNovedades, esquemaPortada, esquemaReglas, esquemaSello, esquemaTarifario } from '@/lib/datos/esquemas';
 import { exportarContrato } from '../../scripts/exportar-contrato';
 
 // Forma mínima del JSON Schema que miran los tests de abajo (sin `any`: se tipa solo lo que se lee).
@@ -77,6 +77,38 @@ describe('bordes del contrato', () => {
   });
 });
 
+// Los tres precios con IVA que suma el sistema (bug #1, spec §4.4). Mismo tipo que `montoConIva`: positivo, o null
+// cuando el monto sin IVA es null.
+describe('precios con IVA del sistema en el tarifario', () => {
+  const base = JSON.parse(readFileSync('src/content/tarifario.json', 'utf8')) as Record<string, unknown> & { tarifas: Record<string, unknown>[] };
+  const tarifa = { ...base.tarifas[0]!, montoManualSinIva: 1600.01, montoManualConIva: 1936.01 };
+  const excepcion = { cabina: 'franck', categoria: 'cat-1', montoSinIva: 1529.01, montoConIva: 1850.1, montoManualSinIva: 1600.01, montoManualConIva: 1936.01 };
+  const con = (t: Record<string, unknown>, e: Record<string, unknown>) => ({ ...base, tarifas: [t], excepciones: [e] });
+
+  it('acepta los tres y los conserva', () => {
+    const r = esquemaTarifario.parse(con(tarifa, excepcion));
+    expect(r.tarifas[0]!.montoManualConIva).toBe(1936.01);
+    expect(r.excepciones![0]).toMatchObject({ montoConIva: 1850.1, montoManualConIva: 1936.01 });
+  });
+
+  it('acepta null en los tres (sin valor en la vía, o excepción sin monto)', () => {
+    const r = esquemaTarifario.safeParse(
+      con({ ...tarifa, montoManualSinIva: null, montoManualConIva: null }, { ...excepcion, montoSinIva: null, montoConIva: null, montoManualSinIva: null, montoManualConIva: null }),
+    );
+    expect(r.success).toBe(true);
+  });
+
+  it('rechaza un precio con IVA negativo en cualquiera de los tres', () => {
+    expect(esquemaTarifario.safeParse(con({ ...tarifa, montoManualConIva: -1936.01 }, excepcion)).success).toBe(false);
+    expect(esquemaTarifario.safeParse(con(tarifa, { ...excepcion, montoConIva: -1850.1 })).success).toBe(false);
+    expect(esquemaTarifario.safeParse(con(tarifa, { ...excepcion, montoManualConIva: -1936.01 })).success).toBe(false);
+  });
+
+  it('el archivo local, que no los trae, sigue pasando', () => {
+    expect(esquemaTarifario.safeParse(base).success).toBe(true);
+  });
+});
+
 describe('contrato exportado (docs/contrato)', () => {
   it('los JSON Schema commiteados coinciden con los esquemas Zod (si falla: pnpm contrato)', () => {
     for (const [nombre, schema] of Object.entries(exportarContrato())) {
@@ -125,6 +157,25 @@ describe('contrato exportado (docs/contrato)', () => {
     expect(tarifario.properties.tarifas.items.required).not.toContain('montoManualSinIva');
     expect(tarifario.properties.tarifas.items.required).not.toContain('icono');
     expect(tarifario.properties.origen.enum).toEqual(['oferta', 'homologada', 'heredado']);
+  });
+
+  // Bug #1 (spec §4.4): los tres precios con IVA que suma el sistema son opcionales, porque los archivos del modo local
+  // no los traen.
+  it('los precios con IVA nuevos de la tarifa y de las excepciones son opcionales', () => {
+    const tarifario = exportarContrato().tarifario as {
+      properties: {
+        tarifas: { items: { required: string[]; properties: Record<string, unknown> } };
+        excepciones: { items: { required: string[]; properties: Record<string, unknown> } };
+      };
+    };
+    const tarifa = tarifario.properties.tarifas.items;
+    expect(tarifa.properties).toHaveProperty('montoManualConIva');
+    expect(tarifa.required).not.toContain('montoManualConIva');
+    const excepcion = tarifario.properties.excepciones.items;
+    for (const campo of ['montoConIva', 'montoManualConIva']) {
+      expect(excepcion.properties).toHaveProperty(campo);
+      expect(excepcion.required).not.toContain(campo);
+    }
   });
 
   it('el estado de la ruta: lo nuevo es opcional y el programado exige fecha y franja', () => {

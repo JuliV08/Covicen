@@ -189,6 +189,9 @@ export const esquemaTarifa = z.object({
   montoConIva: z.number().positive().nullable().optional(),
   /** Pago en la vía, solo electrónico con terminal POS (el nombre `Manual` quedó del contrato). Hoy igual al de TelePASE (Res. 248/2026); rige distinto cuando haya vías 100% automáticas. */
   montoManualSinIva: z.number().positive().nullable().optional(),
+  /** El precio con IVA del pago en la vía, calculado por el sistema con el redondeo del cuadro (spec del bug #1, §4.4).
+   *  Los archivos del modo local no lo traen: la web lo calcula (al peso) solo cuando falta. */
+  montoManualConIva: z.number().positive().nullable().optional(),
   /** Múltiplo de la tarifa básica (PETG 53.2). Informativo. */
   multiplicador: z.number().positive().optional(),
   nota: z.string().optional(),
@@ -208,9 +211,19 @@ export const esquemaTarifario = z.object({
   /** Tarifa que muestra el home. Ausente = la primera. */
   categoriaDestacada: slug.optional(),
   tarifas: z.array(esquemaTarifa).min(1),
-  /** Una fila con cabina reemplaza la general para esa cabina y categoría (mismo modelo que el backend). */
+  /** Una fila con cabina reemplaza la general para esa cabina y categoría (mismo modelo que el backend). Los con IVA
+   *  los calcula el sistema, como los de la tarifa; sin ellos, la web hace su cuenta. */
   excepciones: z
-    .array(z.object({ cabina: slug, categoria: slug, montoSinIva: z.number().positive().nullable(), montoManualSinIva: z.number().positive().nullable().optional() }))
+    .array(
+      z.object({
+        cabina: slug,
+        categoria: slug,
+        montoSinIva: z.number().positive().nullable(),
+        montoConIva: z.number().positive().nullable().optional(),
+        montoManualSinIva: z.number().positive().nullable().optional(),
+        montoManualConIva: z.number().positive().nullable().optional(),
+      }),
+    )
     .optional(),
   fuente: z.object({ nombre: z.string().min(1), url }),
   avisos: z.array(z.string()),

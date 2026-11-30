@@ -125,6 +125,17 @@
               }
             ]
           },
+          "montoManualConIva": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "multiplicador": {
             "type": "number",
             "exclusiveMinimum": 0
@@ -165,7 +176,29 @@
               }
             ]
           },
+          "montoConIva": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "montoManualSinIva": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "montoManualConIva": {
             "anyOf": [
               {
                 "type": "number",

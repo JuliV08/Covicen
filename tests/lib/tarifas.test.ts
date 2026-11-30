@@ -37,6 +37,37 @@ describe('tarifas', async () => {
     const manualNulo = { ...t, tarifas: [{ ...t.tarifas[0]!, montoManualSinIva: null }] };
     expect(tarifasParaCabina(manualNulo)[0]!.manualConIva).toBeNull();
   });
+  // Bug #1 (spec §4.4): el sistema calcula todos los precios con IVA con el redondeo del cuadro (hoy, al centavo) y la
+  // web los usa cuando vienen. Su propia cuenta (al peso) queda solo para los archivos locales, que no los traen.
+  it('una excepción usa el precio con IVA del sistema: 1850,10 al centavo, no 1850', () => {
+    const conEx = { ...t, excepciones: [{ cabina: 'franck', categoria: 'cat-1', montoSinIva: 1529.01, montoConIva: 1850.1 }] };
+    const filas = tarifasParaCabina(conEx, 'franck');
+    expect(filas[0]).toMatchObject({ telepaseSinIva: 1529.01, telepaseConIva: 1850.1, manualConIva: 1850.1 });
+  });
+  it('sin el precio del sistema, la cuenta de siempre (al peso)', () => {
+    const conEx = { ...t, excepciones: [{ cabina: 'franck', categoria: 'cat-1', montoSinIva: 1529.01 }] };
+    expect(tarifasParaCabina(conEx, 'franck')[0]).toMatchObject({ telepaseConIva: 1850, manualConIva: 1850 });
+  });
+  // 1600,01 × 1,21 = 1936,0121: al centavo 1936,01 y al peso 1936. Con 1600 justos las dos cuentas dan 1936 y la
+  // prueba no distinguiría si se usó el precio del sistema.
+  it('el pago en la vía propio usa montoManualConIva cuando viene', () => {
+    const propio = { ...t, tarifas: [{ ...t.tarifas[0]!, montoManualSinIva: 1600.01, montoManualConIva: 1936.01 }] };
+    const fila = tarifasParaCabina(propio, 'franck')[0]!;
+    expect(fila).toMatchObject({ telepaseConIva: 1850.1, manualSinIva: 1600.01, manualConIva: 1936.01 });
+    // Como `montoConIva`, el del contrato no llega a la fila: la UI lee siempre los campos resueltos.
+    expect(fila).not.toHaveProperty('montoManualConIva');
+    const sinSistema = { ...t, tarifas: [{ ...t.tarifas[0]!, montoManualSinIva: 1600.01 }] };
+    expect(tarifasParaCabina(sinSistema, 'franck')[0]!.manualConIva).toBe(1936);
+  });
+  it('una excepción con pago en la vía propio usa su montoManualConIva, y no arrastra el del cuadro general', () => {
+    const excepcion = { cabina: 'franck', categoria: 'cat-1', montoSinIva: 1529.01, montoConIva: 1850.1, montoManualSinIva: 1600.01, montoManualConIva: 1936.01 };
+    expect(tarifasParaCabina({ ...t, excepciones: [excepcion] }, 'franck')[0]).toMatchObject({ telepaseConIva: 1850.1, manualConIva: 1936.01 });
+    // El general trae su propio precio en la vía con IVA; la excepción de franck no trae el suyo: se calcula, no se hereda.
+    const general = { ...t.tarifas[0]!, montoManualSinIva: 1600.01, montoManualConIva: 1936.01 };
+    const conEx = { ...t, tarifas: [general], excepciones: [{ cabina: 'franck', categoria: 'cat-1', montoSinIva: 2000, montoManualSinIva: 3000 }] };
+    expect(tarifasParaCabina(conEx, 'franck')[0]).toMatchObject({ telepaseConIva: 2420, manualConIva: 3630 });
+    expect(tarifasParaCabina(conEx, 'carcarana')[0]).toMatchObject({ telepaseConIva: 1850.1, manualConIva: 1936.01 });
+  });
   it('publico: el del sistema si viene; si no, redondeo al peso', () => {
     expect(publico(1239.67, undefined, 0.21)).toBe(1500);
     expect(publico(1239.67, 1500.5, 0.21)).toBe(1500.5);

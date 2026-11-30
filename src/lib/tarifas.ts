@@ -4,9 +4,10 @@ import { cabinaOperativa } from '@/lib/datos/esquemas';
 import { conIva } from '@/lib/formato';
 
 /** Una fila ya resuelta para una cabina: el sin IVA y el precio al público de cada columna.
- *  Se van a propósito `montoConIva` y `montoManualSinIva` del contrato: con una excepción por cabina el con-IVA del
- *  cuadro general deja de corresponder a esta fila, así que la UI tiene que leer siempre los campos resueltos. */
-export type FilaTarifa = Omit<Tarifa, 'montoConIva' | 'montoManualSinIva'> & {
+ *  Se van a propósito `montoConIva`, `montoManualSinIva` y `montoManualConIva` del contrato: con una excepción por
+ *  cabina los del cuadro general dejan de corresponder a esta fila, así que la UI tiene que leer siempre los campos
+ *  resueltos. */
+export type FilaTarifa = Omit<Tarifa, 'montoConIva' | 'montoManualSinIva' | 'montoManualConIva'> & {
   telepaseSinIva: number | null;
   manualSinIva: number | null;
   telepaseConIva: number | null;
@@ -20,13 +21,15 @@ export const publico = (sinIva: number | null, conIvaSistema: number | null | un
 /** Tarifas que rigen en una cabina: las generales, con las excepciones de esa cabina aplicadas (mismo modelo que el backend).
  *  Manual sin dato (undefined) = igual a TelePASE (Res. 248/2026: un solo precio); manual null = sin valor publicado. */
 export const tarifasParaCabina = (t: Tarifario, cabina?: string): FilaTarifa[] =>
-  t.tarifas.map(({ montoConIva, montoManualSinIva, ...f }) => {
+  t.tarifas.map(({ montoConIva, montoManualSinIva, montoManualConIva, ...f }) => {
     const ex = cabina ? t.excepciones?.find((e) => e.cabina === cabina && e.categoria === f.categoria) : undefined;
-    const telepaseSinIva = ex ? ex.montoSinIva : f.montoSinIva;
-    const manualCrudo = ex ? ex.montoManualSinIva : montoManualSinIva;
-    const manualSinIva = manualCrudo === undefined ? telepaseSinIva : manualCrudo;
-    // El con-IVA que publica el sistema es el del cuadro general: con excepción no vale para este sin IVA y se recalcula.
-    const telepaseConIva = publico(telepaseSinIva, ex ? undefined : montoConIva, t.alicuotaIva);
+    // Con excepción, todo sale de ella: los con IVA del cuadro general corresponden a otros sin IVA y no se arrastran.
+    const origen = ex ?? { montoSinIva: f.montoSinIva, montoConIva, montoManualSinIva, montoManualConIva };
+    const telepaseSinIva = origen.montoSinIva;
+    const manualSinIva = origen.montoManualSinIva === undefined ? telepaseSinIva : origen.montoManualSinIva;
+    // Los con IVA los calcula el sistema con el redondeo del cuadro (spec del bug #1, §4.4); `publico` hace la cuenta
+    // al peso solo cuando no vienen, como en los archivos del modo local.
+    const telepaseConIva = publico(telepaseSinIva, origen.montoConIva, t.alicuotaIva);
     return {
       ...f,
       telepaseSinIva,
@@ -34,7 +37,7 @@ export const tarifasParaCabina = (t: Tarifario, cabina?: string): FilaTarifa[] =
       telepaseConIva,
       // Mismo sin IVA en las dos columnas (Res. 248/2026) = mismo precio al público: se reusa, no se recalcula, para que
       // un con-IVA del sistema que no siga el redondeo al peso no parta la fila en dos números distintos.
-      manualConIva: manualSinIva === telepaseSinIva ? telepaseConIva : publico(manualSinIva, undefined, t.alicuotaIva),
+      manualConIva: manualSinIva === telepaseSinIva ? telepaseConIva : publico(manualSinIva, origen.montoManualConIva, t.alicuotaIva),
     };
   });
 
