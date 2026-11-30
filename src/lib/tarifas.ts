@@ -73,3 +73,17 @@ export const rigeYPagoEnVia = (t: Tarifario, cabinas: Cabina[]): string => {
 // Para tarifarios sin `icono` (la API antes de mandarlo, fixtures viejos): categorías del esquema anterior.
 const LEGADO: Record<string, IconoVehiculo> = { 'cat-1': 'moto', 'cat-2': 'auto', 'cat-3': 'camioneta', 'cat-4': 'camion-2', 'cat-5': 'camion-3-4', 'cat-6': 'camion-5-6' };
 export const iconoDeTarifa = (f: Tarifa): IconoVehiculo => f.icono ?? LEGADO[f.categoria] ?? 'auto';
+
+// El vehículo de cada ícono, para nombrarlo en un texto («$1.850,10 por auto»): lo usan las preguntas frecuentes
+// (lib/faq-datos.ts) y la descripción de /tarifas/. Estaba en faq-datos.ts hasta el 30/11/2026 (bug #1).
+const VEHICULO: Record<IconoVehiculo, string> = {
+  moto: 'moto',
+  auto: 'auto',
+  camioneta: 'camioneta',
+  'camion-2': 'camión de dos ejes',
+  'camion-3-4': 'camión de tres o cuatro ejes',
+  'camion-5-6': 'camión de cinco o seis ejes',
+  'camion-7': 'camión de siete ejes o más',
+};
+/** El vehículo de la tarifa, en singular y en minúscula («auto», «camión de dos ejes»). */
+export const vehiculoDeTarifa = (f: Tarifa): string => VEHICULO[iconoDeTarifa(f)];

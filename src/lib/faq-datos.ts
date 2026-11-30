@@ -17,10 +17,10 @@
 // El armado se frena solo con lo que no puede pasar: una marca que no existe (un error de quien escribió la pregunta) o
 // una que da vacío sin poder faltar (un cuadro sin fecha de vigencia, que el panel no deja publicar). La regla
 // VARIABLE_SIN_REEMPLAZAR de scripts/verificar.ts queda como segunda red sobre el HTML.
-import type { Cabina, IconoVehiculo, Pregunta, Tarifario, Tramo } from '@/lib/datos/esquemas';
+import type { Cabina, Pregunta, Tarifario, Tramo } from '@/lib/datos/esquemas';
 import { cabinaOperativa } from '@/lib/datos/esquemas';
 import { fechaConDia, kmTexto, moneda, numero } from '@/lib/formato';
-import { cabinasDelCuadro, filaDestacada, iconoDeTarifa, tarifaDestacada } from '@/lib/tarifas';
+import { cabinasDelCuadro, filaDestacada, tarifaDestacada, vehiculoDeTarifa } from '@/lib/tarifas';
 import { conMinuscula, enumerar } from '@/lib/texto';
 
 // Las cantidades de las preguntas cuentan categorías y estaciones: van en letras y en femenino hasta doce, y en número
@@ -28,15 +28,14 @@ import { conMinuscula, enumerar } from '@/lib/texto';
 const EN_LETRAS = ['una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce'];
 const cantidad = (n: number): string => EN_LETRAS[n - 1] ?? numero(n);
 
-const VEHICULO: Record<IconoVehiculo, string> = {
-  moto: 'moto',
-  auto: 'auto',
-  camioneta: 'camioneta',
-  'camion-2': 'camión de dos ejes',
-  'camion-3-4': 'camión de tres o cuatro ejes',
-  'camion-5-6': 'camión de cinco o seis ejes',
-  'camion-7': 'camión de siete ejes o más',
-};
+/** Sin tildes y en minúscula, para comparar nombres. */
+const llano = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('es-AR').trim();
+/** El plural de un vehículo: su primera palabra con -s o -es («motos», «camiones de dos ejes»). */
+const plural = (v: string): string => v.replace(/^\S+/, (p) => (/[aeiou]$/.test(p) ? `${p}s` : `${p}es`));
+/** «auto (categoría 1)». Si el nombre de la categoría ya dice el vehículo, en singular o en plural («Motos» para moto),
+ *  solo el vehículo: «por moto (motos)» repite lo mismo. Si dice algo más («Autos y camionetas»), el paréntesis queda. */
+const vehiculoYCategoria = (vehiculo: string, nombre: string): string =>
+  [llano(vehiculo), plural(llano(vehiculo))].includes(llano(nombre)) ? vehiculo : `${vehiculo} (${nombre})`;
 
 /** Precio en una frase: el `$` pegado al número («$1.850,10»), con centavos solo si los hay. */
 const precio = (n: number): string => moneda(n).replace(/\s/g, '');
@@ -71,7 +70,8 @@ export const datosDeLasPreguntas = (tramo: Tramo, tarifario: Tarifario): Record<
   const desde = tarifario.vigencia.desde ? fechaConDia(tarifario.vigencia.desde) : '';
   const enCabinas = delCuadro.length === 0 ? '' : `en ${nombres(delCuadro)}`;
   const nombre = conMinuscula(fila.nombre);
-  const vehiculo = VEHICULO[iconoDeTarifa(tarifaDestacada(tarifario))];
+  const vehiculo = vehiculoDeTarifa(tarifaDestacada(tarifario));
+  const porQue = vehiculoYCategoria(vehiculo, nombre);
   return {
     'tramo.km': numero(tramo.km),
     // El esquema exige al menos una ruta.
@@ -86,8 +86,8 @@ export const datosDeLasPreguntas = (tramo: Tramo, tarifario: Tarifario): Record<
     'cuadro.precio.oracion': !desde
       ? ''
       : fila.telepaseConIva === null
-        ? `El cuadro que rige desde el ${desde}${enCabinas ? ` ${enCabinas}` : ''} todavía no tiene publicado el valor por ${vehiculo} (${nombre}).`
-        : `Desde el ${desde}, ${precio(fila.telepaseConIva)} por ${vehiculo} (${nombre}) con IVA incluido, ${
+        ? `El cuadro que rige desde el ${desde}${enCabinas ? ` ${enCabinas}` : ''} todavía no tiene publicado el valor por ${porQue}.`
+        : `Desde el ${desde}, ${precio(fila.telepaseConIva)} por ${porQue} con IVA incluido, ${
             fila.manualSinIva === fila.telepaseSinIva
               ? 'igual con TelePASE que pagando en la vía'
               : fila.manualConIva === null

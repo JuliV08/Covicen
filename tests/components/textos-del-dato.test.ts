@@ -88,6 +88,34 @@ describe('las estaciones salen del cuadro', () => {
   });
 });
 
+// Desde S3 el panel deja publicar la destacada sin monto si lleva una nota que explique el guion: la descripción de
+// /tarifas/ para buscadores no puede quedar con «: por auto» y dos espacios. Con monto, el texto de hoy (lo prueba
+// tests/components/tarifas.test.ts letra por letra).
+describe('la descripción de Tarifas sigue a la destacada', () => {
+  const destacadaCon = (cambio: Partial<Tarifario['tarifas'][number]>) => (t: Tarifario): Tarifario => ({
+    ...t,
+    tarifas: t.tarifas.map((f) => (f.categoria === (t.categoriaDestacada ?? t.tarifas[0]!.categoria) ? { ...f, ...cambio } : f)),
+  });
+  const deTarifas = async () => descripcion(await render(Tarifas, '/tarifas/')).replace(/[  ]/g, ' ');
+  const COLA = 'Cuadro tarifario por estación, TelePASE, pago en la vía y exenciones.';
+
+  it('sin monto no inventa un precio ni deja el hueco', async () => {
+    ajuste.tarifario = destacadaCon({ montoSinIva: null, montoConIva: null, nota: 'Se publica cuando Vialidad Nacional homologue el cuadro.' });
+    expect(await deTarifas()).toBe(`Cuadro tarifario vigente en los peajes del Tramo Centro (Carcarañá, James Craik y Franck). ${COLA}`);
+  });
+
+  it('sin monto y con resolución, la resolución sigue a las estaciones', async () => {
+    const sinMonto = destacadaCon({ montoSinIva: null, montoConIva: null, nota: 'A homologar.' });
+    ajuste.tarifario = (t) => ({ ...sinMonto(t), resolucion: 'Resolución 248/2026' });
+    expect(await deTarifas()).toBe(`Cuadro tarifario vigente en los peajes del Tramo Centro (Carcarañá, James Craik y Franck), Resolución 248/2026. ${COLA}`);
+  });
+
+  it('el precio es por el vehículo de la destacada, no siempre por auto', async () => {
+    ajuste.tarifario = (t) => ({ ...t, categoriaDestacada: 'cat-2' });
+    expect(await deTarifas()).toContain(': $ 3.700,20 por camioneta. ');
+  });
+});
+
 describe('las rutas salen del tramo', () => {
   it('sin la RN 34: la home, el tramo, emergencias y seguridad vial nombran solo las que quedan', async () => {
     ajuste.tramo = (t) => ({ ...t, rutas: t.rutas.filter((r) => r.nombre !== 'RN 34') });

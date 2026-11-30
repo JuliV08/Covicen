@@ -204,9 +204,34 @@ describe('la destacada sin precio', () => {
     const leer = (archivo: string): unknown => JSON.parse(readFileSync(`tests/fixtures/api/${archivo}`, 'utf8'));
     const r = armar(esquemaTramo.parse(leer('tramo.json')), esquemaTarifario.parse(leer('tarifario.json')));
     expect(Object.keys(r)).toHaveLength(5);
-    expect(r['cuanto-cuesta-el-peaje']).toContain(' todavía no tiene publicado el valor por moto (motos). ');
+    // La categoría se llama «Motos»: ya dice el vehículo, así que va sin el paréntesis.
+    expect(r['cuanto-cuesta-el-peaje']).toContain(' todavía no tiene publicado el valor por moto. ');
     expect(r['cuanto-cuesta-el-peaje']).toMatch(/^El cuadro que rige desde el (lunes|martes|miércoles|jueves|viernes|sábado|domingo) /);
     sinRastros(r);
+  });
+});
+
+// «por moto (motos)» repite lo mismo: si el nombre de la categoría ya dice el vehículo, en singular o en plural, va sin
+// el paréntesis. Si dice algo más («Autos y camionetas»), el paréntesis queda. Con los datos de hoy, «auto (categoría 1)».
+describe('el nombre de la categoría que ya dice el vehículo', () => {
+  const oracion = (cambio: Partial<Tarifario['tarifas'][number]>) => datosDeLasPreguntas(tramo, conDestacada(tarifario, cambio))['cuadro.precio.oracion'];
+
+  it('en plural o en singular, con o sin mayúscula: sin el paréntesis', () => {
+    expect(oracion({ nombre: 'Autos' })).toContain(', $1.850,10 por auto con IVA incluido,');
+    expect(oracion({ nombre: 'auto' })).toContain(', $1.850,10 por auto con IVA incluido,');
+    expect(oracion({ nombre: 'Motos', icono: 'moto' })).toContain(', $1.850,10 por moto con IVA incluido,');
+    expect(oracion({ nombre: 'Camiones de dos ejes', icono: 'camion-2' })).toContain(', $1.850,10 por camión de dos ejes con IVA incluido,');
+    expect(oracion({ nombre: 'Camión de dos ejes', icono: 'camion-2' })).toContain(', $1.850,10 por camión de dos ejes con IVA incluido,');
+  });
+
+  it('sin precio, igual', () => {
+    expect(oracion({ nombre: 'Autos', montoSinIva: null, montoConIva: null, nota: 'A homologar.' })).toMatch(/ el valor por auto\.$/);
+  });
+
+  it('si dice otra cosa o algo más, el paréntesis queda', () => {
+    expect(oracion({})).toContain(' por auto (categoría 1) con IVA');
+    expect(oracion({ nombre: 'Autos y camionetas' })).toContain(' por auto (autos y camionetas) con IVA');
+    expect(oracion({ nombre: 'Motos' })).toContain(' por auto (motos) con IVA');
   });
 });
 
