@@ -71,6 +71,7 @@ describe('datosDeLasPreguntas, con los datos de hoy', () => {
     expect(datosDeLasPreguntas(tramo, tarifario)).toEqual({
       'tramo.km': '679',
       'tramo.rutasNacionales': 'rutas nacionales (RN 9, RN 19 y RN 34)',
+      'tramo.provincias': 'Córdoba y Santa Fe',
       'cuadro.desde': 'domingo 11 de octubre de 2026',
       'cuadro.enCabinas': 'en Carcarañá, James Craik y Franck',
       'cuadro.enLasEstaciones': 'en las estaciones Carcarañá, James Craik y Franck',
@@ -161,13 +162,20 @@ describe('las estaciones, en cada combinación', () => {
   });
 });
 
+// W7 (M3 de la revisión final): las provincias de «¿Qué es Covicen?» también salen del tramo ({tramo.provincias}).
+describe('las provincias salen del tramo', () => {
+  it('con una provincia más, la pregunta la nombra', () => {
+    expect(armar({ ...tramo, provincias: [...tramo.provincias, 'Buenos Aires'] })['que-es-covicen']).toContain('(RN 9, RN 19 y RN 34) en Córdoba, Santa Fe y Buenos Aires. La concesión');
+  });
+});
+
 describe('las cinco preguntas con un solo elemento de cada cantidad', () => {
   it('una ruta, una categoría, una estación donde rige, una que cobra y una nueva: todo en singular', () => {
-    const t: Tramo = { ...estaciones(['carcarana'], ['totoras']), rutas: [tramo.rutas[0]!] };
+    const t: Tramo = { ...estaciones(['carcarana'], ['totoras']), rutas: [tramo.rutas[0]!], provincias: ['Córdoba'] };
     const f: Tarifario = { ...tarifario, tarifas: [tarifario.tarifas[0]!], cabinas: ['carcarana'] };
     const r = armar(t, f);
     expect(r).toEqual({
-      'que-es-covicen': `Covicen es la concesionaria del Tramo Centro de la Red Federal de Concesiones: 679 km de ruta nacional (RN 9) en Córdoba y Santa Fe. ${ADJUDICACION}`,
+      'que-es-covicen': `Covicen es la concesionaria del Tramo Centro de la Red Federal de Concesiones: 679 km de ruta nacional (RN 9) en Córdoba. ${ADJUDICACION}`,
       'cuanto-cuesta-el-peaje':
         'Desde el domingo 11 de octubre de 2026, $1.850,10 por auto (categoría 1) con IVA incluido, igual con TelePASE que pagando en la vía, en Carcarañá. El detalle está en Tarifas.',
       'desde-cuando-se-cobra': 'Desde las 00:00 del domingo 11 de octubre de 2026, en la estación Carcarañá. Los valores por categoría están en Tarifas.',

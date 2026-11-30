@@ -4,5 +4,5 @@
   "orden": 1,
   "enHome": true,
   "pregunta": "¿Qué es Covicen?",
-  "respuesta": "Covicen es la concesionaria del Tramo Centro de la Red Federal de Concesiones: {tramo.km} km de {tramo.rutasNacionales} en Córdoba y Santa Fe. La concesión fue adjudicada el 24 de agosto de 2026 por la Resolución 1379/2026 al consorcio integrado por AFEMA S.A., Pablo Federico e Hijos S.A. y Guido Mogetta S.A."
+  "respuesta": "Covicen es la concesionaria del Tramo Centro de la Red Federal de Concesiones: {tramo.km} km de {tramo.rutasNacionales} en {tramo.provincias}. La concesión fue adjudicada el 24 de agosto de 2026 por la Resolución 1379/2026 al consorcio integrado por AFEMA S.A., Pablo Federico e Hijos S.A. y Guido Mogetta S.A."
 }

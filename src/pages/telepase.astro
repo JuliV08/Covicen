@@ -24,7 +24,8 @@ import { fechaHoraLarga } from '@/lib/formato';
 import { TOPE_MS } from '@/lib/redireccion';
 import { CLAVE_TEMA, COLOR_TEMA, TEMA_POR_DEFECTO, temaInicial } from '@/lib/tema';
 
-const [empresa, contacto] = await Promise.all([datos.empresa(), datos.contacto()]);
+// El tramo, para las rutas y las provincias del JSON-LD de la organización (W7).
+const [empresa, contacto, tramo] = await Promise.all([datos.empresa(), datos.contacto(), datos.tramo()]);
 const destino = contacto.enlaces.adhesionTelepase ?? contacto.enlaces.telepase;
 // Solo en producción (14/10/2026): en Pages o en la máquina de uno la página redirige igual, sin contar.
 const ga = idAnalyticsActivo(ID_GOOGLE_ANALYTICS, config.enProduccion);
@@ -36,7 +37,7 @@ const impreso = ahora.toLocaleDateString('es-AR', { timeZone: 'America/Argentina
 <!doctype html>
 <html lang="es-AR" data-tema={temaInicial()}>
   <head>
-    <Seo titulo="Adhesión a TelePASE" descripcion="La página del QR del folleto de TelePASE de Covicen: lleva a la adhesión de TelePASE en la web de Telepeaje Plus." jsonLd={[]} tipo="website" {empresa} {contacto} noIndexar />
+    <Seo titulo="Adhesión a TelePASE" descripcion="La página del QR del folleto de TelePASE de Covicen: lleva a la adhesión de TelePASE en la web de Telepeaje Plus." jsonLd={[]} tipo="website" {empresa} {contacto} {tramo} noIndexar />
     <!-- Tema ANTES de pintar, sin destello. Copia mínima de resolverTema() de src/lib/tema.ts, como en la portada de
          «Próximamente»: un script inline no puede importar, y acá no hay ClientRouter. -->
     <script is:inline define:vars={{ porDefecto: TEMA_POR_DEFECTO, clave: CLAVE_TEMA, colores: COLOR_TEMA }}>

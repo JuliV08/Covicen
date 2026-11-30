@@ -28,7 +28,9 @@ interface Props {
   marquesinaEnHero?: boolean;
 }
 const { titulo, descripcion, jsonLd = [], tipo = 'website', imagen, migas, claseMain = '', marquesinaEnHero = false } = Astro.props;
-const [empresa, contacto, avisos] = await Promise.all([datos.empresa(), datos.contacto(), datos.avisos()]);
+// El tramo, para las rutas y las provincias del pie y del JSON-LD (W7): antes salían de la empresa. Se espera acá,
+// antes de dibujar nada, así el orden de los ids del logo (DibujoMarca) no depende de cuánto tarde la API.
+const [empresa, contacto, avisos, tramo] = await Promise.all([datos.empresa(), datos.contacto(), datos.avisos(), datos.tramo()]);
 const bloques = migas
   ? [...jsonLd, jsonLdMigas([{ nombre: 'Inicio', url: absoluta('/') }, ...migas.map((m) => ({ nombre: m.nombre, url: absoluta(m.href) }))])]
   : jsonLd;
@@ -42,7 +44,7 @@ const ga = idAnalyticsActivo(ID_GOOGLE_ANALYTICS, config.enProduccion);
 <!doctype html>
 <html lang="es-AR" data-tema={temaInicial()}>
   <head>
-    <Seo {titulo} {descripcion} jsonLd={bloques} {tipo} {imagen} {empresa} {contacto} />
+    <Seo {titulo} {descripcion} jsonLd={bloques} {tipo} {imagen} {empresa} {contacto} {tramo} />
     <!-- Tema ANTES de pintar (sin destello) y en cada navegación: ClientRouter reemplaza los atributos de <html>.
          Es una copia mínima de resolverTema() de src/lib/tema.ts: un script inline no puede importar. -->
     <script is:inline define:vars={{ porDefecto: TEMA_POR_DEFECTO, clave: CLAVE_TEMA, colores: COLOR_TEMA }}>
@@ -84,7 +86,7 @@ const ga = idAnalyticsActivo(ID_GOOGLE_ANALYTICS, config.enProduccion);
       {migas && <Breadcrumbs {migas} />}
       <slot />
     </main>
-    <Footer {empresa} {contacto} />
+    <Footer {empresa} {contacto} {tramo} />
     <BarraEmergencias {contacto} />
     <script src="../scripts/revelar.ts"></script>
     <script src="../scripts/menu.ts"></script>

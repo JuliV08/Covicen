@@ -45,7 +45,7 @@ describe('el 0800 444 7777', () => {
   // renglones. (Antes, «Atención al usuario 0800 444 7777» en un solo renglón sin cortes medía 277 px en una columna de
   // 216 y metía scroll de costado entre 1024 y 1200 px.)
   it('en el pie, el 0800 es una ficha de teléfono en la tarjeta de la marca', async () => {
-    const html = await (await contenedor()).renderToString(Footer, { props: { empresa: await fuenteLocalJson.empresa(), contacto: await fuenteLocalJson.contacto() } });
+    const html = await (await contenedor()).renderToString(Footer, { props: { empresa: await fuenteLocalJson.empresa(), contacto: await fuenteLocalJson.contacto(), tramo: await fuenteLocalJson.tramo() } });
     const ficha = /<a href="tel:08004447777" class="pie-telefono"[^>]*>([\s\S]*?)<\/a>/.exec(html);
     expect(ficha, 'falta la ficha del 0800 en el pie').not.toBeNull();
     expect(ficha![1]).toMatch(new RegExp(`<span class="pie-telefono-etiqueta"[^>]*>Atención${NBSP}al${NBSP}usuario</span>`));

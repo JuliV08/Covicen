@@ -21,12 +21,9 @@ import type { Cabina, Pregunta, Tarifario, Tramo } from '@/lib/datos/esquemas';
 import { cabinaOperativa } from '@/lib/datos/esquemas';
 import { fechaConDia, kmTexto, moneda, numero } from '@/lib/formato';
 import { cabinasDelCuadro, filaDestacada, tarifaDestacada, vehiculoDeTarifa } from '@/lib/tarifas';
-import { conMinuscula, enumerar } from '@/lib/texto';
-
-// Las cantidades de las preguntas cuentan categorías y estaciones: van en letras y en femenino hasta doce, y en número
-// desde trece. El cero no llega acá: cada frase decide qué dice cuando no hay ninguna.
-const EN_LETRAS = ['una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce'];
-const cantidad = (n: number): string => EN_LETRAS[n - 1] ?? numero(n);
+// Las cantidades (categorías y estaciones) van en letras y en femenino hasta doce, y en número desde trece: `cantidad`,
+// la misma que usan los textos del tramo (lib/texto.ts).
+import { cantidad, conMinuscula, enumerar } from '@/lib/texto';
 
 /** Sin tildes y en minúscula, para comparar nombres. */
 const llano = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('es-AR').trim();
@@ -76,6 +73,8 @@ export const datosDeLasPreguntas = (tramo: Tramo, tarifario: Tarifario): Record<
     'tramo.km': numero(tramo.km),
     // El esquema exige al menos una ruta.
     'tramo.rutasNacionales': `${tramo.rutas.length === 1 ? 'ruta nacional' : 'rutas nacionales'} (${enumerar(tramo.rutas.map((r) => r.nombre))})`,
+    // «Córdoba y Santa Fe» (W7): estaba escrito a mano en «¿Qué es Covicen?». El esquema exige al menos una provincia.
+    'tramo.provincias': enumerar(tramo.provincias),
     // El panel no deja publicar un cuadro sin fecha de vigencia: si llega vacía, se frena.
     'cuadro.desde': desde,
     'cuadro.enCabinas': enCabinas,

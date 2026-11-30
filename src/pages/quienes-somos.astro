@@ -9,20 +9,25 @@ import { imagenInstitucional } from '@/lib/atmosfera';
 import { alternarFondos } from '@/lib/fondos';
 import { fechaLarga, numero } from '@/lib/formato';
 import { publicado } from '@/lib/publicado';
-import { conPunto, enumerar } from '@/lib/texto';
+import { cantidad, conPunto, cuantas, enumerar } from '@/lib/texto';
 const [e, tramo] = await Promise.all([datos.empresa(), datos.tramo()]);
 const c = e.concesion;
 const organigrama = imagenInstitucional('organigrama');
 const [fIdentidad, fAsumimos, fControla, fConsorcio, fOrganigrama] = alternarFondos([true, publicado.queAsumimos, publicado.quienNosControla, true, Boolean(organigrama)]);
-const rutas = `las rutas nacionales ${enumerar(c.rutas.map((r) => r.replace(/^RN /, '')))}`;
-// Los km, del tramo (bug #1): la empresa ya no los repite. Las rutas siguen siendo las del contrato (la empresa).
+// Los km, las rutas y las provincias, del tramo (bug #1 y W7): la empresa ya no los repite. Hasta W7 las rutas y las
+// provincias salían de la empresa, y la cantidad («en tres rutas y dos provincias», «de las tres rutas») estaba escrita
+// a mano. Con los datos de hoy, los textos de siempre.
 const km = tramo.km;
+const nombresDeRutas = tramo.rutas.map((r) => r.nombre);
+const unaRuta = nombresDeRutas.length === 1;
+const rutas = `${unaRuta ? 'la ruta nacional' : 'las rutas nacionales'} ${enumerar(nombresDeRutas.map((r) => r.replace(/^RN /, '')))}`;
+const provincias = enumerar(tramo.provincias);
 // Texto nuevo del 02/10/2026 (reunión con el gerente del 01/10): «redactarla usando de ejemplo lo que dice Corresur,
 // no copiándolos». De Corresur se tomó el orden —primero para qué sirve una ruta, después quiénes somos, al final el
 // compromiso con quien viaja y con los pueblos del camino—, no las frases: pasa `pnpm originalidad` contra su página
 // institucional. El de antes era el de la licitación (resolución, «sociedad en formación»); la razón social y el
 // CUIT se siguen publicando en el pie cuando existan.
-const descripcion = `Covicen cuida ${numero(km)} km de ${rutas} entre Córdoba y Santa Fe: el Tramo Centro de la Red Federal de Concesiones. Detrás están ${conPunto(enumerar(e.consorcio.map((x) => x.nombre)))}`;
+const descripcion = `Covicen cuida ${numero(km)} km de ${rutas} entre ${provincias}: el Tramo Centro de la Red Federal de Concesiones. Detrás están ${conPunto(enumerar(e.consorcio.map((x) => x.nombre)))}`;
 // Misión, visión y valores: el texto del documento institucional, tal cual (06/10/2026, «3. Nuestra identidad» y
 // «4. Nuestros valores»). Solo se le sumó el punto final que le faltaba a la misión.
 const identidad = [
@@ -38,7 +43,7 @@ const valores = [
 ] as const;
 // Obligaciones tomadas del contrato de concesión del Tramo Centro y del contrato general.
 const asumimos = [
-  [`Conservar los ${numero(km)} km`,'Calzada, banquinas, señalización, iluminación, desagües y forestación de las tres rutas, todos los días de los veinte años.'],
+  [`Conservar los ${numero(km)} km`,`Calzada, banquinas, señalización, iluminación, desagües y forestación de ${unaRuta ? 'la ruta' : `las ${cantidad(nombresDeRutas.length)} rutas`}, todos los días de los veinte años.`],
   ['Reconstruir las losas de hormigón', 'En la RN 9 y en la RN 19, los tramos de hormigón deteriorado se reconstruyen. Es una obra obligatoria del contrato.'],
   ['Pavimentar las banquinas', 'En la RN 9 entre Rosario y Carcarañá, para que detenerse sea seguro.'],
   ['Mantener el puente sobre el río Carcarañá', 'En la RN 34, con el plan de conservación que fija el contrato de concesión.'],
@@ -53,13 +58,13 @@ const asumimos = [
     {/* Centrado bajo el encabezado (05/10/2026: «sigue flotando a la izquierda, pese a que el título ya está
         centrado»). Son tres párrafos cortos, así que el texto también va al centro, como la bajada de arriba. */}
     <div class="revelar prose-covicen mx-auto max-w-prose text-center text-lg text-texto-2">
-      <p>Detrás de Covicen hay tres empresas constructoras de la región —{enumerar(e.consorcio.map((x) => x.nombre))}— que se unieron para hacerse cargo del Tramo Centro de la Red Federal de Concesiones: {numero(km, 2)} km de {rutas}, entre Córdoba y Santa Fe.</p>
+      <p>Detrás de Covicen hay tres empresas constructoras de la región —{enumerar(e.consorcio.map((x) => x.nombre))}— que se unieron para hacerse cargo del Tramo Centro de la Red Federal de Concesiones: {numero(km, 2)} km de {rutas}, entre {provincias}.</p>
       <p>Mantener la calzada en condiciones es solo una parte del trabajo. La otra es estar cerca de quienes viajan: que tengan auxilio cuando lo necesitan y que sepan a quién llamar.</p>
       <p>Y queremos estar a la altura de las localidades que crecieron al costado de estas rutas y viven de ellas.</p>
     </div>
     <div class="escalonar mx-auto mt-12 grid max-w-3xl gap-10 sm:grid-cols-2">
       <div style="--i: 0"><Mojon valor={c.plazoAnios} unidad="años" etiqueta={`de concesión desde el ${fechaLarga(c.inicioOperacion)}`} animar centrado /></div>
-      <div style="--i: 1"><Mojon valor={tramo.cabinas.length} unidad="peajes" etiqueta="en tres rutas y dos provincias" animar centrado /></div>
+      <div style="--i: 1"><Mojon valor={tramo.cabinas.length} unidad="peajes" etiqueta={`en ${cuantas(nombresDeRutas.length, 'ruta', 'rutas')} y ${cuantas(tramo.provincias.length, 'provincia', 'provincias')}`} animar centrado /></div>
     </div>
   </Seccion>
 
@@ -104,7 +109,7 @@ const asumimos = [
     <div class="revelar grid gap-8 md:grid-cols-2">
       <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-texto-2">
         <dt class="eyebrow">Régimen</dt><dd>Concesión de obra pública por peaje, inversión privada, sin subsidios del Estado.</dd>
-        <dt class="eyebrow">Tramo</dt><dd>Centro: {numero(km, 2)} km sobre {c.rutas.join(', ')}, en {c.provincias.join(' y ')}.</dd>
+        <dt class="eyebrow">Tramo</dt><dd>Centro: {numero(km, 2)} km sobre {nombresDeRutas.join(', ')}, en {provincias}.</dd>
         <dt class="eyebrow">Plazo</dt><dd>{c.plazoAnios} años desde el {fechaLarga(c.inicioOperacion)}.</dd>
         <dt class="eyebrow">Adjudicación</dt><dd>{fechaLarga(c.adjudicacion.fecha)}, {c.adjudicacion.resolucion}. <a href={c.adjudicacion.url} rel="noopener noreferrer" target="_blank" class="inline-flex items-center gap-1">Boletín Oficial <ExternalLink size={12} aria-hidden="true" /></a></dd>
         <dt class="eyebrow">Control</dt><dd>La Dirección Nacional de Vialidad supervisa la concesión con niveles de servicio, indicadores de desempeño e informes periódicos, y puede sancionar los incumplimientos.</dd>

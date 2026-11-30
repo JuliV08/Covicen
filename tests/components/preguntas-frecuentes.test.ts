@@ -67,7 +67,7 @@ describe('/preguntas-frecuentes/', () => {
   // 10/10/2026, el día que cambió el cuadro: la respuesta de «¿Cuánto cuesta el peaje?» tiene el precio escrito a mano
   // y nada la ataba al tarifario; se habría quedado diciendo $1.500 con la tabla en $1.850,10. Todo importe en pesos de
   // una pregunta frecuente tiene que ser un precio al público del cuadro vigente: si cambia el cuadro, esto avisa.
-  // Desde el bug #1 el precio de «¿Cuánto cuesta?» sale del tarifario ({destacada.conIva}): se miran las preguntas ya
+  // Desde el bug #1 el precio de «¿Cuánto cuesta?» sale del tarifario ({cuadro.precio.oracion}): se miran las preguntas ya
   // completas, que son las que se publican, y el test sigue atajando un importe escrito a mano en cualquier otra.
   // Bug #1: los datos de las preguntas se completan al leerlas. La página (y su JSON-LD) publica el texto completo.
   it('la página publica las preguntas completas: sin marcas y con los datos del cuadro', async () => {

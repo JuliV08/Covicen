@@ -84,9 +84,19 @@ describe('EMOJI', () => {
 // publicar un cuadro homologado con una categoría en $1.681,50, y la web armada desde sus archivos se frenaba igual.
 // Ahora no frena cuando el 681 es parte de un número más grande (un dígito, un punto o una coma adelante; un dígito
 // atrás). Con una letra pegada tampoco, como pasaba con `\b`: el HTML crudo trae hashes (`data-astro-cid-…`).
+// W7 (M7 de la revisión final): «681.000» frenaba, con el motivo «no es el largo oficial del tramo». La web escribe los
+// decimales con coma, así que un punto seguido de un dígito es un punto de miles: también lo vuelve parte de un número
+// más grande. Un punto al final de la oración («el km 681.») sigue frenando, y la coma de los decimales atrás también
+// («681,92 km», «$ 681,50»: el riesgo anotado en W6).
 describe('NUMERO_681: el 681 solo, no adentro de un número más grande', () => {
-  const FRENAN = ['681', '681 km', '681,92 km', 'los 681 kilómetros', '$681', '681.', 'El desvío queda en el km 681.', 'km-681', 'é681', '681é'];
-  const PASAN = ['$ 1.681,50', '16.681', '2.681,00', '6810', '1681', '$\u00a01.681,90', '0,681', 'data-astro-cid-x681abcd', 'k681'];
+  const FRENAN = ['681', '681 km', '681,92 km', 'los 681 kilómetros', '$681', '681.', 'El desvío queda en el km 681.', '681. Después, la RN 19', 'km-681', 'é681', '681é', '681,50', '$ 681,50', '681.a'];
+  const PASAN = ['$ 1.681,50', '16.681', '2.681,00', '6810', '1681', '$\u00a01.681,90', '0,681', 'data-astro-cid-x681abcd', 'k681', '681.000', 'Pasaron 681.000 vehículos', '1.681.000', '$ 681.000,50'];
+
+  // El patrón exacto, para copiarlo al sistema y al informe sin dudas.
+  it('el patrón es este, sin barras invertidas', () => {
+    expect(NUMERO_681.source).toBe('(?<![0-9A-Za-z_.,])681(?![0-9A-Za-z_]|[.][0-9])');
+    expect(NUMERO_681.source).not.toContain('\\');
+  });
 
   it.each(FRENAN)('frena «%s»', (texto) => {
     expect(NUMERO_681.test(texto)).toBe(true);
@@ -372,7 +382,8 @@ describe('casos compartidos con el sistema (tests/fixtures/armado)', () => {
     // 52 desde el 28/11/2026: los casos de «efectivo» con guion (la dirección de una nota y el id de un subtítulo) y
     // los emojis del plano básico (⚠ ✅ ☎ ❤, con y sin selector), el despertador y la bandera. 58 desde el 30/11/2026
     // (W6): el 681 adentro de un precio y de un número con miles, el largo con decimales, «$681» y un hash del armado.
-    expect(casos.length).toBeLessThanOrEqual(58);
+    // 60 desde W7: «681.000» (miles con punto atrás) y «$ 681,50» (sigue frenando, el riesgo anotado en W6).
+    expect(casos.length).toBeLessThanOrEqual(60);
     for (const c of casos) {
       expect(typeof c.texto).toBe('string');
       expect(typeof c.debeFrenar).toBe('boolean');

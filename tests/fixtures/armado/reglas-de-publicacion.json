@@ -12,7 +12,7 @@
       "motivo": "Dice «Corredor Vial del Centro»: ese nombre se sacó del sitio. Escribí «Tramo Centro» o «Covicen»."
     },
     {
-      "patron": "(?<![0-9A-Za-z_.,])681(?![0-9A-Za-z_])",
+      "patron": "(?<![0-9A-Za-z_.,])681(?![0-9A-Za-z_]|[.][0-9])",
       "banderas": "",
       "motivo": "Tiene el número 681, que la web no publica: no es el largo oficial del tramo. Si es otro dato (un kilómetro de la ruta, por ejemplo), consultalo con soporte antes de publicar."
     },

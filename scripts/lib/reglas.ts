@@ -15,9 +15,13 @@ import type { ClavePublicada } from '../../src/lib/publicado.ts';
 // una categoría en $1.681,50, y la web armada desde sus archivos se frenaba igual (W6). Ahora no frena cuando el 681 es
 // parte de un número más grande: con un dígito, un punto o una coma adelante, o con un dígito atrás. Con una letra o un
 // guion bajo pegados tampoco, como con `\b`: el HTML crudo trae hashes (`data-astro-cid-…`) donde puede caer un 681.
-// Frena «681», «681 km», «681,92 km», «$681» y «681.». Las clases van escritas a mano y en ASCII, sin `\b`, `\w` ni
-// `\d` (que en Python son Unicode): el sistema compila el patrón tal cual y frena exactamente lo mismo.
-export const NUMERO_681 = /(?<![0-9A-Za-z_.,])681(?![0-9A-Za-z_])/;
+// Tampoco frena «681.000» (W7, M7 de la revisión final): un punto con un dígito atrás es el separador de miles, y
+// «Pasaron 681.000 vehículos» no es el largo del tramo. Un punto que cierra la oración («queda en el km 681.») o
+// seguido de otra cosa sigue frenando, y la coma decimal también («681,92 km», «$ 681,50»): el decimal de prensa se
+// escribe con coma. Frena «681», «681 km», «681,92 km», «$681» y «681.». Las clases van escritas a mano y en ASCII,
+// sin `\b`, `\w` ni `\d` (que en Python son Unicode), y el punto entre corchetes en vez de escapado: el sistema compila
+// el patrón tal cual y frena exactamente lo mismo.
+export const NUMERO_681 = /(?<![0-9A-Za-z_.,])681(?![0-9A-Za-z_]|[.][0-9])/;
 
 // `efectivo` (01/10/2026): en la vía se cobra solo con medios electrónicos, en las terminales POS. La palabra sola, no
 // «efectiva» ni «efectivamente»: en este sitio «efectivo» siempre quiso decir plata en mano. Desde el 05/10/2026 se

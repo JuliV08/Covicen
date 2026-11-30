@@ -15,7 +15,7 @@ vi.mock('node:fs', async (original) => {
 describe('Footer con CUIT y QR de Data Fiscal', () => {
   it('el QR va en la fila de logos, después de los sitios institucionales y antes del 140', async () => {
     const empresa = { ...(await fuenteLocalJson.empresa()), razonSocial: 'Covicen S.A.', cuit: '30-12345678-9', domicilioLegal: 'Calle 1, Córdoba', enFormacion: false, constanciaUrl: 'https://seti.afip.gob.ar/padron-puc-constancia-internet/ConsultaConstanciaAction.do' };
-    const html = await (await AstroContainer.create()).renderToString(Footer, { props: { empresa, contacto: await fuenteLocalJson.contacto() } });
+    const html = await (await AstroContainer.create()).renderToString(Footer, { props: { empresa, contacto: await fuenteLocalJson.contacto(), tramo: await fuenteLocalJson.tramo() } });
     const fila = /<ul[^>]*aria-label="Sitios institucionales"[\s\S]*?<\/ul>/.exec(html)?.[0] ?? '';
     const qr = fila.indexOf('src="/qr-afip.png"');
     expect(qr, 'el QR no está en la fila de logos').toBeGreaterThan(-1);

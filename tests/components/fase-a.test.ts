@@ -59,11 +59,11 @@ describe('el degradé llega a todos los títulos', () => {
   // Revisión del 05/10/2026: `.entrada > *` (movimiento.css, sin capa) le ganaba la animación al h1 del hero y el brillo
   // no se veía nunca. El h1 va envuelto, como la etiqueta: la entrada la hace el envoltorio y el barrido, el h1.
   it('el h1 del hero no es hijo directo de .entrada', async () => {
-    const html = await render(Hero, { empresa: await fuenteLocalJson.empresa() });
+    const html = await render(Hero, { tramo: await fuenteLocalJson.tramo() });
     expect(html).toMatch(/<div style="--i: 1"[^>]*><h1 class="titulo titulo-foto/);
   });
   it('el h1 del hero y el de la portada van con el brillo de foto', async () => {
-    expect((await render(Hero, { empresa: await fuenteLocalJson.empresa() })).match(/<h1[^>]*>/)?.[0]).toMatch(/\btitulo titulo-foto\b/);
+    expect((await render(Hero, { tramo: await fuenteLocalJson.tramo() })).match(/<h1[^>]*>/)?.[0]).toMatch(/\btitulo titulo-foto\b/);
     expect((await render(Proximamente)).match(/<h1[^>]*>/)?.[0]).toMatch(/\btitulo titulo-foto\b/);
   });
   it('los h2 sueltos de contenido también', async () => {

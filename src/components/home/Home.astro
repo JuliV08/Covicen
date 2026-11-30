@@ -11,20 +11,19 @@ import { datos } from '@/lib/datos';
 import { numero } from '@/lib/formato';
 import { enumerar } from '@/lib/texto';
 
-const [empresa, contacto, avisos, tramo, novedades] = await Promise.all([
-  datos.empresa(),
+const [contacto, avisos, tramo, novedades] = await Promise.all([
   datos.contacto(),
   datos.avisos(),
   datos.tramo(),
   datos.novedades(),
 ]);
-// Los km y las rutas, del tramo (bug #1: estaban escritos a mano).
-const descripcion = `Covicen, concesionaria del Tramo Centro de la Red Federal de Concesiones: ${numero(tramo.km)} km sobre ${enumerar(tramo.rutas.map((r) => r.nombre))} en Córdoba y Santa Fe. Tarifas, peajes, medios de pago y emergencias.`;
+// Los km, las rutas y las provincias, del tramo (bug #1 y W7: estaban escritos a mano).
+const descripcion = `Covicen, concesionaria del Tramo Centro de la Red Federal de Concesiones: ${numero(tramo.km)} km sobre ${enumerar(tramo.rutas.map((r) => r.nombre))} en ${enumerar(tramo.provincias)}. Tarifas, peajes, medios de pago y emergencias.`;
 ---
 <Base titulo="Inicio" {descripcion} marquesinaEnHero>
   {/* En la home la cinta se apoya en el borde de abajo del hero; en el resto de las páginas la monta Base, arriba
       del contenido. Por eso Base recibe `marquesinaEnHero` y acá va por el slot. */}
-  <Hero {empresa} km={tramo.km}><Marquesina slot="marquesina" {avisos} enHero /></Hero>
+  <Hero {tramo}><Marquesina slot="marquesina" {avisos} enHero /></Hero>
   <AccesosRapidos {contacto} />
   {/* El separador con el isotipo (de vuelta el 05/10/2026). Primero fue debajo de la cinta, pero ahí no tenía una línea
       a la vista y quedaba «el logo suelto»; Juli lo pidió en «el div que está justo debajo de las 4 cards». Sin alto y

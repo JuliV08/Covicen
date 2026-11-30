@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fuenteLocalJson } from '@/lib/datos/fuentes/local-json';
-import { cabinasDelCuadro, iconoDeTarifa, publico, tarifaDestacada, tarifasParaCabina } from '@/lib/tarifas';
+import { cabinasDelCuadro, iconoDeTarifa, publico, rigeYPagoEnVia, tarifaDestacada, tarifasParaCabina } from '@/lib/tarifas';
 
 describe('tarifas', async () => {
   const t = await fuenteLocalJson.tarifario();
@@ -80,6 +80,15 @@ describe('tarifas', async () => {
   it('cabinasDelCuadro: las listadas; sin lista, todas las operativas', () => {
     expect(cabinasDelCuadro(t, tramo.cabinas).map((c) => c.slug)).toEqual(['carcarana', 'james-craik', 'franck']);
     expect(cabinasDelCuadro({ ...t, cabinas: undefined }, tramo.cabinas).map((c) => c.slug).sort()).toEqual(['carcarana', 'franck', 'james-craik']);
+  });
+  // W7 (M8 de la revisión final): sin monto en la destacada no hay qué comparar. La frase decía «igual con TelePASE que
+  // con pago en la vía» porque los dos vacíos daban iguales. Hoy no se ve (la tarjeta no se dibuja sin monto), pero la
+  // frase no puede afirmar una igualdad de precios que no existen.
+  it('rigeYPagoEnVia: con la destacada sin monto, solo dónde rige', () => {
+    const sinMonto = { ...t, tarifas: t.tarifas.map((f) => (f.categoria === tarifaDestacada(t).categoria ? { ...f, montoSinIva: null, montoConIva: null, montoManualSinIva: null, montoManualConIva: null } : f)) };
+    expect(rigeYPagoEnVia(sinMonto, tramo.cabinas)).toBe('Rige en Carcarañá, James Craik y Franck.');
+    expect(rigeYPagoEnVia({ ...sinMonto, cabinas: [] }, tramo.cabinas)).toBe('');
+    expect(rigeYPagoEnVia(t, tramo.cabinas)).toBe('Rige en Carcarañá, James Craik y Franck; igual con TelePASE que con pago en la vía.');
   });
   it('iconoDeTarifa: el explícito, o el legado por categoría, o auto', () => {
     expect(iconoDeTarifa({ categoria: 'cat-1', nombre: 'x', descripcion: 'x', montoSinIva: 1, icono: 'camion-7' })).toBe('camion-7');

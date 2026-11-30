@@ -7,16 +7,24 @@ import Mojon from '@/components/ui/Mojon.astro';
 import Seccion from '@/components/ui/Seccion.astro';
 import type { Tramo } from '@/lib/datos/esquemas';
 import { cabinaOperativa } from '@/lib/datos/esquemas';
-import { enumerar } from '@/lib/texto';
+import { conMayuscula, cuantas, enumerar } from '@/lib/texto';
 interface Props { tramo: Tramo }
 const { tramo } = Astro.props;
 const operativas = tramo.cabinas.filter(cabinaOperativa).length;
 // Título institucional (call del 20/09/2026), y es el MISMO que el gerente dio por perfecto en la sección 01 de
-// /el-tramo/: la home y la página interior dicen lo mismo en vez de dos cosas parecidas.
+// /el-tramo/: la home y la página interior dicen lo mismo en vez de dos cosas parecidas. La cantidad de rutas sale del
+// tramo (W7: decía «Tres» escrito a mano, al lado de un contador que sí salía del dato); con los datos de hoy, el título
+// de siempre.
+const titulo = `${conMayuscula(cuantas(tramo.rutas.length, 'ruta nacional', 'rutas nacionales'))} bajo una misma concesión`;
 // Las rutas y las provincias salen del dato, nunca escritas a mano; la coma final se vuelve "y". También la etiqueta
-// del número de rutas (bug #1: decía «RN 9, RN 19 y RN 34» escrito a mano).
+// del número de rutas (bug #1: decía «RN 9, RN 19 y RN 34» escrito a mano), en singular si hay una sola.
 const rutas = enumerar(tramo.rutas.map((r) => r.nombre));
 const provincias = enumerar(tramo.provincias);
+// El largo redondeado como en todo el sitio (W7): `numero(km)` escribe el largo en el Hero, la descripción y El tramo, e
+// Intl redondea la mitad para arriba, igual que Math.round con un número positivo. Acá cortaba los decimales
+// (Math.floor): con 679,6 km la misma portada decía 680 en el Hero y 679 en este contador. El contador necesita el
+// número entero, no el texto, para contar hasta él.
+const km = Math.round(tramo.km);
 // Fase C (05/10/2026): el título, la bajada y los números van adentro del panel, en la columna del mapa
 // (MapaInteractivo): desde 1280 px se ve todo junto, sin subir para leer el título ni bajar para ver la ficha. En esos
 // anchos el panel se sale del contenedor y queda casi de borde a borde («casi full-bleed», Juli), con 1,5rem de aire.
@@ -26,11 +34,11 @@ const provincias = enumerar(tramo.provincias);
     <MapaInteractivo {tramo} modo="scroll">
       <div slot="arriba" class="text-center xl:text-left">
         <Eyebrow centrado class="xl:justify-start">El tramo</Eyebrow>
-        <h2 class="titulo mx-auto mt-3 xl:mx-0 xl:text-4xl">Tres rutas nacionales bajo una misma concesión</h2>
+        <h2 class="titulo mx-auto mt-3 xl:mx-0 xl:text-4xl">{titulo}</h2>
         <p class="mx-auto mt-4 max-w-2xl text-lg text-texto-2 xl:mx-0 xl:text-base">{rutas} en {provincias}. Tocá una estación para ver su ficha: en verde las que cobran hoy, en amarillo las próximas.</p>
         <div class="escalonar mt-8 grid grid-cols-3 gap-4 border-t border-borde pt-6 text-left xl:mt-6">
-          <div style="--i: 0"><Mojon valor={Math.floor(tramo.km)} unidad="km" etiqueta="de rutas nacionales" animar compacto /></div>
-          <div style="--i: 1"><Mojon valor={tramo.rutas.length} etiqueta={`rutas: ${rutas}`} animar compacto /></div>
+          <div style="--i: 0"><Mojon valor={km} unidad="km" etiqueta="de rutas nacionales" animar compacto /></div>
+          <div style="--i: 1"><Mojon valor={tramo.rutas.length} etiqueta={`${tramo.rutas.length === 1 ? 'ruta' : 'rutas'}: ${rutas}`} animar compacto /></div>
           <div style="--i: 2"><Mojon valor={operativas} etiqueta={`estaciones operativas de ${tramo.cabinas.length}`} animar compacto /></div>
         </div>
       </div>

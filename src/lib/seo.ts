@@ -1,16 +1,19 @@
-import type { Contacto, Empresa, Novedad, Pregunta } from '@/lib/datos/esquemas';
+import type { Contacto, Empresa, Novedad, Pregunta, Tramo } from '@/lib/datos/esquemas';
+import { enumerar } from '@/lib/texto';
 
 type JsonLd = Record<string, unknown>;
 
-export const jsonLdOrganizacion = (e: Empresa, c: Contacto, sitio: string, logoUrl: string): JsonLd => {
+/** Las rutas y las provincias salen del tramo (W7): hasta entonces las leía de la empresa, y un cambio de rutas en el
+ *  panel no le llegaba al JSON-LD. */
+export const jsonLdOrganizacion = (e: Empresa, c: Contacto, t: Tramo, sitio: string, logoUrl: string): JsonLd => {
   const o: JsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Organization',
     name: e.marca,
     url: sitio,
     logo: logoUrl,
-    description: `Concesionaria del Tramo Centro de la Red Federal de Concesiones: ${e.concesion.rutas.join(', ')} en ${e.concesion.provincias.join(' y ')}.`,
-    areaServed: e.concesion.provincias.map((p) => ({ '@type': 'AdministrativeArea', name: p })),
+    description: `Concesionaria del Tramo Centro de la Red Federal de Concesiones: ${t.rutas.map((r) => r.nombre).join(', ')} en ${enumerar(t.provincias)}.`,
+    areaServed: t.provincias.map((p) => ({ '@type': 'AdministrativeArea', name: p })),
     // Sin foundingDate: no hay fecha de constitución cargada, y la adjudicación no es una fecha de fundación.
   };
   if (e.razonSocial) o.legalName = e.razonSocial;

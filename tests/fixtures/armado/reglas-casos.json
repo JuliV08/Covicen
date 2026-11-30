@@ -10,6 +10,8 @@
   { "texto": "Pasaron 16.681 vehículos por la estación.", "debeFrenar": false, "motivo": "W6: miles con punto. Un dígito y un punto adelante." },
   { "texto": "La concesión tiene 681,92 km.", "debeFrenar": true, "motivo": "W6: el largo de prensa con decimales. La coma ATRÁS no lo salva: solo un dígito atrás lo vuelve parte de un número." },
   { "texto": "Cuesta $681.", "debeFrenar": true, "motivo": "W6: el $ adelante no es un dígito, un punto ni una coma: frena." },
+  { "texto": "Pasaron 681.000 vehículos en el año.", "debeFrenar": false, "motivo": "W7: un punto seguido de un dígito es punto de miles (la web escribe los decimales con coma): 681.000 es otro número." },
+  { "texto": "La categoría 1 pasa a $ 681,50.", "debeFrenar": true, "motivo": "W7: la coma de los decimales atrás no lo salva. Un precio de $ 681,xx sigue frenando: es el riesgo anotado en W6." },
   { "texto": "data-astro-cid-x681abcd", "debeFrenar": false, "motivo": "W6: un hash del armado. Con letras pegadas no frena, como con \\b: el HTML crudo trae estos atributos." },
   { "texto": "Según el PETG, la calzada tiene dos carriles.", "debeFrenar": true, "motivo": "La sigla del pliego (\\bPET[GP]\\b)." },
   { "texto": "PETGé", "debeFrenar": true, "motivo": "\\b de JS: la é corta la palabra, hay borde después de la G. Con \\b Unicode no frenaría." },

@@ -14,8 +14,6 @@
   ],
   "concesion": {
     "tramo": "Centro",
-    "rutas": ["RN 9", "RN 19", "RN 34"],
-    "provincias": ["Córdoba", "Santa Fe"],
     "plazoAnios": 20,
     "prorrogaAnios": 10,
     "inicioOperacion": "2026-10-07",

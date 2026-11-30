@@ -8,19 +8,39 @@ import type { ZodType } from 'astro/zod';
  *  (fuentes/novedades-api.ts) y los scripts del armado. Pide `${apiUrl}${ruta}` y valida con el esquema. Todo lo que
  *  sale mal rompe el armado con un mensaje que dice qué pedido falló: sin conexión, un status que no es 2xx, una
  *  respuesta que no es JSON (un proxy o una página de mantenimiento contestan HTML con 200) o un JSON que no cumple el
- *  contrato. */
-export async function leerApi<T>(apiUrl: string, ruta: string, esquema: ZodType<T>): Promise<T> {
+ *  contrato.
+ *
+ *  Cada pedido tiene un tope de tiempo (W7, M5 de la revisión final): `fetch` no trae uno propio y una API colgada
+ *  demoraba el armado hasta los 300 s de Node por pedido antes de fallar. 30 s alcanzan de sobra para una respuesta de
+ *  unos pocos kB (el tramo, el tarifario o una página de novedades) aunque el sistema esté cargado, y no dejan el armado
+ *  esperando cinco minutos. Si no contesta a tiempo, el armado falla como con cualquier otro error de la API. */
+export const TOPE_DE_LA_API_MS = 30_000;
+
+/** El tope en segundos, como lo escribe la web: «30», «0,02». */
+const segundos = (ms: number): string => String(ms / 1000).replace('.', ',');
+const esTope = (e: unknown): boolean => (e as Error | undefined)?.name === 'TimeoutError';
+
+export async function leerApi<T>(apiUrl: string, ruta: string, esquema: ZodType<T>, { tope = TOPE_DE_LA_API_MS } = {}): Promise<T> {
   const url = `${apiUrl}${ruta}`;
+  const noRespondio = () => new Error(`FuenteApi: ${url} no respondió en ${segundos(tope)} s. No se publica la web sin datos.`);
   let respuesta: Response;
   try {
-    respuesta = await fetch(url, { headers: { Accept: 'application/json' } });
+    respuesta = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(tope) });
   } catch (e) {
+    if (esTope(e)) throw noRespondio();
     throw new Error(`FuenteApi: no se pudo conectar a ${url} (${(e as Error).message}). No se publica la web sin datos.`);
   }
   if (!respuesta.ok) {
     throw new Error(`FuenteApi: ${ruta} respondió ${respuesta.status}. No se publica la web sin datos válidos.`);
   }
-  const texto = await respuesta.text();
+  // El tope también corre mientras llega el cuerpo: una respuesta que empieza y se queda a la mitad corta igual.
+  let texto: string;
+  try {
+    texto = await respuesta.text();
+  } catch (e) {
+    if (esTope(e)) throw noRespondio();
+    throw e;
+  }
   let cuerpo: unknown;
   try {
     cuerpo = JSON.parse(texto);

@@ -12,8 +12,8 @@ import { fuenteLocalJson } from '@/lib/datos/fuentes/local-json';
 import { numero } from '@/lib/formato';
 
 const render = async (C: unknown, props: Record<string, unknown>) => (await AstroContainer.create()).renderToString(C as never, { props });
-// El Hero recibe los km del tramo (bug #1: la empresa ya no los repite).
-const propsHero = async () => ({ empresa: await fuenteLocalJson.empresa(), km: (await fuenteLocalJson.tramo()).km });
+// El Hero recibe el tramo (bug #1 y W7): los km, las rutas y las provincias salen de ahí, no de la empresa.
+const propsHero = async () => ({ tramo: await fuenteLocalJson.tramo() });
 // Intl separa "$" del número con un espacio no separable (U+00A0 o U+202F): se normaliza con escapes, no con literales.
 const sinEspaciosDuros = (html: string) => html.replace(/[  ]/g, ' ');
 
@@ -87,7 +87,7 @@ describe('Hero', () => {
     expect(parrafo(await render(Hero, await propsHero()))).toBe(
       'Covicen opera y conserva los 679 km del Tramo Centro de la Red Federal de Concesiones: RN 9, RN 19 y RN 34, entre Córdoba y Santa Fe.',
     );
-    const otro = parrafo(await render(Hero, { ...(await propsHero()), km: 700.5 }));
+    const otro = parrafo(await render(Hero, { tramo: { ...(await propsHero()).tramo, km: 700.5 } }));
     expect(otro).toContain(`los ${numero(700.5)} km del Tramo Centro`);
     expect(otro).not.toContain('679');
   });

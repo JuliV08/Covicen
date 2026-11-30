@@ -112,8 +112,15 @@ describe('esquemaEmpresa', () => {
   const base = {
     marca: 'Covicen', razonSocial: null, cuit: null, domicilioLegal: null, domicilioComercial: null, constanciaUrl: null, polizaRc: null, enFormacion: true,
     consorcio: [{ nombre: 'AFEMA S.A.', descripcion: 'Constructora vial.' }],
-    concesion: { tramo: 'Centro', rutas: ['RN 9'], provincias: ['Córdoba'], plazoAnios: 20, prorrogaAnios: 10, inicioOperacion: '2026-10-07', adjudicacion: { fecha: '2026-08-24', resolucion: 'R', url: 'https://x' }, tarifaOfertadaSinIva: 1399, tarifaTopeSinIva: 3200, tramosEtapa: 8 },
+    concesion: { tramo: 'Centro', plazoAnios: 20, prorrogaAnios: 10, inicioOperacion: '2026-10-07', adjudicacion: { fecha: '2026-08-24', resolucion: 'R', url: 'https://x' }, tarifaOfertadaSinIva: 1399, tarifaTopeSinIva: 3200, tramosEtapa: 8 },
   };
+  // W7 (M4 de la revisión final): las rutas y las provincias viven en el tramo, como los km. Un archivo viejo que todavía
+  // las traiga no rompe nada, pero no pasan: nadie las puede volver a leer de la empresa.
+  it('la concesión ya no lleva rutas ni provincias', () => {
+    const vieja = esquemaEmpresa.parse({ ...base, concesion: { ...base.concesion, rutas: ['RN 9'], provincias: ['Córdoba'] } });
+    expect(vieja.concesion).not.toHaveProperty('rutas');
+    expect(vieja.concesion).not.toHaveProperty('provincias');
+  });
   it('exige consorcio no vacío y ya no acepta descriptor', () => {
     expect(() => esquemaEmpresa.parse({ ...base, consorcio: [] })).toThrow();
     expect(esquemaEmpresa.parse(base)).not.toHaveProperty('descriptor');

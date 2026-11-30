@@ -5,16 +5,19 @@
 //
 // 1. arma en modo local, en .comparacion/local;
 // 2. arma con FUENTE_DATOS=api y API_URL=<url>, en .comparacion/api;
-// 3. compara las páginas de la spec §10 sin el sello del armado (scripts/lib/comparar-armados.ts) y dice «idénticas» o
-//    las primeras diferencias de cada una. Termina con 1 si alguna difiere.
+// 3. después de cada armado mira su sello (publicado.json): si el armado con la API no dice «fuente: api», no leyó de la
+//    API y la comparación no probaría nada, así que se frena ahí (W7, M2 de la revisión final);
+// 4. compara todas las páginas menos las de novedades, sin el sello del armado, y la imagen para redes byte a byte
+//    (scripts/lib/comparar-armados.ts), y dice «idénticas» o las primeras diferencias de cada una. Termina con 1 si
+//    alguna difiere.
 //
 // Un armado por vez. Las dos carpetas quedan (.comparacion/ está en .gitignore) para mirar las diferencias con calma;
 // cada corrida las vacía antes de armar, para que una página que ya no sale no quede de una corrida vieja.
 import { spawn } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { argumentos, paginasAComparar, primerasDiferencias, sinElSelloDelArmado } from './lib/comparar-armados.ts';
+import { argumentos, compararArmados, fuenteEquivocada } from './lib/comparar-armados.ts';
 
 const CARPETA = '.comparacion';
 
@@ -25,11 +28,6 @@ const correr = (comando: string, env: NodeJS.ProcessEnv) =>
     hijo.once('error', fallo);
     hijo.once('exit', (codigo) => listo(codigo ?? 1));
   });
-
-const htmlsDe = (dist: string): string[] =>
-  readdirSync(dist, { recursive: true, encoding: 'utf8' })
-    .filter((a) => a.endsWith('.html'))
-    .map((a) => relative(dist, join(dist, a)).replace(/\\/g, '/'));
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   let api: string;
@@ -43,8 +41,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const conApi = join(CARPETA, 'api');
   // El sitio entero en los dos: lo único que cambia entre los armados es de dónde salen los datos.
   const armados = [
-    { nombre: 'local', carpeta: local, env: { FUENTE_DATOS: 'local', API_URL: '' } },
-    { nombre: `con la API (${api})`, carpeta: conApi, env: { FUENTE_DATOS: 'api', API_URL: api } },
+    { nombre: 'local', carpeta: local, fuente: 'local' as const, env: { FUENTE_DATOS: 'local', API_URL: '' } },
+    { nombre: `con la API (${api})`, carpeta: conApi, fuente: 'api' as const, env: { FUENTE_DATOS: 'api', API_URL: api } },
   ];
   for (const armado of armados) {
     console.log(`\ncomparar-armados: armo ${armado.nombre} en ${armado.carpeta}/`);
@@ -54,30 +52,16 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       console.error(`\ncomparar-armados: el armado ${armado.nombre} salió con el código ${codigo}. No se compara nada.`);
       process.exit(codigo);
     }
+    const equivocada = fuenteEquivocada(armado.carpeta, armado.fuente);
+    if (equivocada) {
+      console.error(`\ncomparar-armados: ${equivocada}. No se compara nada.`);
+      process.exit(1);
+    }
   }
 
-  const paginas = paginasAComparar(htmlsDe(local), htmlsDe(conApi));
-  let distintas = 0;
-  console.log(`\ncomparar-armados: ${paginas.length} páginas (spec §10), sin la hora del armado\n`);
-  for (const pagina of paginas) {
-    const [a, b] = [join(local, pagina), join(conApi, pagina)];
-    if (!existsSync(a) || !existsSync(b)) {
-      distintas++;
-      console.log(`${pagina}: DIFIERE, falta en ${!existsSync(a) && !existsSync(b) ? 'los dos armados' : !existsSync(a) ? 'el armado local' : 'el armado con la API'}`);
-      continue;
-    }
-    const d = primerasDiferencias(sinElSelloDelArmado(readFileSync(a, 'utf8')), sinElSelloDelArmado(readFileSync(b, 'utf8')));
-    if (!d) {
-      console.log(`${pagina}: idénticas`);
-      continue;
-    }
-    distintas++;
-    console.log(`${pagina}: DIFIERE desde el renglón ${d.renglon} (renglones partidos en cada «>»)`);
-    for (const r of d.local) console.log(`  local: ${r}`);
-    if (d.local.length === 0) console.log('  local: (nada)');
-    for (const r of d.api) console.log(`  api:   ${r}`);
-    if (d.api.length === 0) console.log('  api:   (nada)');
-  }
-  console.log(distintas === 0 ? `\ncomparar-armados: las ${paginas.length} páginas, idénticas.` : `\ncomparar-armados: ${distintas} de ${paginas.length} páginas difieren.`);
+  const { renglones, distintas, total } = compararArmados(local, conApi);
+  console.log(`\ncomparar-armados: ${total} archivos (todo menos las novedades), sin la hora del armado\n`);
+  for (const r of renglones) console.log(r);
+  console.log(distintas === 0 ? `\ncomparar-armados: los ${total} archivos, idénticos.` : `\ncomparar-armados: ${distintas} de ${total} archivos difieren.`);
   process.exit(distintas === 0 ? 0 : 1);
 }
