@@ -1,7 +1,8 @@
 // Lo que la UI deriva del tarifario: filas por cabina (con excepciones aplicadas), precio al público, destacada e íconos.
 import type { Cabina, IconoVehiculo, Tarifa, Tarifario } from '@/lib/datos/esquemas';
 import { cabinaOperativa } from '@/lib/datos/esquemas';
-import { conIva } from '@/lib/formato';
+import { conIva, moneda } from '@/lib/formato';
+import { enumerar } from '@/lib/texto';
 
 /** Una fila ya resuelta para una cabina: el sin IVA y el precio al público de cada columna.
  *  Se van a propósito `montoConIva`, `montoManualSinIva` y `montoManualConIva` del contrato: con una excepción por
@@ -46,6 +47,23 @@ export const tarifaDestacada = (t: Tarifario): Tarifa => t.tarifas.find((f) => f
 /** Cabinas donde rige el cuadro: las listadas en el tarifario o, si no lista, todas las operativas. */
 export const cabinasDelCuadro = (t: Tarifario, cabinas: Cabina[]): Cabina[] =>
   t.cabinas ? cabinas.filter((c) => t.cabinas!.includes(c.slug)) : cabinas.filter(cabinaOperativa);
+
+/** Dónde rige el cuadro y cómo se paga la destacada en la vía, en una frase (bug #1: antes estaba escrita a mano).
+ *  Hoy: «Rige en Carcarañá, James Craik y Franck; igual con TelePASE que con pago en la vía.». La segunda mitad sigue
+ *  el pago en la vía de la destacada: igual al de TelePASE, un monto propio (con su precio con IVA) o sin valor. */
+export const rigeYPagoEnVia = (t: Tarifario, cabinas: Cabina[]): string => {
+  const nombres = enumerar(cabinasDelCuadro(t, cabinas).map((c) => c.nombre));
+  const destacada = tarifaDestacada(t);
+  const fila = tarifasParaCabina(t).find((f) => f.categoria === destacada.categoria)!;
+  const pago =
+    fila.manualSinIva === fila.telepaseSinIva
+      ? 'igual con TelePASE que con pago en la vía'
+      : fila.manualConIva === null
+        ? 'solo con TelePASE'
+        : `con pago en la vía, ${moneda(fila.manualConIva)}`;
+  // Sin cabinas donde rija no hay «Rige en»: queda solo el pago, con mayúscula.
+  return nombres ? `Rige en ${nombres}; ${pago}.` : `${pago.charAt(0).toLocaleUpperCase('es-AR')}${pago.slice(1)}.`;
+};
 
 // Para tarifarios sin `icono` (la API antes de mandarlo, fixtures viejos): categorías del esquema anterior.
 const LEGADO: Record<string, IconoVehiculo> = { 'cat-1': 'moto', 'cat-2': 'auto', 'cat-3': 'camioneta', 'cat-4': 'camion-2', 'cat-5': 'camion-3-4', 'cat-6': 'camion-5-6' };

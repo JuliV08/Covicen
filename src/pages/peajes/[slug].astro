@@ -9,6 +9,7 @@ import { datos } from '@/lib/datos';
 import type { Cabina } from '@/lib/datos/esquemas';
 import { kmTexto } from '@/lib/formato';
 import { absoluta } from '@/lib/rutas';
+import { cabinasDelCuadro } from '@/lib/tarifas';
 import { estadoCabina } from '@/lib/tramo';
 
 export async function getStaticPaths() {
@@ -16,8 +17,12 @@ export async function getStaticPaths() {
   return tramo.cabinas.map((cabina) => ({ params: { slug: cabina.slug }, props: { cabina } }));
 }
 const { cabina } = Astro.props as { cabina: Cabina };
-const tarifario = await datos.tarifario();
+const [tarifario, tramo] = await Promise.all([datos.tarifario(), datos.tramo()]);
 const estado = estadoCabina(cabina);
+// Una estación que todavía no cobra se habilita con el cuadro vigente: se nombra la primera donde rige (bug #1: estaba
+// escrita a mano), y nunca ella misma. Sin otra donde rija, la frase no nombra ninguna.
+const referencia = cabinasDelCuadro(tarifario, tramo.cabinas).find((c) => c.slug !== cabina.slug);
+const proxima = `Esta estación todavía no cobra: la habilita Vialidad Nacional cuando esté construida${referencia ? `, con el mismo cuadro tarifario que ${referencia.nombre}` : ''}.`;
 const ubicacion = `${cabina.ruta}${cabina.km !== null ? ` km ${kmTexto(cabina.km)}` : ''}`;
 // El <title> lleva la ubicación: es lo que se busca ("peaje carcarañá ruta 9"), spec §7.3.
 const titulo = `Peaje ${cabina.nombre} — ${ubicacion}`;
@@ -40,7 +45,7 @@ const jsonLd = [{
             <div><button type="button" class="inline-flex items-center gap-2 rounded-md border border-borde px-4 py-2 font-semibold text-texto hover:border-borde-fuerte hover:bg-superficie" data-imprimir><Printer size={18} aria-hidden="true" /> Imprimir el cuadro</button></div>
           </>
         ) : (
-          <p class="text-lg text-texto-2">Esta estación todavía no cobra: la habilita Vialidad Nacional cuando esté construida, con el mismo cuadro tarifario que Carcarañá.</p>
+          <p class="text-lg text-texto-2">{proxima}</p>
         )}
         <div class="flex flex-wrap gap-3"><Boton href="/medios-de-pago" variante="secundario">Cómo pagar</Boton><Boton href="/emergencias" variante="vial">Emergencias 140</Boton></div>
       </div>

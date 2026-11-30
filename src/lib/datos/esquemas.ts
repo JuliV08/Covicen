@@ -34,9 +34,10 @@ export const esquemaEmpresa = z.object({
   enFormacion: z.boolean(),
   /** `url`: la web de cada empresa; la tarjeta de Quiénes somos lleva ahí (pedido del 01/10/2026). */
   consorcio: z.array(z.object({ nombre: z.string().min(1), descripcion: z.string().min(1), url: url.nullable().optional() })).min(1),
+  /** Los km del tramo NO van acá: viven en el tramo (`esquemaTramo.km`), que es lo que carga el sistema. Antes estaban
+   *  en los dos lados y se podían desparejar (bug #1). */
   concesion: z.object({
     tramo: z.literal('Centro'),
-    km: z.number().positive(),
     rutas: z.array(esquemaNombreRuta).min(1),
     provincias: z.array(z.string().min(1)).min(1),
     plazoAnios: z.number().int().positive(),

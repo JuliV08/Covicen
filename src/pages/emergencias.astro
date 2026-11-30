@@ -6,13 +6,16 @@ import Boton from '@/components/ui/Boton.astro';
 import Seccion from '@/components/ui/Seccion.astro';
 import { datos } from '@/lib/datos';
 import { publicado } from '@/lib/publicado';
+import { enumerar } from '@/lib/texto';
 import { enlaceWhatsapp } from '@/lib/whatsapp';
-const [contacto, servicios, consejos] = await Promise.all([datos.contacto(), datos.servicios(), datos.consejos()]);
+const [contacto, servicios, consejos, tramo] = await Promise.all([datos.contacto(), datos.servicios(), datos.consejos(), datos.tramo()]);
+// Las rutas de la descripción, del tramo (bug #1: estaban escritas a mano).
+const descripcion = `Emergencias y auxilio en ruta en el Tramo Centro (${enumerar(tramo.rutas.map((r) => r.nombre))}): qué hacer ante un desperfecto o accidente y a quién llamar.`;
 const tel = contacto.emergencias.telefono;
 const grua = servicios.find((s) => s.id === 'grua-y-remolque');
 const pasos = consejos.filter((c) => c.categoria === 'emergencia');
 ---
-<Base titulo="Emergencias" descripcion="Emergencias y auxilio en ruta en el Tramo Centro (RN 9, RN 19 y RN 34): qué hacer ante un desperfecto o accidente y a quién llamar." migas={[{ nombre: 'Servicios', href: '/servicios' }, { nombre: 'Emergencias', href: '/emergencias' }]}>
+<Base titulo="Emergencias" {descripcion} migas={[{ nombre: 'Servicios', href: '/servicios' }, { nombre: 'Emergencias', href: '/emergencias' }]}>
   <Seccion nivel="h1" eyebrow="Emergencias" titulo="Ante una emergencia en la ruta" class="pt-10">
     <div class="revelar tarjeta tarjeta-vial p-8">
       <p class="eyebrow">{contacto.emergencias.etiqueta} · 24 horas · gratis desde cualquier celular</p>

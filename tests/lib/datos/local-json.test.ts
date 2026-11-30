@@ -5,7 +5,8 @@ import { fuenteLocalJson } from '@/lib/datos/fuentes/local-json';
 describe('contenido del repo', () => {
   it('empresa: datos verificables de la adjudicación y del pliego', async () => {
     const e = await fuenteLocalJson.empresa();
-    expect(e.concesion.km).toBe(679.03);
+    // Los km del tramo viven en el tramo (bug #1): la empresa ya no los repite, para que no haya dos.
+    expect(e.concesion).not.toHaveProperty('km');
     expect(e.concesion.rutas).toEqual(['RN 9', 'RN 19', 'RN 34']);
     // Era el 5/10; el 28/09/2026 avisaron que el inicio de actividades es el 7 de octubre.
     expect(e.concesion.inicioOperacion).toBe('2026-10-07');

@@ -7,13 +7,14 @@ import Mojon from '@/components/ui/Mojon.astro';
 import Seccion from '@/components/ui/Seccion.astro';
 import type { Tramo } from '@/lib/datos/esquemas';
 import { cabinaOperativa } from '@/lib/datos/esquemas';
+import { enumerar } from '@/lib/texto';
 interface Props { tramo: Tramo }
 const { tramo } = Astro.props;
 const operativas = tramo.cabinas.filter(cabinaOperativa).length;
 // Título institucional (call del 20/09/2026), y es el MISMO que el gerente dio por perfecto en la sección 01 de
 // /el-tramo/: la home y la página interior dicen lo mismo en vez de dos cosas parecidas.
-// Las rutas y las provincias salen del dato, nunca escritas a mano; la coma final se vuelve "y".
-const enumerar = (xs: string[]) => xs.join(', ').replace(/, ([^,]*)$/, ' y $1');
+// Las rutas y las provincias salen del dato, nunca escritas a mano; la coma final se vuelve "y". También la etiqueta
+// del número de rutas (bug #1: decía «RN 9, RN 19 y RN 34» escrito a mano).
 const rutas = enumerar(tramo.rutas.map((r) => r.nombre));
 const provincias = enumerar(tramo.provincias);
 // Fase C (05/10/2026): el título, la bajada y los números van adentro del panel, en la columna del mapa
@@ -29,7 +30,7 @@ const provincias = enumerar(tramo.provincias);
         <p class="mx-auto mt-4 max-w-2xl text-lg text-texto-2 xl:mx-0 xl:text-base">{rutas} en {provincias}. Tocá una estación para ver su ficha: en verde las que cobran hoy, en amarillo las próximas.</p>
         <div class="escalonar mt-8 grid grid-cols-3 gap-4 border-t border-borde pt-6 text-left xl:mt-6">
           <div style="--i: 0"><Mojon valor={Math.floor(tramo.km)} unidad="km" etiqueta="de rutas nacionales" animar compacto /></div>
-          <div style="--i: 1"><Mojon valor={tramo.rutas.length} etiqueta="rutas: RN 9, RN 19 y RN 34" animar compacto /></div>
+          <div style="--i: 1"><Mojon valor={tramo.rutas.length} etiqueta={`rutas: ${rutas}`} animar compacto /></div>
           <div style="--i: 2"><Mojon valor={operativas} etiqueta={`estaciones operativas de ${tramo.cabinas.length}`} animar compacto /></div>
         </div>
       </div>

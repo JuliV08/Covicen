@@ -22,7 +22,8 @@ import { fechaHoraLarga, fechaLarga, numero } from '@/lib/formato';
 import { CLAVE_TEMA, COLOR_TEMA, TEMA_POR_DEFECTO, temaInicial } from '@/lib/tema';
 import { sinCortes } from '@/lib/texto';
 
-const [empresa, contacto] = await Promise.all([datos.empresa(), datos.contacto()]);
+// Los km, del tramo (bug #1): la empresa ya no los repite, para que no haya dos.
+const [empresa, contacto, tramo] = await Promise.all([datos.empresa(), datos.contacto(), datos.tramo()]);
 const c = empresa.concesion;
 const tel = contacto.emergencias.telefono;
 const soloDigitos = (t: string) => t.replace(/[^\d+]/g, '');
@@ -89,7 +90,7 @@ const descripcion = `Covicen, concesionaria del Tramo Centro de la Red Federal d
           <p class="mt-6 max-w-2xl text-lg text-texto md:text-xl">
             {/* El espacio después de los dos puntos va en el mismo renglón que el <strong>: con un salto de línea en el
                 medio, el compresor de HTML de Astro lo borraba y quedaba «Concesiones:679,03 km» (06/10/2026). */}
-            Estamos preparando el sitio de Covicen, la concesionaria del Tramo Centro de la Red Federal de Concesiones: <strong>{numero(c.km, 2)} km</strong> sobre {c.rutas.join(', ')}, entre {c.provincias.join(' y ')}.
+            Estamos preparando el sitio de Covicen, la concesionaria del Tramo Centro de la Red Federal de Concesiones: <strong>{numero(tramo.km, 2)} km</strong> sobre {c.rutas.join(', ')}, entre {c.provincias.join(' y ')}.
             Operación desde el <strong>{fechaLarga(c.inicioOperacion)}</strong>.
           </p>
         </div>

@@ -79,6 +79,11 @@ describe('/el-tramo/', () => {
     expect(document.querySelector('h1')?.textContent).toBe('Nuestras rutas');
     const bajada = document.querySelector('h1')?.nextElementSibling?.textContent ?? '';
     expect(bajada).toContain('679 km entre Santa Fe y Córdoba');
+    // Con los datos de hoy, la bajada y la descripción de hoy, letra por letra (bug #1: salen del tramo).
+    expect(bajada).toBe('679 km entre Santa Fe y Córdoba: la autopista Rosario–Córdoba, la RN 19 desde Santo Tomé y la RN 34 desde Rosario. Tocá una estación en el mapa para ver su ficha.');
+    expect(document.querySelector('meta[name="description"]')?.getAttribute('content')).toBe(
+      'El Tramo Centro de la Red Federal de Concesiones: 679,03 km sobre RN 9 (autopista Rosario–Córdoba), RN 19 y RN 34, en Córdoba y Santa Fe. Mapa interactivo, rutas, estaciones de peaje, tarifas y servicios.',
+    );
     for (const ruta of ['Rosario–Córdoba', 'RN 19', 'RN 34']) expect(bajada, `la bajada no nombra ${ruta}`).toContain(ruta);
     for (const [id, titulo] of [['rutas', 'Rutas y longitudes'], ['estaciones', 'Estaciones de peaje']]) {
       const encabezado = document.querySelector(`section#${id} header`)!;

@@ -112,7 +112,7 @@ describe('esquemaEmpresa', () => {
   const base = {
     marca: 'Covicen', razonSocial: null, cuit: null, domicilioLegal: null, domicilioComercial: null, constanciaUrl: null, polizaRc: null, enFormacion: true,
     consorcio: [{ nombre: 'AFEMA S.A.', descripcion: 'Constructora vial.' }],
-    concesion: { tramo: 'Centro', km: 679.03, rutas: ['RN 9'], provincias: ['Córdoba'], plazoAnios: 20, prorrogaAnios: 10, inicioOperacion: '2026-10-07', adjudicacion: { fecha: '2026-08-24', resolucion: 'R', url: 'https://x' }, tarifaOfertadaSinIva: 1399, tarifaTopeSinIva: 3200, tramosEtapa: 8 },
+    concesion: { tramo: 'Centro', rutas: ['RN 9'], provincias: ['Córdoba'], plazoAnios: 20, prorrogaAnios: 10, inicioOperacion: '2026-10-07', adjudicacion: { fecha: '2026-08-24', resolucion: 'R', url: 'https://x' }, tarifaOfertadaSinIva: 1399, tarifaTopeSinIva: 3200, tramosEtapa: 8 },
   };
   it('exige consorcio no vacío y ya no acepta descriptor', () => {
     expect(() => esquemaEmpresa.parse({ ...base, consorcio: [] })).toThrow();

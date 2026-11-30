@@ -37,6 +37,10 @@ describe('/quienes-somos/', () => {
     expect(html).toContain('una ruta es mucho más que asfalto');
     expect(html).toContain('7 de octubre de 2026');
     expect(html).toContain('679,03 km de las rutas nacionales 9, 19 y 34');
+    // Con los datos de hoy, la descripción de hoy (bug #1: los km salen del tramo, no de la empresa).
+    expect(/<meta name="description" content="([^"]*)"/.exec(html)?.[1]).toBe(
+      'Covicen cuida 679 km de las rutas nacionales 9, 19 y 34 entre Córdoba y Santa Fe: el Tramo Centro de la Red Federal de Concesiones. Detrás están AFEMA S.A., Pablo Federico e Hijos S.A. y Guido Mogetta S.A.',
+    );
     expect(html).not.toContain('Nacimos de tres empresas');
     expect(html).not.toContain('La sociedad está en formación');
   });

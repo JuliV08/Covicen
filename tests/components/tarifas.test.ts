@@ -125,7 +125,8 @@ describe('TablaTarifas con textos del sistema', () => {
 // La URL de la fuente del tarifario la va a mandar el backend (FUENTE_DATOS=api). Además del contrato, cada
 // componente que la mete en un href pasa por esHttp: la misma regla que cumplen las páginas de estación.
 describe('TarifaDestacada', () => {
-  const render = async (tarifario: unknown) => (await AstroContainer.create()).renderToString(TarifaDestacada, { props: { tarifario } });
+  const render = async (tarifario: unknown) =>
+    (await AstroContainer.create()).renderToString(TarifaDestacada, { props: { tarifario, tramo: await fuenteLocalJson.tramo() } });
 
   it('enlaza la resolución cuando la hay y la fuente es http(s)', async () => {
     const base = await fuenteLocalJson.tarifario();
@@ -158,6 +159,15 @@ describe('TarifaDestacada', () => {
 
 describe('/tarifas/', () => {
   const render = async () => (await AstroContainer.create()).renderToString(Tarifas, { request: new Request('https://covicen.test/tarifas/') });
+
+  // Bug #1: las estaciones de la descripción salen de las cabinas del cuadro. Con los datos de hoy, el texto de hoy;
+  // con otro cuadro lo prueba textos-del-dato.test.ts.
+  it('con los datos de hoy, la descripción de hoy', async () => {
+    const descripcion = /<meta name="description" content="([^"]*)"/.exec(await render())?.[1]?.replace(/[  ]/g, ' ');
+    expect(descripcion).toBe(
+      'Cuadro tarifario vigente en los peajes del Tramo Centro (Carcarañá, James Craik y Franck): $ 1.850,10 por auto. Cuadro tarifario por estación, TelePASE, pago en la vía y exenciones.',
+    );
+  });
 
   // Lo que el gerente pidió mantener tal cual en la call del 20/09/2026: «hay tarifas, cuadro tarifario, y que esté
   // para cada estación lo que cuesta, así como está». Salía de la Res. 248/2026; desde el 11/10/2026 es el cuadro

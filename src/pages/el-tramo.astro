@@ -14,7 +14,7 @@ import { kmTexto, numero } from '@/lib/formato';
 import { ruta } from '@/lib/rutas';
 import { publicado } from '@/lib/publicado';
 import { urlEstadoEnVivo } from '@/lib/estado-publicado';
-import { estadoCabina, serviciosDeCabina } from '@/lib/tramo';
+import { estadoCabina, rutasConNombre, rutasDesde, serviciosDeCabina } from '@/lib/tramo';
 const tramo = await datos.tramo();
 // El estado de la traza en vivo (spec del sistema 3, §8.6), apagado hasta que la API del sistema esté en el aire.
 // Prendido, el bloque y la capa del mapa salen vacíos y los llena el navegador: los datos de muestra de
@@ -35,12 +35,15 @@ const bloques = ([['rutas', 'Rutas y longitudes'], ['estaciones', 'Estaciones de
 // barras tapan los primeros ~165 px del viewport (112 px de --alto-header + ~53 px de la nav), así que sin scroll-margin
 // el encabezado de la sección aterriza escondido. 4,5rem cubre la nav con aire; el calc sigue a --alto-header si cambia.
 const anclaTapada = 'scroll-mt-[calc(var(--alto-header)+4.5rem)]';
+// La descripción y la bajada: los km y las rutas, del tramo (bug #1: estaban escritos a mano; lib/tramo.ts arma las
+// rutas en texto y, con los datos de hoy, da el texto de hoy).
+const descripcion = `El Tramo Centro de la Red Federal de Concesiones: ${numero(tramo.km, 2)} km sobre ${rutasConNombre(tramo)}, en Córdoba y Santa Fe. Mapa interactivo, rutas, estaciones de peaje, tarifas y servicios.`;
 ---
-<Base titulo="El tramo" descripcion="El Tramo Centro de la Red Federal de Concesiones: 679,03 km sobre RN 9 (autopista Rosario–Córdoba), RN 19 y RN 34, en Córdoba y Santa Fe. Mapa interactivo, rutas, estaciones de peaje, tarifas y servicios." migas={[{ nombre: 'El tramo', href: '/el-tramo' }]}>
-  {/* Bajada elegida por Juli el 24/09/2026; los km, del dato. El título era «Rutas nacionales 9, 19 y 34.» y pasó a
-      «Nuestras rutas.» en la reunión con el gerente del 01/10/2026, en línea con el «Viajá por nuestras rutas» de la
-      portada. Los números de las rutas, que es lo que la gente busca, siguen en la bajada y en la descripción. */}
-  <Seccion nivel="h1" eyebrow="El tramo" titulo="Nuestras rutas" intro={`${numero(tramo.km)} km entre Santa Fe y Córdoba: la autopista Rosario–Córdoba, la RN 19 desde Santo Tomé y la RN 34 desde Rosario. Tocá una estación en el mapa para ver su ficha.`} class="pt-10 pb-0" />
+<Base titulo="El tramo" {descripcion} migas={[{ nombre: 'El tramo', href: '/el-tramo' }]}>
+  {/* Bajada elegida por Juli el 24/09/2026; los km y las rutas, del dato. El título era «Rutas nacionales 9, 19 y 34.»
+      y pasó a «Nuestras rutas.» en la reunión con el gerente del 01/10/2026, en línea con el «Viajá por nuestras rutas»
+      de la portada. Los números de las rutas, que es lo que la gente busca, siguen en la bajada y en la descripción. */}
+  <Seccion nivel="h1" eyebrow="El tramo" titulo="Nuestras rutas" intro={`${numero(tramo.km)} km entre Santa Fe y Córdoba: ${rutasDesde(tramo)}. Tocá una estación en el mapa para ver su ficha.`} class="pt-10 pb-0" />
 
   <nav aria-label="Secciones de El tramo" class="sticky top-[var(--alto-header)] z-30 border-b border-borde bg-fondo/85 backdrop-blur">
     <ul class="contenedor flex gap-1 overflow-x-auto py-2 text-sm">

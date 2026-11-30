@@ -30,6 +30,9 @@ describe('portada de «Próximamente»', () => {
     const html = await render();
     expect(html).toContain('679,03');
     expect(html).toContain('Tramo Centro');
+    // Con los datos de hoy, la frase de hoy (bug #1: los km salen del tramo, no de la empresa).
+    const texto = html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+    expect(texto).toContain('la concesionaria del Tramo Centro de la Red Federal de Concesiones: 679,03 km sobre RN 9, RN 19, RN 34, entre Córdoba y Santa Fe.');
   });
 
   // El 28/09/2026 avisaron que el inicio de actividades es el 7 de octubre, no el 5. La fecha sale del dato
