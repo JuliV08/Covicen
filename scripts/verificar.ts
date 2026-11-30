@@ -257,7 +257,7 @@ for (const [tema, tokens] of Object.entries(temas)) {
 }
 
 // 10b. textos prohibidos también en los json y xml emitidos (sitemap, datos): "ausentes en todo dist/".
-// No se miran js/css/svg: ahí \b681\b haría match en hashes de assets o valores numéricos (`.681;`), y ningún texto de
+// No se miran js/css/svg: ahí la regla del 681 haría match en hashes de assets o valores numéricos, y ningún texto de
 // usuario vive en esos archivos. Tampoco los PDF de documentos/ (05/10/2026): la póliza de responsabilidad civil es un
 // documento firmado de la aseguradora y va tal cual llegó, aunque diga «681,92 km» (anotado en los pendientes).
 // Tampoco reglas-de-publicacion.json (27/11/2026): trae A PROPÓSITO las frases prohibidas, es la lista que el sistema

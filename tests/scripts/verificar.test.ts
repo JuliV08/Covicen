@@ -8,6 +8,8 @@ import MapaTramo from '@/components/ilustraciones/MapaTramo.astro';
 import type { Tramo } from '@/lib/datos/esquemas';
 import { fuenteLocalJson } from '@/lib/datos/fuentes/local-json';
 import { levantarApiDePrueba, type ApiDePrueba } from '../../scripts/api-de-prueba.ts';
+import { NUMERO_681, reglasDePublicacion } from '../../scripts/lib/reglas.ts';
+import { publicado } from '@/lib/publicado';
 
 const carpetas: string[] = [];
 const apis: ApiDePrueba[] = [];
@@ -238,7 +240,7 @@ describe('scripts/verificar.ts lee el tramo del armado', { timeout: 30_000 }, ()
 // 681 después de la cuenta de un rótulo, frenaba el armado sin que el panel pudiera verlo. Ahora esas reglas no miran
 // la geometría ni los datos del dibujo, y siguen mirando todo lo que se lee.
 describe('scripts/verificar.ts: el 681 no mira el dibujo del mapa', { timeout: 30_000 }, () => {
-  const EL_681 = String.raw`contiene /\b681\b/`;
+  const EL_681 = `contiene ${NUMERO_681}`;
   const LOCAL = { FUENTE_DATOS: '', API_URL: '', PUBLIC_SITIO_COMPLETO: 'true' };
   /** Verifica y se asegura de que llegó a la lista de fallos: un verificar que se cae antes no prueba nada. */
   const verificarHastaElFinal = (dist: string) => {
@@ -277,5 +279,24 @@ describe('scripts/verificar.ts: el 681 no mira el dibujo del mapa', { timeout: 3
       }),
     );
     for (const pagina of ['rotulo', 'titulo', 'aria', 'visible', 'contador']) expect(r.stderr).toContain(`- ${pagina}/index.html: ${EL_681}`);
+  });
+
+  // W6 (30/11/2026): `\b681\b` frenaba el 681 adentro de un precio («$ 1.681,50»). Ahora frena el 681 solo.
+  it('un 681 adentro de un número más grande no frena; el 681 solo, sí', () => {
+    const pasan = { precio: '$ 1.681,50', miles: '16.681', centavos: '2.681,00', despues: '6810', antes: '1681' };
+    const frenan = { pesos: '$681', decimales: '681,92 km', punto: 'Son 681.', palabra: 'los 681 kilómetros' };
+    const r = verificarHastaElFinal(
+      armado({ 'index.html': 'Portada.', ...Object.fromEntries(Object.entries({ ...pasan, ...frenan }).map(([p, t]) => [`${p}/index.html`, t])) }),
+    );
+    for (const p of Object.keys(pasan)) expect(r.stderr, p).not.toContain(`- ${p}/index.html: ${EL_681}`);
+    for (const p of Object.keys(frenan)) expect(r.stderr, p).toContain(`- ${p}/index.html: ${EL_681}`);
+  });
+
+  // El sistema frena con lo que dice /reglas-de-publicacion.json: verificar tiene que fallar con ese mismo patrón.
+  it('verificar falla con el patrón que se publica en las reglas', () => {
+    const { frases } = reglasDePublicacion({ publicado, rutas: ['/'], apiHost: null, armadoEn: new Date(), avisosDeMuestra: [] });
+    const publicada = frases.find((f) => f.patron.includes('681'))!;
+    const r = verificarHastaElFinal(armado({ 'index.html': 'Portada.', 'visible/index.html': 'Son 681 km.' }));
+    expect(r.stderr).toContain(`- visible/index.html: contiene /${publicada.patron}/${publicada.banderas}`);
   });
 });

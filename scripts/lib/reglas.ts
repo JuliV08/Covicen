@@ -9,6 +9,16 @@ import { readFileSync } from 'node:fs';
 import type { Reglas } from '../../src/lib/datos/esquemas.ts';
 import type { ClavePublicada } from '../../src/lib/publicado.ts';
 
+// El 681 (los 681,92 km de prensa; el largo oficial es otro y lo carga el panel). Hasta el 30/11/2026 era `\b681\b`, y
+// encontraba el 681 adentro de un precio: en «$ 1.681,50» el punto y la coma son bordes de palabra. Desde el bug #1 el
+// sistema revisa cada precio del cuadro tal como lo escribe la web, así que no dejaba publicar un cuadro homologado con
+// una categoría en $1.681,50, y la web armada desde sus archivos se frenaba igual (W6). Ahora no frena cuando el 681 es
+// parte de un número más grande: con un dígito, un punto o una coma adelante, o con un dígito atrás. Con una letra o un
+// guion bajo pegados tampoco, como con `\b`: el HTML crudo trae hashes (`data-astro-cid-…`) donde puede caer un 681.
+// Frena «681», «681 km», «681,92 km», «$681» y «681.». Las clases van escritas a mano y en ASCII, sin `\b`, `\w` ni
+// `\d` (que en Python son Unicode): el sistema compila el patrón tal cual y frena exactamente lo mismo.
+export const NUMERO_681 = /(?<![0-9A-Za-z_.,])681(?![0-9A-Za-z_])/;
+
 // `efectivo` (01/10/2026): en la vía se cobra solo con medios electrónicos, en las terminales POS. La palabra sola, no
 // «efectiva» ni «efectivamente»: en este sitio «efectivo» siempre quiso decir plata en mano. Desde el 05/10/2026 se
 // permite SOLO negada («sin efectivo»): la pregunta frecuente de cómo se paga tiene que decir que ya no hay. Desde el
@@ -20,7 +30,7 @@ import type { ClavePublicada } from '../../src/lib/publicado.ts';
 export const PROHIBIDOS = [
   /a confirmar/i,
   /corredor vial del centro/i,
-  /\b681\b/,
+  NUMERO_681,
   /(?<!\bsin |\bno se acepta (?:más )?(?:el pago )?en |\bsin-|\bno-se-acepta-(?:m[aá]s-)?(?:el-pago-)?en-)\befectivo\b/i,
 ];
 // Plazos de respuesta (02/10/2026): el gerente pidió «bajarle el compromiso de los días de respuesta» y Juli eligió
@@ -154,7 +164,7 @@ const MOTIVOS_DE_PROHIBIDOS = new Map<string, string>([
   [/corredor vial del centro/i.source, 'Dice «Corredor Vial del Centro»: ese nombre se sacó del sitio. Escribí «Tramo Centro» o «Covicen».'],
   // Sin el largo del tramo escrito (bug #1, 30/11/2026): lo carga el panel, y un motivo con «679 km» quedaría diciendo
   // un largo viejo el día que cambie.
-  [/\b681\b/.source, 'Tiene el número 681, que la web no publica: no es el largo oficial del tramo. Si es otro dato (un kilómetro de la ruta, por ejemplo), consultalo con soporte antes de publicar.'],
+  [NUMERO_681.source, 'Tiene el número 681, que la web no publica: no es el largo oficial del tramo. Si es otro dato (un kilómetro de la ruta, por ejemplo), consultalo con soporte antes de publicar.'],
   [
     PROHIBIDOS.find((r) => r.source.includes('efectivo'))?.source ?? 'efectivo',
     'Habla de pagar en efectivo: en la vía se cobra solo con medios electrónicos. Solo se puede decir que ya no se acepta («sin efectivo», «no se acepta en efectivo»).',

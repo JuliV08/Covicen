@@ -9,6 +9,7 @@ import {
   DATOS_DE_EJEMPLO,
   DESCRIPCION_DE_INTERRUPTOR,
   EMOJI,
+  NUMERO_681,
   PLAZOS_DE_RESPUESTA,
   PROHIBIDOS,
   PROHIBIDOS_USUARIO,
@@ -78,6 +79,48 @@ describe('EMOJI', () => {
   });
 });
 
+// W6 (30/11/2026): `\b681\b` encontraba el 681 adentro de un precio, porque en «$ 1.681,50» el punto y la coma son
+// bordes de palabra. Desde el bug #1 el sistema revisa cada precio del cuadro tal como lo escribe la web: no dejaba
+// publicar un cuadro homologado con una categoría en $1.681,50, y la web armada desde sus archivos se frenaba igual.
+// Ahora no frena cuando el 681 es parte de un número más grande (un dígito, un punto o una coma adelante; un dígito
+// atrás). Con una letra pegada tampoco, como pasaba con `\b`: el HTML crudo trae hashes (`data-astro-cid-…`).
+describe('NUMERO_681: el 681 solo, no adentro de un número más grande', () => {
+  const FRENAN = ['681', '681 km', '681,92 km', 'los 681 kilómetros', '$681', '681.', 'El desvío queda en el km 681.', 'km-681', 'é681', '681é'];
+  const PASAN = ['$ 1.681,50', '16.681', '2.681,00', '6810', '1681', '$\u00a01.681,90', '0,681', 'data-astro-cid-x681abcd', 'k681'];
+
+  it.each(FRENAN)('frena «%s»', (texto) => {
+    expect(NUMERO_681.test(texto)).toBe(true);
+  });
+
+  it.each(PASAN)('no frena «%s»', (texto) => {
+    expect(NUMERO_681.test(texto)).toBe(false);
+  });
+
+  it('está en PROHIBIDOS, que es la lista que usa verificar.ts', () => {
+    expect(PROHIBIDOS).toContain(NUMERO_681);
+    const verificar = readFileSync('scripts/verificar.ts', 'utf8');
+    expect(verificar).toMatch(/import \{[^}]*\bPROHIBIDOS,[^}]*\} from '\.\/lib\/reglas\.ts'/);
+    expect(verificar).toContain('for (const p of PROHIBIDOS) if (p.test(crudo))');
+  });
+
+  // El sistema copia el patrón del archivo y lo compila él (spec del gestor §7.3): tiene que ser el mismo, con las
+  // mismas banderas y su motivo, y frenar exactamente lo mismo que la expresión de verificar.ts.
+  it('el patrón que se publica es el de verificar y frena lo mismo', () => {
+    const { frases } = reglasDePublicacion(base);
+    const publicada = frases.find((f) => f.motivo === motivoDeProhibido(NUMERO_681));
+    expect(publicada).toEqual({ patron: NUMERO_681.source, banderas: '', motivo: motivoDeProhibido(NUMERO_681) });
+    const compilada = new RegExp(publicada!.patron, publicada!.banderas);
+    for (const texto of [...FRENAN, ...PASAN]) expect(compilada.test(texto), texto).toBe(NUMERO_681.test(texto));
+  });
+
+  // JS y Python no leen igual `\b`, `\w` ni `\d` (en Python son Unicode): con las clases escritas a mano, en ASCII y sin
+  // banderas, el patrón frena lo mismo en los dos lados sin que el sistema tenga que reescribir nada.
+  it('sin \\b, \\w, \\d ni \\p y sin banderas: clases ASCII escritas a mano', () => {
+    expect(NUMERO_681.source).not.toMatch(/\\[bBwWdDp]/);
+    expect(NUMERO_681.flags).toBe('');
+  });
+});
+
 describe('reglasDePublicacion', () => {
   it('cada expresión de las listas sale en el archivo', () => {
     const { frases } = reglasDePublicacion(base);
@@ -127,9 +170,9 @@ describe('reglasDePublicacion', () => {
     const efectivo = PROHIBIDOS.find((r) => r.source.includes('efectivo'));
     expect(motivo('a confirmar')).toMatch(/^Dice «a confirmar»: /);
     expect(motivo('corredor vial del centro')).toContain('Corredor Vial del Centro');
-    expect(motivo(String.raw`\b681\b`)).toContain('681');
+    expect(motivo(NUMERO_681.source)).toContain('681');
     // Bug #1: el largo del tramo lo carga el panel. El motivo no lo repite, para no quedar diciendo un largo viejo.
-    expect(motivo(String.raw`\b681\b`)).not.toMatch(/679/);
+    expect(motivo(NUMERO_681.source)).not.toMatch(/679/);
     expect(motivo(efectivo!.source)).toMatch(/^Habla de pagar en efectivo/);
     expect(new Set(PROHIBIDOS.map((r) => motivo(r.source))).size, 'dos expresiones con el mismo motivo').toBe(PROHIBIDOS.length);
     for (const f of frases) expect(f.motivo.length, f.patron).toBeGreaterThan(20);
@@ -327,8 +370,9 @@ describe('casos compartidos con el sistema (tests/fixtures/armado)', () => {
   it('el corpus tiene forma y tamaño razonables', () => {
     expect(casos.length).toBeGreaterThanOrEqual(25);
     // 52 desde el 28/11/2026: los casos de «efectivo» con guion (la dirección de una nota y el id de un subtítulo) y
-    // los emojis del plano básico (⚠ ✅ ☎ ❤, con y sin selector), el despertador y la bandera.
-    expect(casos.length).toBeLessThanOrEqual(52);
+    // los emojis del plano básico (⚠ ✅ ☎ ❤, con y sin selector), el despertador y la bandera. 58 desde el 30/11/2026
+    // (W6): el 681 adentro de un precio y de un número con miles, el largo con decimales, «$681» y un hash del armado.
+    expect(casos.length).toBeLessThanOrEqual(58);
     for (const c of casos) {
       expect(typeof c.texto).toBe('string');
       expect(typeof c.debeFrenar).toBe('boolean');
