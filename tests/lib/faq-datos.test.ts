@@ -179,8 +179,7 @@ describe('las cinco preguntas con un solo elemento de cada cantidad', () => {
 });
 
 // El panel deja publicar una fila sin monto si lleva una nota que explique el guion (S3, `categoria_sin_tarifa`): la
-// destacada puede no tener precio. La 03 no inventa uno ni se frena: dice que el valor todavía no está publicado. Es lo
-// que pasa con los datos de la API de prueba, que arma CI con `pnpm verificar:api` (la destacada es la primera, sin monto).
+// destacada puede no tener precio. La 03 no inventa uno ni se frena: dice que el valor todavía no está publicado.
 describe('la destacada sin precio', () => {
   const sinPrecio = conDestacada(tarifario, { montoSinIva: null, montoConIva: null, nota: 'Se publica cuando Vialidad Nacional homologue el cuadro.' });
 
@@ -199,14 +198,16 @@ describe('la destacada sin precio', () => {
     );
     sinRastros(r);
   });
+});
 
-  it('con los datos de la API de prueba (los de CI), las cinco preguntas se arman sin rastros', () => {
+// Los datos de la API de prueba, que arma CI con `pnpm verificar:api`, son desde el 30/11/2026 los del sistema con la
+// demo, que es la importación de los archivos de la web (bug #1, F1). Con ellos, las cinco preguntas dicen lo mismo que
+// con los archivos, letra por letra.
+describe('con los datos de la API de prueba (los de CI)', () => {
+  it('las cinco preguntas salen iguales que con los archivos, sin rastros', () => {
     const leer = (archivo: string): unknown => JSON.parse(readFileSync(`tests/fixtures/api/${archivo}`, 'utf8'));
     const r = armar(esquemaTramo.parse(leer('tramo.json')), esquemaTarifario.parse(leer('tarifario.json')));
-    expect(Object.keys(r)).toHaveLength(5);
-    // La categoría se llama «Motos»: ya dice el vehículo, así que va sin el paréntesis.
-    expect(r['cuanto-cuesta-el-peaje']).toContain(' todavía no tiene publicado el valor por moto. ');
-    expect(r['cuanto-cuesta-el-peaje']).toMatch(/^El cuadro que rige desde el (lunes|martes|miércoles|jueves|viernes|sábado|domingo) /);
+    expect(r).toEqual(HOY);
     sinRastros(r);
   });
 });

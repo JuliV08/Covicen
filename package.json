@@ -17,6 +17,7 @@
     "verificar": "pnpm build && node scripts/verificar.ts",
     "verificar:api": "node scripts/verificar-api.ts",
     "verificar:portada": "node scripts/verificar-portada.ts",
+    "comparar-armados": "node scripts/comparar-armados.ts",
     "og": "node scripts/generar-og.ts",
     "contrato": "node scripts/exportar-contrato.ts",
     "originalidad": "node scripts/originalidad.ts"

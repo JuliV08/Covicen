@@ -6,9 +6,10 @@
 import type { Dibujo } from '@/assets/marca/marca';
 interface Props { dibujo: Dibujo; variante?: 'color' | 'tinta'; class?: string; titulo?: string; width?: number; height?: number }
 const { dibujo, variante = 'color', class: clase = '', titulo, width, height } = Astro.props;
-// id único por instancia (dos logos en la misma página no comparten degradado), determinista entre builds.
-const g = globalThis as { __dibujosMarca?: number };
-const id = `marca-${(g.__dibujosMarca = (g.__dibujosMarca ?? 0) + 1)}`;
+// id único por instancia (dos logos en la misma página no comparten degradado). Cuenta por página, en Astro.locals, que
+// es de cada página: así el HTML de una página no depende de cuántos logos se dibujaron antes en otras (bug #1, F1).
+const pagina = Astro.locals as { dibujosMarca?: number };
+const id = `marca-${(pagina.dibujosMarca = (pagina.dibujosMarca ?? 0) + 1)}`;
 ---
 <svg
   viewBox={dibujo.viewBox}

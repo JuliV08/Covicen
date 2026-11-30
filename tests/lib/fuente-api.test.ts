@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { esquemaTarifario, esquemaTramo } from '../../src/lib/datos/esquemas';
 import { fuenteApi, leerApi } from '../../src/lib/datos/fuentes/api';
 
-// Fixtures capturados de la API real del sistema (demo local) el 2026-09-06.
+// Fixtures capturados de la API real del sistema (demo local) el 2026-11-30, cuando la demo pasó a ser la importación
+// de los archivos de la web (bug #1, F1): dicen lo mismo que src/content.
 const fixture = (nombre: string) => JSON.parse(readFileSync(`tests/fixtures/api/${nombre}.json`, 'utf8'));
 
 const responder = (cuerpo: unknown, status = 200) =>
@@ -22,9 +23,10 @@ describe('fuenteApi', () => {
   it('tarifario() devuelve datos validados, con el monto con IVA que manda el sistema', async () => {
     responder(fixture('tarifario'));
     const t = await fuenteApi.tarifario();
-    const auto = t.tarifas.find((x) => x.categoria === 'cat-2');
-    expect(auto?.montoSinIva).toBe(1399);
-    expect(auto?.montoConIva).toBe(1693);
+    // 1529,01 × 1,21 da 1850,00: el 1850,10 es el que publica el sistema, y la web no lo recalcula.
+    const auto = t.tarifas.find((x) => x.categoria === 'cat-1');
+    expect(auto?.montoSinIva).toBe(1529.01);
+    expect(auto?.montoConIva).toBe(1850.1);
     expect(t.moneda).toBe('ARS');
   });
 

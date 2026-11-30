@@ -72,3 +72,28 @@ describe('el logo del manual de marca de septiembre de 2026', () => {
     for (const t of ['palabra', 'sa', 'lema']) expect(tokens.match(new RegExp(`--color-logo-${t}:`, 'g'))?.length, t).toBe(4);
   });
 });
+
+// Bug #1, F1 (30/11/2026): el id del degradado salía de un contador de todo el armado, así que el HTML de una página
+// dependía de cuántos logos se habían dibujado antes en OTRAS páginas. Con la API del sistema sin novedades, el armado
+// dibujaba menos páginas y el logo de Tarifas pasaba de «marca-47» a «marca-41»: dos armados con los mismos datos de
+// Tarifas no daban el mismo HTML (spec §10). Ahora cuenta por página (Astro.locals es de cada página).
+describe('el id del degradado del logo', () => {
+  it('cuenta por página: una página da los mismos ids aunque antes se hayan armado otras', async () => {
+    const c = await AstroContainer.create();
+    const primera = await c.renderToString(Isotipo, { locals: {} });
+    await c.renderToString(Logotipo, { locals: {} });
+    await c.renderToString(Isotipo, { locals: {} });
+    expect(await c.renderToString(Isotipo, { locals: {} })).toBe(primera);
+    expect(primera).toContain('id="marca-1-0"');
+  });
+  it('dos logos en la misma página no comparten el degradado', async () => {
+    const c = await AstroContainer.create();
+    const pagina = {};
+    const uno = await c.renderToString(Isotipo, { locals: pagina });
+    const dos = await c.renderToString(Logotipo, { locals: pagina });
+    expect(uno).toContain('id="marca-1-0"');
+    expect(dos).toContain('id="marca-2-0"');
+    expect(dos).toContain('url(#marca-2-0)');
+    expect(dos).not.toContain('url(#marca-1-');
+  });
+});
