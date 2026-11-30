@@ -4,5 +4,5 @@
   "orden": 3,
   "enHome": true,
   "pregunta": "¿Cuánto cuesta el peaje?",
-  "respuesta": "Desde el domingo 11 de octubre de 2026, $1.850,10 por auto (categoría 1) con IVA incluido, igual con TelePASE que pagando en la vía, en Carcarañá, James Craik y Franck. Las cinco categorías están en Tarifas."
+  "respuesta": "Desde el {cuadro.desde}, {destacada.conIva} por {destacada.vehiculo} ({destacada.nombre}) con IVA incluido, {destacada.pagoEnVia}, en {cuadro.cabinas}. Las {cuadro.categorias} categorías están en Tarifas."
 }

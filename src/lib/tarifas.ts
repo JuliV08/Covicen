@@ -43,6 +43,12 @@ export const tarifasParaCabina = (t: Tarifario, cabina?: string): FilaTarifa[] =
   });
 
 export const tarifaDestacada = (t: Tarifario): Tarifa => t.tarifas.find((f) => f.categoria === t.categoriaDestacada) ?? t.tarifas[0]!;
+/** La destacada ya resuelta (cuadro general): sus precios al público salen de acá, con el con IVA del sistema si viene.
+ *  La usan la tarjeta de la portada (`rigeYPagoEnVia`) y las preguntas frecuentes (lib/faq-datos.ts). */
+export const filaDestacada = (t: Tarifario): FilaTarifa => {
+  const destacada = tarifaDestacada(t);
+  return tarifasParaCabina(t).find((f) => f.categoria === destacada.categoria)!;
+};
 
 /** Cabinas donde rige el cuadro: las listadas en el tarifario o, si no lista, todas las operativas. */
 export const cabinasDelCuadro = (t: Tarifario, cabinas: Cabina[]): Cabina[] =>
@@ -53,8 +59,7 @@ export const cabinasDelCuadro = (t: Tarifario, cabinas: Cabina[]): Cabina[] =>
  *  el pago en la vía de la destacada: igual al de TelePASE, un monto propio (con su precio con IVA) o sin valor. */
 export const rigeYPagoEnVia = (t: Tarifario, cabinas: Cabina[]): string => {
   const nombres = enumerar(cabinasDelCuadro(t, cabinas).map((c) => c.nombre));
-  const destacada = tarifaDestacada(t);
-  const fila = tarifasParaCabina(t).find((f) => f.categoria === destacada.categoria)!;
+  const fila = filaDestacada(t);
   const pago =
     fila.manualSinIva === fila.telepaseSinIva
       ? 'igual con TelePASE que con pago en la vía'

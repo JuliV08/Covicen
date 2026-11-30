@@ -11,10 +11,13 @@ export const sinCortes = (texto: string): string => texto.replace(/ /g, '\u00a0'
 // el resto del horario tiene que poder partirse, porque en la columna del pie no entra en un renglón.
 export const horaSinCorte = (texto: string): string => texto.replace(/(\d) h\b/g, '$1\u00a0h');
 
-// Una lista en castellano: \u00abA\u00bb, \u00abA y B\u00bb, \u00abA, B y C\u00bb (la \u00faltima coma se vuelve \u00aby\u00bb). Es la \u00fanica: las listas que salen
-// de un dato (rutas, estaciones, provincias, empresas) pasan todas por ac\u00e1, as\u00ed se leen igual en todo el sitio.
-export const enumerar = (partes: string[]): string => partes.join(', ').replace(/, ([^,]*)$/, ' y $1');
+// Una lista en castellano: «A», «A y B», «A, B y C». Es la única: las listas que salen de un dato (rutas, estaciones,
+// provincias, empresas) pasan todas por acá, así se leen igual en todo el sitio. La «y» se pone entre los dos últimos
+// elementos y no reemplazando la última coma del texto: una estación con su km («Franck (RN 19, km 19,95)») trae comas
+// adentro. Con elementos sin comas da lo mismo que la versión de antes (`join` y cambiar la última coma).
+export const enumerar = (partes: string[]): string =>
+  partes.length < 2 ? (partes[0] ?? '') : `${partes.slice(0, -1).join(', ')} y ${partes.at(-1)!}`;
 
-// La primera letra en min\u00fascula, para meter un texto del dato en el medio de una oraci\u00f3n: la descripci\u00f3n de la RN 9
-// (\u00abAutopista Rosario\u2013C\u00f3rdoba\u00bb) se lee \u00abla autopista Rosario\u2013C\u00f3rdoba\u00bb en la bajada de /el-tramo/.
+// La primera letra en minúscula, para meter un texto del dato en el medio de una oración: la descripción de la RN 9
+// («Autopista Rosario–Córdoba») se lee «la autopista Rosario–Córdoba» en la bajada de /el-tramo/.
 export const conMinuscula = (texto: string): string => texto.charAt(0).toLocaleLowerCase('es-AR') + texto.slice(1);

@@ -4,5 +4,5 @@
   "orden": 5,
   "enHome": true,
   "pregunta": "¿Desde cuándo rige el cuadro tarifario actual?",
-  "respuesta": "Desde las 00:00 del domingo 11 de octubre de 2026, en las estaciones Carcarañá, James Craik y Franck. Los valores por categoría están en Tarifas."
+  "respuesta": "Desde las 00:00 del {cuadro.desde}, en las estaciones {cuadro.cabinas}. Los valores por categoría están en Tarifas."
 }

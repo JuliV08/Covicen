@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { describe, expect, it } from 'vitest';
 import Preguntas from '@/pages/preguntas-frecuentes.astro';
+import { datos } from '@/lib/datos';
 import { fuenteLocalJson } from '@/lib/datos/fuentes/local-json';
 import { preguntasPublicables } from '@/lib/faq';
 import { moneda } from '@/lib/formato';
@@ -66,8 +67,20 @@ describe('/preguntas-frecuentes/', () => {
   // 10/10/2026, el día que cambió el cuadro: la respuesta de «¿Cuánto cuesta el peaje?» tiene el precio escrito a mano
   // y nada la ataba al tarifario; se habría quedado diciendo $1.500 con la tabla en $1.850,10. Todo importe en pesos de
   // una pregunta frecuente tiene que ser un precio al público del cuadro vigente: si cambia el cuadro, esto avisa.
+  // Desde el bug #1 el precio de «¿Cuánto cuesta?» sale del tarifario ({destacada.conIva}): se miran las preguntas ya
+  // completas, que son las que se publican, y el test sigue atajando un importe escrito a mano en cualquier otra.
+  // Bug #1: los datos de las preguntas se completan al leerlas. La página (y su JSON-LD) publica el texto completo.
+  it('la página publica las preguntas completas: sin marcas y con los datos del cuadro', async () => {
+    const html = await render();
+    expect(html.replace(/<[^>]+>/g, ' ')).not.toMatch(/\{[\w.áéíóúñ]+\}/);
+    expect(html).toContain('Desde el domingo 11 de octubre de 2026, $1.850,10 por auto (categoría 1) con IVA incluido');
+    const faqPage = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map((m) => JSON.parse(m[1]!)).find((b) => b['@type'] === 'FAQPage');
+    expect(JSON.stringify(faqPage)).not.toMatch(/\{[\w.áéíóúñ]+\}/);
+    expect(JSON.stringify(faqPage)).toContain('Hoy cobran tres: Carcarañá (RN 9, km 340)');
+  });
+
   it('todo precio escrito en una respuesta es un precio del cuadro vigente', async () => {
-    const [todas, tarifario] = await Promise.all([fuenteLocalJson.faq(), fuenteLocalJson.tarifario()]);
+    const [todas, tarifario] = await Promise.all([datos.faq(), fuenteLocalJson.tarifario()]);
     const sinEspacios = (s: string) => s.replace(/\s/g, '');
     const delCuadro = new Set(tarifasParaCabina(tarifario).flatMap((f) => [f.telepaseConIva, f.manualConIva]).filter((n) => n !== null).map((n) => sinEspacios(moneda(n))));
     const importes = todas.flatMap((p) => [...`${p.pregunta} ${p.respuesta}`.matchAll(/\$\s?\d{1,3}(?:\.\d{3})*(?:,\d{2})?/g)].map((m) => ({ slug: p.slug, importe: sinEspacios(m[0]) })));
