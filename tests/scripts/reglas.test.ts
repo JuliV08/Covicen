@@ -128,6 +128,8 @@ describe('reglasDePublicacion', () => {
     expect(motivo('a confirmar')).toMatch(/^Dice «a confirmar»: /);
     expect(motivo('corredor vial del centro')).toContain('Corredor Vial del Centro');
     expect(motivo(String.raw`\b681\b`)).toContain('681');
+    // Bug #1: el largo del tramo lo carga el panel. El motivo no lo repite, para no quedar diciendo un largo viejo.
+    expect(motivo(String.raw`\b681\b`)).not.toMatch(/679/);
     expect(motivo(efectivo!.source)).toMatch(/^Habla de pagar en efectivo/);
     expect(new Set(PROHIBIDOS.map((r) => motivo(r.source))).size, 'dos expresiones con el mismo motivo').toBe(PROHIBIDOS.length);
     for (const f of frases) expect(f.motivo.length, f.patron).toBeGreaterThan(20);

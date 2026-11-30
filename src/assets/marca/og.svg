@@ -11,5 +11,6 @@
   <path d="M-20 470 C 300 420, 500 520, 820 440 S 1150 380, 1220 410" fill="none" stroke="#F0C419" stroke-width="2" stroke-dasharray="14 22" opacity=".7"/>
   <!-- El logotipo largo del manual de marca (septiembre de 2026), en negativo: lo pone scripts/generar-og.ts. -->
   LOGO
-  <text x="96" y="560" font-family="Archivo" font-weight="400" font-size="28" fill="#A9C4D8">Tramo Centro de la Red Federal de Concesiones · RN 9 · RN 19 · RN 34 · 679 km</text>
+  <!-- Las rutas y el largo salen del tramo del armado (bug #1): los pone scripts/generar-og.ts con scripts/lib/og.ts. -->
+  <text x="96" y="560" font-family="Archivo" font-weight="400" font-size="28" fill="#A9C4D8">Tramo Centro de la Red Federal de Concesiones · {rutas} · {km} km</text>
 </svg>

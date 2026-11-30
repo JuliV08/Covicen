@@ -152,7 +152,9 @@ export const DESCRIPCION_DE_INTERRUPTOR: Record<ClaveConTextos, string> = {
 const MOTIVOS_DE_PROHIBIDOS = new Map<string, string>([
   [/a confirmar/i.source, 'Dice «a confirmar»: la web no publica datos sin confirmar. Escribilo cuando esté confirmado, o sacá esa parte.'],
   [/corredor vial del centro/i.source, 'Dice «Corredor Vial del Centro»: ese nombre se sacó del sitio. Escribí «Tramo Centro» o «Covicen».'],
-  [/\b681\b/.source, 'Tiene el número 681, que la web no publica: el largo oficial del tramo es 679 km. Si es otro dato (un kilómetro de la ruta, por ejemplo), consultalo con soporte antes de publicar.'],
+  // Sin el largo del tramo escrito (bug #1, 30/11/2026): lo carga el panel, y un motivo con «679 km» quedaría diciendo
+  // un largo viejo el día que cambie.
+  [/\b681\b/.source, 'Tiene el número 681, que la web no publica: no es el largo oficial del tramo. Si es otro dato (un kilómetro de la ruta, por ejemplo), consultalo con soporte antes de publicar.'],
   [
     PROHIBIDOS.find((r) => r.source.includes('efectivo'))?.source ?? 'efectivo',
     'Habla de pagar en efectivo: en la vía se cobra solo con medios electrónicos. Solo se puede decir que ya no se acepta («sin efectivo», «no se acepta en efectivo»).',

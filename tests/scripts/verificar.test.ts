@@ -1,16 +1,55 @@
-import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import type { Tramo } from '@/lib/datos/esquemas';
+import { levantarApiDePrueba, type ApiDePrueba } from '../../scripts/api-de-prueba.ts';
 
 const carpetas: string[] = [];
-afterEach(() => {
+const apis: ApiDePrueba[] = [];
+afterEach(async () => {
   for (const c of carpetas.splice(0)) rmSync(c, { recursive: true, force: true });
+  for (const a of apis.splice(0)) await a.cerrar();
 });
 
 const verificar = (dist: string, env: NodeJS.ProcessEnv = {}) =>
   spawnSync(process.execPath, ['scripts/verificar.ts', dist], { encoding: 'utf8', env: { ...process.env, ...env } });
+/** Lo mismo sin bloquear: con una API de prueba en este mismo proceso, `spawnSync` no la deja contestar. */
+const verificarSinBloquear = (dist: string, env: NodeJS.ProcessEnv = {}) =>
+  new Promise<{ status: number | null; stderr: string }>((listo) => {
+    const proceso = spawn(process.execPath, ['scripts/verificar.ts', dist], { env: { ...process.env, ...env } });
+    let stderr = '';
+    proceso.stderr.on('data', (d: Buffer) => (stderr += d.toString('utf8')));
+    proceso.stdout.resume();
+    proceso.on('close', (status) => listo({ status, stderr }));
+  });
+const carpetaTemporal = () => {
+  const c = mkdtempSync(join(tmpdir(), 'covicen-verificar-'));
+  carpetas.push(c);
+  return c;
+};
+/** Una API de prueba que sirve este tramo (el resto no hace falta: verificar solo pide el tramo). */
+const apiConTramo = async (tramo: Tramo) => {
+  const carpeta = carpetaTemporal();
+  writeFileSync(join(carpeta, 'tramo.json'), JSON.stringify(tramo));
+  const api = await levantarApiDePrueba({ puerto: 0, carpeta });
+  apis.push(api);
+  return api;
+};
+const tramoDelFixture = (): Tramo => JSON.parse(readFileSync('tests/fixtures/api/tramo.json', 'utf8')) as Tramo;
+/** Un armado mínimo: las páginas que se le pasen, con su texto adentro. */
+const armado = (paginas: Record<string, string>) => {
+  const dist = carpetaTemporal();
+  mkdirSync(join(dist, '_astro'));
+  for (const [ruta, texto] of Object.entries(paginas)) {
+    mkdirSync(join(dist, ruta, '..'), { recursive: true });
+    writeFileSync(join(dist, ruta), `<!doctype html><html lang="es-AR"><head><title>x</title></head><body><h1>x</h1><p>${texto}</p></body></html>`);
+  }
+  return dist;
+};
+const SEIS = ['carcarana', 'james-craik', 'franck', 'leones', 'san-francisco', 'totoras'];
+const conEstaciones = (slugs: string[]) => Object.fromEntries(slugs.map((s) => [`peajes/${s}/index.html`, s]));
 
 // `node scripts/verificar.ts <carpeta>` (lo usa pnpm verificar:api con dist-api). Revisión de W3: con la carpeta mal
 // escrita moría con un ENOENT de readdirSync, que no dice qué hacer.
@@ -134,5 +173,59 @@ describe('scripts/verificar.ts', { timeout: 30_000 }, () => {
     const local = verificar(dist, { FUENTE_DATOS: '', API_URL: '', PUBLIC_SITIO_COMPLETO: 'true' });
     expect(local.stderr).not.toContain('repertorio del editor');
     expect(local.stderr).not.toContain('no se encuentra el cuerpo');
+  });
+});
+
+// Bug #1 (spec §5.3 y §8): los controles del armado tenían escritos el 679 y las seis estaciones. Si el panel cambiaba
+// el largo del tramo o sumaba una estación, el armado se frenaba con un dato válido (o dejaba pasar una estación sin
+// página). Ahora leen el tramo del mismo lugar que el armado: el archivo del repo en modo local, la API en modo API.
+describe('scripts/verificar.ts lee el tramo del armado', { timeout: 30_000 }, () => {
+  it('con un tramo de 700,5 km, una portada que dice 679 no pasa; El tramo con 701 sí', async () => {
+    const api = await apiConTramo({ ...tramoDelFixture(), km: 700.5 });
+    // «17012» no cuenta: el número va como palabra entera.
+    const dist = armado({ 'index.html': 'Covicen cuida 679 km, y 17012 no es el largo.', 'el-tramo/index.html': '701 km entre Santa Fe y Córdoba.' });
+    const r = await verificarSinBloquear(dist, { FUENTE_DATOS: 'api', API_URL: api.url, PUBLIC_SITIO_COMPLETO: 'true' });
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('- index.html: falta la longitud del tramo (701 km)');
+    expect(r.stderr).not.toContain('el-tramo/index.html: falta la longitud');
+    expect(r.stderr).not.toContain('679 km)');
+  });
+
+  it('una estación del tramo sin su página /peajes/<slug>/ no pasa, aunque no sea una de las seis de hoy', async () => {
+    const fixture = tramoDelFixture();
+    const nueva = { ...fixture.cabinas[0]!, slug: 'villa-maria', nombre: 'Villa María' };
+    const api = await apiConTramo({ ...fixture, cabinas: [...fixture.cabinas, nueva] });
+    const dist = armado({ 'index.html': '679 km', ...conEstaciones(SEIS) });
+    const r = await verificarSinBloquear(dist, { FUENTE_DATOS: 'api', API_URL: api.url, PUBLIC_SITIO_COMPLETO: 'true' });
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('- falta la página /peajes/villa-maria/');
+    expect(r.stderr.match(/falta la página \/peajes\//g)).toHaveLength(1);
+  });
+
+  it('una estación que el tramo ya no tiene no se exige', async () => {
+    const fixture = tramoDelFixture();
+    const api = await apiConTramo({ ...fixture, cabinas: fixture.cabinas.filter((c) => c.slug !== 'totoras') });
+    const dist = armado({ 'index.html': '679 km', ...conEstaciones(SEIS.filter((s) => s !== 'totoras')) });
+    const r = await verificarSinBloquear(dist, { FUENTE_DATOS: 'api', API_URL: api.url, PUBLIC_SITIO_COMPLETO: 'true' });
+    expect(r.stderr).not.toContain('falta la página /peajes/');
+  });
+
+  it('el armado de hoy (modo local, src/content/tramo.json) pasa los dos controles', () => {
+    const dist = armado({ 'index.html': 'Covicen opera y conserva los 679 km', 'el-tramo/index.html': '679 km entre Santa Fe y Córdoba', ...conEstaciones(SEIS) });
+    const r = verificar(dist, { FUENTE_DATOS: '', API_URL: '', PUBLIC_SITIO_COMPLETO: 'true' });
+    expect(r.stderr).not.toContain('falta la longitud');
+    expect(r.stderr).not.toContain('falta la página /peajes/');
+    expect(r.stderr).not.toContain('no se pudo leer el tramo');
+  });
+
+  it('sin el tramo, lo dice y no inventa: no controla el largo ni las estaciones con números viejos', async () => {
+    const api = await apiConTramo(tramoDelFixture());
+    await api.cerrar();
+    const dist = armado({ 'index.html': 'sin número' });
+    const r = await verificarSinBloquear(dist, { FUENTE_DATOS: 'api', API_URL: api.url, PUBLIC_SITIO_COMPLETO: 'true' });
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('- no se pudo leer el tramo del armado');
+    expect(r.stderr).not.toContain('falta la longitud');
+    expect(r.stderr).not.toContain('falta la página /peajes/');
   });
 });

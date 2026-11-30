@@ -34,7 +34,9 @@ import {
   leerAvisosDeMuestra,
 } from './lib/reglas.ts';
 import { publicado } from '../src/lib/publicado.ts';
-import { esquemaReglas, esquemaSello } from '../src/lib/datos/esquemas.ts';
+import { esquemaReglas, esquemaSello, type Tramo } from '../src/lib/datos/esquemas.ts';
+import { numero } from '../src/lib/formato.ts';
+import { tramoDelArmado } from './lib/datos-del-armado.ts';
 import { baseDe, sitioDe } from '../src/lib/direcciones.ts';
 import { esIndexable, esProduccion } from '../src/lib/indexacion.ts';
 import { ID_GOOGLE_ANALYTICS, idAnalyticsActivo } from '../src/lib/analitica.ts';
@@ -72,6 +74,21 @@ const fallo = (m: string) => fallos.push(m);
 // Las listas de textos prohibidos (PROHIBIDOS, PLAZOS_DE_RESPUESTA, PROHIBIDOS_USUARIO, TEXTOS_SIN_CERTIFICAR…) viven
 // en scripts/lib/reglas.ts desde el 27/11/2026, con la historia de cada una: de ahí salen también las reglas que cada
 // armado deja para el sistema (/reglas-de-publicacion.json). Acá solo se aplican.
+// El tramo del armado (bug #1, 30/11/2026): el largo que tienen que decir la portada y El tramo, y las estaciones que
+// tienen que tener su página, salen del mismo tramo que usó el armado (scripts/lib/datos-del-armado.ts), con la misma
+// lectura del entorno que este archivo. Antes estaban escritos acá (679 y seis estaciones): un largo o una estación
+// nuevos, cargados en el panel, frenaban un armado válido o dejaban pasar una página faltante. Sin el tramo no se
+// inventa: se avisa y esos dos controles no corren.
+let tramo: Tramo | null = null;
+try {
+  tramo = await tramoDelArmado(env);
+} catch (e) {
+  fallo(`no se pudo leer el tramo del armado (${(e as Error).message}): sin el dato no se controlan el largo del tramo ni sus estaciones`);
+}
+const largoDelTramo = tramo ? numero(tramo.km) : null;
+// Como palabra entera, igual que el «\b679\b» de antes: «679,03» lo contiene; «1679», no.
+// `numero` da dígitos, puntos de miles y coma: el punto es lo único que hay que escapar.
+const dichoElLargo = largoDelTramo ? new RegExp(`\\b${largoDelTramo.replace(/\./g, '\\.')}\\b`) : null;
 // La puerta del QR del folleto de TelePASE (14/10/2026): no se indexa nunca.
 const SIN_INDEXAR = ['telepase/index.html'];
 // EXCEPCIÓN a PROHIBIDOS_USUARIO: /responsabilidad-civil/, donde la normativa ES el contenido (ver scripts/lib/reglas.ts).
@@ -141,7 +158,8 @@ for (const ruta of paginas) {
   // PETG 61.5 a: el de reclamos, consultas y sugerencias. Desde el 01/10/2026 es el del CRM (Bitrix24) y, si el dato
   // vuelve a null, el propio; las dos versiones llevan el mismo id, que es lo que el build exige.
   if (nombre.startsWith('contacto') && !html.includes('id="reclamos"')) fallo(`${nombre}: falta el formulario de reclamos, consultas y sugerencias (PETG 61.5 a)`);
-  // 10. textos prohibidos y datos oficiales (spec 2026-09-13 §2, §3, §12.1.2): criterio "esconder", marca y 679 km.
+  // 10. textos prohibidos y datos oficiales (spec 2026-09-13 §2, §3, §12.1.2): criterio "esconder", marca y el largo
+  // del tramo (el del dato desde el bug #1; antes, 679 escrito).
   // Los prohibidos se buscan en el HTML crudo (meta, alt, aria-label, JSON-LD incluidos); los obligatorios, en el texto visible.
   for (const p of PROHIBIDOS) if (p.test(html)) fallo(`${nombre}: contiene ${p}`);
   if (SIN_PLIEGO(nombre)) for (const p of PROHIBIDOS_USUARIO) if (p.test(html)) fallo(`${nombre}: cita el pliego en la cara del público (${p})`);
@@ -160,7 +178,7 @@ for (const ruta of paginas) {
   const planoLlano = plano.replace(/&nbsp;|\u00a0/g, ' ');
   for (const p of PLAZOS_DE_RESPUESTA) if (p.test(html) || p.test(plano) || p.test(planoLlano)) fallo(`${nombre}: promete un plazo de respuesta (${p})`);
   const visible = plano;
-  if ((nombre === 'index.html' || nombre.startsWith('el-tramo')) && !/\b679\b/.test(visible)) fallo(`${nombre}: falta la longitud oficial (679 km)`);
+  if (dichoElLargo && (nombre === 'index.html' || nombre.startsWith('el-tramo')) && !dichoElLargo.test(visible)) fallo(`${nombre}: falta la longitud del tramo (${largoDelTramo} km)`);
   if (!visible.includes('Última actualización')) fallo(`${nombre}: falta "Última actualización" en el pie`);
   // 16d. Estado de la traza (19/11/2026): se consulta en vivo y el build no arma ningún aviso. Ninguna página trae el
   // cartel de muestra ni un aviso de src/content/estado-ruta.json (un corte inventado que se lee como real es el peor
@@ -268,7 +286,8 @@ for (const [archivo, esquema] of [['publicado.json', esquemaSello], [REGLAS_JSON
 // 11. páginas que tienen que existir (una por estación de peaje). Solo con el sitio entero: con la portada sola no
 // existe ninguna de las dos cosas, y lo que hay que verificar es justamente lo contrario (16b).
 if (sitioCompleto) {
-  for (const slug of ['carcarana', 'james-craik', 'franck', 'leones', 'san-francisco', 'totoras']) {
+  // Las estaciones, las del tramo del armado (bug #1): una que el panel suma también tiene que tener su página.
+  for (const slug of tramo?.cabinas.map((c) => c.slug) ?? []) {
     if (!existsSync(join(DIST, 'peajes', slug, 'index.html'))) fallo(`falta la página /peajes/${slug}/`);
   }
   for (const p of ['asistencia', 'tramites']) if (!existsSync(join(DIST, p, 'index.html'))) fallo(`falta la página /${p}/`);
