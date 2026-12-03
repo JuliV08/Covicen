@@ -38,6 +38,16 @@ describe('la cinta «señal de ruta»', () => {
     expect(fuente).toMatch(/\.marquesina:has\(:focus-visible\) \.marquesina-cinta/);
     expect(fuente).not.toMatch(/\.marquesina:focus-within \.marquesina-cinta/);
   });
+  // Los incidentes de la traza (spec 2026-12-03) se prenden con los mismos interruptores que el estado de la traza, y
+  // hoy están apagados: la cinta tiene que salir como antes, sin la dirección, sin la plantilla y sin su script. Con
+  // los interruptores prendidos lo prueba tests/components/marquesina-incidentes.test.ts.
+  it('con el estado de la traza apagado no trae nada de los incidentes, y sin avisos no hay cinta', async () => {
+    const html = await render();
+    for (const t of ['data-estado-url', 'data-plantilla-incidente', 'data-incidente', 'incidentes-cinta', 'IncidentesCinta']) expect(html, t).not.toContain(t);
+    expect(/<section[^>]*\shidden[\s>=]/.test(html), 'la cinta sale escondida').toBe(false);
+    const vacia = await (await AstroContainer.create()).renderToString(Marquesina as never, { props: { avisos: [] } });
+    expect(vacia).not.toContain('data-marquesina');
+  });
   it('el texto se desvanece en los dos bordes y los avisos se separan con marcas de carril', () => {
     expect(/\.marquesina-pista \{([^}]*)\}/.exec(fuente)?.[1]).toMatch(/mask-image: linear-gradient\(90deg, transparent/);
     expect(fuente).toMatch(/\.marquesina-item::before \{[^}]*repeating-linear-gradient/);

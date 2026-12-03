@@ -13,7 +13,7 @@ import { cabinaOperativa } from '@/lib/datos/esquemas';
 import { kmTexto, numero } from '@/lib/formato';
 import { ruta } from '@/lib/rutas';
 import { publicado } from '@/lib/publicado';
-import { urlEstadoEnVivo } from '@/lib/estado-publicado';
+import { ANCLA_ESTADO, urlEstadoEnVivo } from '@/lib/estado-publicado';
 import { estadoCabina, serviciosDeCabina } from '@/lib/tramo';
 const tramo = await datos.tramo();
 // El estado de la traza en vivo (spec del sistema 3, §8.6), apagado hasta que la API del sistema esté en el aire.
@@ -54,7 +54,9 @@ const anclaTapada = 'scroll-mt-[calc(var(--alto-header)+4.5rem)]';
   <section id="mapa" class="contenedor py-12" aria-labelledby="titulo-seccion-mapa">
     <h2 id="titulo-seccion-mapa" class="sr-only">Mapa del tramo y estaciones de peaje</h2>
     <div class="revelar tarjeta tarjeta-panel xl:mx-[calc(50%-min(50vw-1.5rem,55rem))]"><MapaInteractivo {tramo} conEstado={urlEstado !== null} modo="scroll" /></div>
-    {urlEstado && <div class="revelar mt-8"><EstadoTraza url={urlEstado} {rutas} nivel="h2" /></div>}
+    {/* El ancla es a donde llevan los incidentes de la cinta de avisos (spec 2026-12-03): con el margen de los otros
+        bloques, para que el título no aterrice debajo del header y de la nav de anclas. */}
+    {urlEstado && <div id={ANCLA_ESTADO} class:list={['revelar mt-8', anclaTapada]}><EstadoTraza url={urlEstado} {rutas} nivel="h2" /></div>}
   </section>
 
   {/* Pedido del 24/09/2026: el nombre de cada bloque es el título, sin bajada, y se pasa directo al contenido. Son

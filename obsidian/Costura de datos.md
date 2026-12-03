@@ -146,6 +146,14 @@ Existe y está apagada. Es la única excepción a «la web se arma en el build»
   140. Nunca «Sin avisos»: diría que la ruta está libre sin saberlo.
 - **Cuánto tarda un cambio**: la API responde con `max-age=45` más 15 s de memoria en el servidor; quien entra o
   recarga lo ve en a lo sumo un minuto.
+- **También en la cinta de avisos (2026-12-03)**: con los mismos interruptores, la cinta de TODAS las páginas pide la
+  misma API y pone los `incidentes` en curso antes de los avisos fijos (cortes, precaución, información), con el texto
+  `título: ruta, km · descripción` recortado a 160 y enlace a `/el-tramo/#estado-de-la-traza`. Los `programados` no
+  van. Ante una falla queda con los fijos (la misma política que El tramo: no deja lo último a la vista). El build solo
+  emite la dirección y un `<template>` con la marca de estilos de la cinta; lo pinta `src/lib/incidentes-cinta.ts`.
+  `vigilarEstado` (en `estado-en-vivo.ts`) es el reloj de los dos, y en `/el-tramo/` comparten el pedido porque los dos
+  scripts importan el mismo archivo compartido. Prendido suma ~3 KB gz por página (sin Zod); apagado, las páginas salen
+  idénticas y solo aparecen en `_astro/` dos JS que ninguna carga. Spec: `docs/superpowers/specs/2026-12-03-incidentes-en-la-cinta-design.md`.
 
 
 ## El interruptor de lo no confirmado (2026-09-20)

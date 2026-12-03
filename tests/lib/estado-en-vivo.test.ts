@@ -1,6 +1,7 @@
+import { parseHTML } from 'linkedom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { esquemaEstadoRuta } from '@/lib/datos/esquemas';
-import { consultarEstado, LISTAS, REFRESCO_MS, TIEMPO_MAXIMO_MS, validarEstadoRuta } from '@/lib/estado-en-vivo';
+import { consultarCompartido, consultarEstado, LISTAS, REFRESCO_MS, TIEMPO_MAXIMO_MS, validarEstadoRuta, vigilarEstado } from '@/lib/estado-en-vivo';
 import { exportarContrato } from '../../scripts/exportar-contrato';
 
 // El navegador no recibe Zod (multiplicaría el JS de la web por un solo control): el control va escrito a mano y esta
@@ -107,5 +108,107 @@ describe('consultarEstado', () => {
     await vi.advanceTimersByTimeAsync(1);
     await p;
     expect(resultado).toBeNull();
+  });
+});
+
+// Desde el 03/12/2026 el estado lo siguen dos: «El tramo» y la cinta de avisos (spec 2026-12-03-incidentes-en-la-cinta).
+// En /el-tramo/ están los dos en la misma página y piden en el mismo momento: la consulta en curso se comparte y la API
+// recibe un pedido, no dos.
+describe('consultarCompartido', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('dos pedidos a la misma dirección mientras el primero está en curso salen como uno', async () => {
+    let soltarRespuesta: (r: Response) => void = () => {};
+    const espia = vi.fn<typeof fetch>(() => new Promise((ok) => (soltarRespuesta = ok)));
+    vi.stubGlobal('fetch', espia);
+    const a = consultarCompartido('https://api.test/a');
+    const b = consultarCompartido('https://api.test/a');
+    expect(espia).toHaveBeenCalledTimes(1);
+    soltarRespuesta(new Response('{"disponible":true}'));
+    expect(await a).toEqual({ disponible: true, ejemplo: false });
+    expect(await b).toEqual({ disponible: true, ejemplo: false });
+  });
+  it('terminado el pedido, el siguiente vuelve a preguntar; y otra dirección es otro pedido', async () => {
+    const espia = vi.fn<typeof fetch>(async () => new Response('{"disponible":true}'));
+    vi.stubGlobal('fetch', espia);
+    await consultarCompartido('https://api.test/a');
+    await consultarCompartido('https://api.test/a');
+    await Promise.all([consultarCompartido('https://api.test/a'), consultarCompartido('https://api.test/b')]);
+    expect(espia).toHaveBeenCalledTimes(4);
+  });
+  it('una falla también se comparte, y no queda pegada para el pedido siguiente', async () => {
+    const espia = vi.fn<typeof fetch>().mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValue(new Response('{"disponible":true}'));
+    vi.stubGlobal('fetch', espia);
+    expect(await Promise.all([consultarCompartido('u'), consultarCompartido('u')])).toEqual([null, null]);
+    expect(await consultarCompartido('u')).toEqual({ disponible: true, ejemplo: false });
+  });
+});
+
+describe('vigilarEstado', () => {
+  let visible = true;
+  // Una respuesta mínima en vez de un Response: con los relojes falsos, leer el cuerpo de uno de verdad depende de los
+  // tiempos internos de Node. `demora` simula la red: sin ella, la respuesta llega antes de que corra el reloj siguiente.
+  const respuesta = () => ({ status: 200, json: async () => ({ disponible: true }) }) as unknown as Response;
+  const montar = (demora = 0) => {
+    const { document, window } = parseHTML('<!doctype html><html><body></body></html>');
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (visible ? 'visible' : 'hidden') });
+    vi.stubGlobal('document', document);
+    const espia = vi.fn<typeof fetch>(() => new Promise((ok) => (demora ? setTimeout(() => ok(respuesta()), demora) : ok(respuesta()))));
+    vi.stubGlobal('fetch', espia);
+    return { document, espia, cambiar: (si: boolean) => { visible = si; document.dispatchEvent(new window.Event('visibilitychange')); } };
+  };
+  afterEach(() => {
+    visible = true;
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('consulta al entrar, cada 2 minutos con la pestaña a la vista y al volver a ella', async () => {
+    vi.useFakeTimers();
+    const { espia, cambiar } = montar();
+    const llegadas: unknown[] = [];
+    vigilarEstado('https://api.test/x', (e) => llegadas.push(e));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(espia).toHaveBeenCalledTimes(1);
+    expect(llegadas).toEqual([{ disponible: true, ejemplo: false }]);
+    await vi.advanceTimersByTimeAsync(REFRESCO_MS);
+    expect(espia).toHaveBeenCalledTimes(2);
+    // Escondida no pregunta; al volver, sí.
+    cambiar(false);
+    await vi.advanceTimersByTimeAsync(REFRESCO_MS);
+    expect(espia).toHaveBeenCalledTimes(2);
+    cambiar(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(espia).toHaveBeenCalledTimes(3);
+    expect(llegadas).toHaveLength(3);
+  });
+  it('soltar frena el reloj y la vuelta a la pestaña, y lo que llega tarde ya no se pinta', async () => {
+    vi.useFakeTimers();
+    const { espia, cambiar } = montar();
+    const llegadas: unknown[] = [];
+    const soltar = vigilarEstado('https://api.test/x', (e) => llegadas.push(e));
+    soltar();
+    await vi.advanceTimersByTimeAsync(REFRESCO_MS * 3);
+    cambiar(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(espia).toHaveBeenCalledTimes(1);
+    expect(llegadas).toEqual([]);
+  });
+  it('dos que vigilan la misma dirección en la misma página hacen un solo pedido por vez', async () => {
+    vi.useFakeTimers();
+    const { espia, cambiar } = montar(50);
+    const a: unknown[] = [];
+    const b: unknown[] = [];
+    vigilarEstado('https://api.test/x', (e) => a.push(e));
+    vigilarEstado('https://api.test/x', (e) => b.push(e));
+    await vi.advanceTimersByTimeAsync(100);
+    expect(espia).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(REFRESCO_MS);
+    expect(espia).toHaveBeenCalledTimes(2);
+    cambiar(true);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(espia).toHaveBeenCalledTimes(3);
+    expect(a).toHaveLength(3);
+    expect(b).toHaveLength(3);
   });
 });
