@@ -10,7 +10,9 @@
 // de carril entre aviso y aviso. El botón de pausa de la derecha se fue («se buguea y no tiene mucho sentido»): el
 // freno es la pestaña misma, que sigue cumpliendo WCAG 2.2.2 en el celular, donde no hay mouse para frenarla.
 import { Pause, Play } from '@lucide/astro';
+import IncidentesCinta from '@/components/IncidentesCinta.astro';
 import type { Aviso } from '@/lib/datos/esquemas';
+import { ANCLA_ESTADO, urlEstadoEnVivo } from '@/lib/estado-publicado';
 import { ruta } from '@/lib/rutas';
 /** `enHero`: la cinta se apoya en el borde de abajo del hero (referencia de Corresur). Fuera de la home va en el
  *  flujo, arriba del contenido. */
@@ -21,9 +23,16 @@ const enlace = (u: string) => (u.startsWith('/') ? ruta(u) : u);
 // segunda copia es puro relleno visual: va fuera del árbol de accesibilidad y fuera del recorrido del tabulador,
 // para que el lector de pantalla y el teclado encuentren cada aviso una sola vez.
 const copias = [false, true];
+// Los incidentes de la traza (spec 2026-12-03-incidentes-en-la-cinta), con los mismos interruptores que el estado de la
+// traza: prendido, el navegador pregunta a la misma API que «El tramo» y pone los incidentes en curso antes de estos
+// avisos (scripts/incidentes-cinta.ts → lib/incidentes-cinta.ts). El build no decide ninguno: emite la dirección y la
+// plantilla de un incidente, que lleva la misma marca de estilos que los avisos de abajo (sin ella, lo que arma el
+// navegador saldría sin la forma de la cinta). Sin avisos fijos, la cinta existe escondida y aparece con el primer
+// incidente. Apagado (`null`), la cinta sale igual que antes: sin la dirección, sin la plantilla y sin el script.
+const urlEstado = urlEstadoEnVivo();
 ---
-{avisos.length > 0 && (
-  <section class:list={['marquesina bloque-oscuro', enHero && 'marquesina-hero']} aria-label={etiqueta} data-marquesina style={`--avisos: ${avisos.length}`}>
+{(avisos.length > 0 || urlEstado) && (
+  <section class:list={['marquesina bloque-oscuro', enHero && 'marquesina-hero']} aria-label={etiqueta} data-marquesina data-estado-url={urlEstado ?? undefined} hidden={avisos.length === 0 || undefined} style={`--avisos: ${avisos.length}`}>
     {/* La pestaña. El botón la cubre entera (es el freno: WCAG 2.2.2 pide poder detener lo que se mueve solo más de 5
         segundos, y el único freno que sirve sin mouse es uno que se toca). Con «menos movimiento» marquesina.ts lo
         esconde y queda solo el rótulo. Lleva la clase vieja `marquesina-pausa` a propósito: la hoja de impresión la
@@ -52,9 +61,15 @@ const copias = [false, true];
         ))}
       </div>
     </div>
+    {/* El texto del enlace no se ve nunca (el navegador pone el del incidente), pero tiene que estar: un <a> vacío no
+        pasa el validador de HTML (wcag/h30) y frenaría `pnpm verificar` el día que se prenda. */}
+    {urlEstado && (
+      <template data-plantilla-incidente><li class="marquesina-item" data-incidente><span class="marquesina-punto bg-vial" aria-hidden="true"></span><a href={ruta(`/el-tramo#${ANCLA_ESTADO}`)}>Incidente en la ruta</a></li></template>
+    )}
   </section>
 )}
 <script src="../scripts/marquesina.ts"></script>
+{urlEstado && <IncidentesCinta />}
 <style>
   .marquesina {
     /* La cinta ya trae su fondo, así que le avisa a .bloque-oscuro cuál es en vez de dejar que le ponga el de la

@@ -14,6 +14,11 @@ const todos = [...animacion, 'src/scripts/menu.ts', 'src/scripts/formulario.ts',
 // baja en /el-tramo/ y /obras/ y solo con el módulo prendido, así que sumarlo al de arriba lo dejaba sin sentido para
 // el resto de la web. Medido con esbuild, al navegador le llegan 3,5 KB gz.
 const estadoEnVivo = ['src/scripts/estado-traza.ts', 'src/lib/estado-dom.ts', 'src/lib/estado-en-vivo.ts', 'src/lib/geometria-km.ts', 'src/lib/estado.ts', 'src/lib/formato.ts'];
+// Los incidentes en la cinta de avisos (03/12/2026, spec 2026-12-03-incidentes-en-la-cinta). Van aparte porque bajan
+// en TODAS las páginas, no solo en /el-tramo/: con el módulo prendido es lo que el estado en vivo le suma a cada una.
+// Es la cinta, la consulta y la validación escrita a mano, sin Zod y sin lo que pinta «El tramo» y el mapa (eso sigue
+// en el script de esa página). Medido al crearlo: 4,9 KB con esta cuenta; el techo deja un kilo de aire.
+const cintaEnVivo = ['src/scripts/incidentes-cinta.ts', 'src/lib/incidentes-cinta.ts', 'src/lib/estado-en-vivo.ts', 'src/lib/estado.ts', 'src/lib/formato.ts'];
 
 describe('presupuesto', () => {
   // 6 → 9 KB al sumar la grilla cinética y el flip (pedidos de Juli, 2026-08-27). Sigue muy por debajo de los 30 KB del spec. La grilla se fue el 05/10/2026.
@@ -29,6 +34,9 @@ describe('presupuesto', () => {
   });
   it('el estado de la traza en vivo (código, sin comentarios) pesa menos de 7 KB gz', () => {
     expect(estadoEnVivo.reduce((s, p) => s + gz(p), 0)).toBeLessThan(7168);
+  });
+  it('los incidentes en la cinta de avisos (código, sin comentarios) pesan menos de 6 KB gz', () => {
+    expect(cintaEnVivo.reduce((s, p) => s + gz(p), 0)).toBeLessThan(6144);
   });
   it('el isotipo SVG pesa menos de 12 KB', () => {
     expect(statSync('src/assets/marca/isotipo.svg').size).toBeLessThan(12 * 1024);
