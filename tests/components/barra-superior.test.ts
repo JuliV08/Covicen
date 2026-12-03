@@ -1,8 +1,19 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import BarraSuperior from '@/components/BarraSuperior.astro';
 import Marquesina from '@/components/Marquesina.astro';
 import { fuenteLocalJson } from '@/lib/datos/fuentes/local-json';
+
+// El estado de la traza está prendido en la web desde diciembre de 2026. Acá se prueba la cinta con los avisos fijos, sin los incidentes.
+// Con los interruptores prendidos lo prueba tests/components/marquesina-incidentes.test.ts.
+vi.mock('@/lib/publicado', async (original) => {
+  const real = await original<typeof import('@/lib/publicado')>();
+  return { publicado: Object.freeze({ ...real.publicado, estadoDeLaTraza: false }) };
+});
+vi.mock('@/lib/datos/capacidades', async (original) => {
+  const real = await original<typeof import('@/lib/datos/capacidades')>();
+  return { ...real, capacidades: { ...real.capacidades, estadoRutasEnVivo: false } };
+});
 
 const render = async () => {
   const c = await AstroContainer.create();

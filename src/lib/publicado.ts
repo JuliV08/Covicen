@@ -78,9 +78,10 @@ export const publicado = Object.freeze({
   /** Transparencia · la normativa aplicable para descargar. Sigue escondida desde el 02/10/2026: el 05/10 volvió la
    *  página por la póliza, no la normativa. OJO: el PETG 61.6 pide publicarla; ver docs/pendientes-de-confirmacion.md. */
   normativa: false,
-  /** El estado de la traza (cortes, obras, clima) en El tramo: hoy son datos de ejemplo. «Comentar hasta que tengamos
-   *  info.» Esconde el bloque, el cartel de «datos de ejemplo» y los marcadores del mapa. */
-  estadoDeLaTraza: false,
+  /** El estado de la traza (cortes, obras, clima) en El tramo y los incidentes en la cinta de avisos. Escondido desde el
+   *  02/10/2026 («comentar hasta que tengamos info»), porque eran datos de ejemplo; prendido en diciembre de 2026, cuando
+   *  el sistema salió al aire y lo carga Covicen. En `false` desaparecen los dos. */
+  estadoDeLaTraza: true,
   /** Guía de trámites · el formulario «Iniciá tu trámite»: no hay nadie del otro lado que lo atienda. Los trámites
    *  se inician desde Contacto, por el CRM. */
   formularioTramites: false,
