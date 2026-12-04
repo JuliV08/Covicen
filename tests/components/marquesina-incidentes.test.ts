@@ -9,8 +9,8 @@ import { actualizarCinta, SIN_INCIDENTES } from '@/lib/incidentes-cinta';
 import ElTramo from '@/pages/el-tramo.astro';
 
 // Los incidentes de la traza en la cinta de avisos (spec 2026-12-03-incidentes-en-la-cinta), con los interruptores
-// prendidos SOLO en este archivo: hoy están apagados y así salen las páginas (tests/components/marquesina-senal.test.ts
-// prueba que apagada la cinta no trae nada de esto). Se arma la cinta de verdad y se le aplica el estado que llegaría
+// prendidos acá mismo, valgan lo que valgan en la web (tests/components/marquesina-senal.test.ts prueba que apagada la
+// cinta no trae nada de esto). Se arma la cinta de verdad y se le aplica el estado que llegaría
 // de la API, así que la plantilla que emite el build y lo que hace el navegador se prueban juntos. vi.mock se eleva por
 // encima de los imports; `ajuste` deja cambiar la dirección de la API entre un test y otro.
 const ajuste = vi.hoisted(() => ({ apiPublicaUrl: 'https://api.covicen.test' }));

@@ -131,12 +131,13 @@ Slots nuevos que se esconden hasta tener el dato: `empresa.polizaRc` (Transparen
 
 ### La isla en vivo (2026-11-20)
 
-Existe y está apagada. Es la única excepción a «la web se arma en el build»: el estado se decide en el navegador.
+Prendida en diciembre de 2026, con el sistema en el aire. Es la única excepción a «la web se arma en el build»: el estado
+se decide en el navegador.
 - **Cuándo se prende**: `src/lib/estado-publicado.ts` devuelve la URL solo con `capacidades.estadoRutasEnVivo` **y**
-  `publicado.estadoDeLaTraza` en `true`; sin `PUBLIC_API_URL`, el build se frena a propósito. Apagada, `/el-tramo/` y
+  `publicado.estadoDeLaTraza` en `true`. La dirección está en `src/lib/config.ts` (`apiPublicaUrl`). Apagada, `/el-tramo/` y
   `/obras/` muestran el hueco de «Próximamente».
 - **Qué hace**: `EstadoTraza.astro` publica «Consultando el estado de la ruta…» y `src/scripts/estado-traza.ts` pide
-  `PUBLIC_API_URL + /api/v1/estado-ruta/` al cargar, cada 2 minutos (`REFRESCO_MS`) mientras la página se ve, con tope
+  `config.apiPublicaUrl + /api/v1/estado-ruta/` al cargar, cada 2 minutos (`REFRESCO_MS`) mientras la página se ve, con tope
   de 8 s (`TIEMPO_MAXIMO_MS`, en `src/lib/estado-en-vivo.ts`). `src/lib/estado-dom.ts` pinta la lista y los marcadores
   del mapa **siempre como texto** (nunca HTML de la API) y no repinta si solo cambió la hora. `src/lib/geometria-km.ts`
   ubica cada km sobre el trazado; el panel del sistema usa el mismo cálculo.

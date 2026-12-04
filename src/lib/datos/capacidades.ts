@@ -1,6 +1,6 @@
 /** Lo que depende de sistemas que hoy no existen. Encender = true + implementar en fuentes/api.ts. */
 export const capacidades = {
-  estadoRutasEnVivo: false,
+  estadoRutasEnVivo: true,
   oficinaVirtual: false,
   ticketingReclamos: false,
   portalProveedores: false,

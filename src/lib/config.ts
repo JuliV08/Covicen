@@ -42,6 +42,7 @@ export const config = {
   apiUrl,
   /** Origen de la API pública que consulta el NAVEGADOR (el estado de la traza en vivo), sin barra final. Va aparte de
    *  API_URL porque esa la usa el build y puede ser una dirección interna que el navegador no alcanza (spec del
-   *  sistema 3, §8.6). Vacía con el estado prendido, frena el build (lib/estado-publicado.ts). */
-  apiPublicaUrl: oDefecto(import.meta.env.PUBLIC_API_URL, '').replace(/\/+$/, ''),
+   *  sistema 3, §8.6). Es pública y es una sola, así que va escrita acá: no hay que cargarla en Amplify ni en Pages.
+   *  PUBLIC_API_URL la cambia para probar contra otro sistema (por ejemplo, http://localhost:8000). */
+  apiPublicaUrl: oDefecto(import.meta.env.PUBLIC_API_URL, 'https://api.covicen.com.ar').replace(/\/+$/, ''),
 } as const;
