@@ -14,6 +14,9 @@ const aFechaUtc = (iso: string): Date => {
 export const moneda = (n: number): string => (Math.round(n * 100) % 100 === 0 ? fmtMoneda : fmtMonedaCentavos).format(n);
 export const conIva = (monto: number, alicuota: number): number => Math.round(monto * (1 + alicuota));
 export const fechaLarga = (iso: string): string => fmtFechaLarga.format(aFechaUtc(iso));
+const fmtDiaSemana = new Intl.DateTimeFormat('es-AR', { weekday: 'long', timeZone: 'UTC' });
+/** "domingo 11 de octubre de 2026": el día de la semana pegado a la fecha larga, sin la coma que pone Intl. */
+export const fechaConDia = (iso: string): string => `${fmtDiaSemana.format(aFechaUtc(iso))} ${fechaLarga(iso)}`;
 export const fechaCorta = (iso: string): string => fmtFechaCorta.format(aFechaUtc(iso));
 export const numero = (n: number, decimales = 0): string =>
   new Intl.NumberFormat('es-AR', { minimumFractionDigits: decimales, maximumFractionDigits: decimales }).format(n);

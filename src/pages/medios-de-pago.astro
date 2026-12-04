@@ -8,6 +8,7 @@ import { datos } from '@/lib/datos';
 import { cabinaOperativa } from '@/lib/datos/esquemas';
 import { alternarFondos } from '@/lib/fondos';
 import { publicado } from '@/lib/publicado';
+import { enumerar } from '@/lib/texto';
 const [tramo, contacto] = await Promise.all([datos.tramo(), datos.contacto()]);
 const conCabina = tramo.cabinas.filter(cabinaOperativa).map((c) => c.nombre);
 const colocacion = tramo.cabinas.filter((c) => c.servicios?.colocacionTelepase).map((c) => c.nombre);
@@ -16,7 +17,7 @@ const [fTelepase, fAutogestion, fSinPagar] = alternarFondos([true, Boolean(ofici
 // La descripción para buscadores ofrece solo lo que la página muestra: «dónde se coloca el dispositivo» seguía ahí
 // aunque esa tarjeta está escondida desde el 20/09 por falta del dato (la misma trampa que ya se había cerrado en
 // otras dos páginas). Cada parte opcional entra con la sección que la respalda.
-const descripcion = `Cómo pagar el peaje en el Tramo Centro: TelePASE prepago o pospago y pago en la vía en ${conCabina.join(', ').replace(/, ([^,]*)$/, ' y $1')}${[
+const descripcion = `Cómo pagar el peaje en el Tramo Centro: TelePASE prepago o pospago y pago en la vía en ${enumerar(conCabina)}${[
   colocacion.length > 0 && 'dónde se coloca el dispositivo', oficina && 'autogestión de tu cuenta'].filter(Boolean).map((p) => `; ${p}`).join('')}.`;
 // «Pasaste sin pagar» aparece acá y en /tarifas/: es EL MISMO dato sin certificar («certificar que va a ser así»),
 // así que lo gobierna el mismo interruptor, `publicado.pasasteSinPagar`. Un dato, un interruptor: si no, se esconde

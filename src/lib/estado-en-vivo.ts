@@ -21,10 +21,12 @@ export const LISTAS = {
 } as const;
 
 // Las mismas expresiones que usa Zod 4 para z.iso.datetime({ offset: true }) (zod/v4/core/regexes.js): fecha real
-// (con bisiestos), hora con segundos y fracción opcionales, y zona Z o ±HH:MM.
+// (con bisiestos), hora con segundos obligatorios y fracción opcional, y zona Z o ±HH:MM. Los segundos son obligatorios
+// desde Zod 4.6 (29/11/2026, al subirlo por un aviso de seguridad): la RFC 3339 los exige cuando la hora lleva zona.
+// Hasta Zod 4.4 eran opcionales.
 const FECHA =
   '(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))';
-const HORA = '(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?';
+const HORA = '(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?';
 const INSTANTE = new RegExp(`^${FECHA}T(?:${HORA}(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$`);
 const DIA = /^\d{4}-\d{2}-\d{2}$/;
 

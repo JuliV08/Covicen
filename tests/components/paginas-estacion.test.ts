@@ -37,6 +37,8 @@ describe('/peajes/[slug]/', () => {
     const c = await AstroContainer.create();
     const html = await c.renderToString(Peaje, { request: new Request('https://covicen.test/peajes/totoras/'), params: { slug: 'totoras' }, props: rutas.find((r) => r.params.slug === 'totoras')!.props });
     expect(html).toContain('todavía no cobra');
+    // Con los datos de hoy, el texto de hoy; la estación que se nombra sale del cuadro (textos-del-dato.test.ts).
+    expect(html).toContain('Esta estación todavía no cobra: la habilita Vialidad Nacional cuando esté construida, con el mismo cuadro tarifario que Carcarañá.');
     expect(html).not.toContain('Ficha completa');
     expect(html).not.toContain('data-imprimir');
   });

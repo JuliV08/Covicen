@@ -38,14 +38,23 @@ const placa = (x: number, y: number, nombre: string, tam: number) => {
 };
 // La red, para que scripts/mapa.ts calcule el viaje del auto en el navegador sin traer el esquema de datos.
 const red: Red = { ciudades: tramo.ciudades.map((c) => ({ slug: c.slug, mapa: c.mapa })), trazados: tramo.trazados.map((t) => ({ ciudades: t.ciudades })) };
-// El auto arranca estacionado en la primera operativa, mirando hacia el nodo que sigue en su trazado.
-const inicial = tramo.cabinas.find(cabinaOperativa) ?? tramo.cabinas[0]!;
-const trazadoInicial = tramo.trazados.find((t) => t.ciudades.includes(inicial.slug))!;
-const enTrazado = trazadoInicial.ciudades.indexOf(inicial.slug);
-const vecino = ciudad(trazadoInicial.ciudades[enTrazado + 1] ?? trazadoInicial.ciudades[enTrazado - 1]!).mapa;
-const rumboInicial = Math.round((Math.atan2(vecino.y - inicial.mapa.y, vecino.x - inicial.mapa.x) * 180) / Math.PI);
-// Estacionado sobre la ruta, unas unidades antes de la estación, para no tapar su punto de estado.
-const autoEn = estacionadoAntes(inicial.mapa, rumboInicial);
+// El auto arranca estacionado en la primera operativa, mirando hacia el nodo que sigue en su trazado. Solo cuentan las
+// estaciones que están en algún trazado (W8): una estación nueva que Covicen todavía no puso en el recorrido de su ruta
+// se dibuja en su lugar, con su ficha, pero el auto no tiene por dónde llegar; antes el armado se caía si era la
+// primera operativa. Si ninguna operativa está en un trazado, arranca en la primera estación que sí esté, y si no hay
+// ninguna, el mapa sale sin el auto: scripts/mapa.ts lo espera opcional (sin `[data-auto]` no viaja y la ficha
+// arranca en la primera operativa). Los trazados tienen al menos dos nodos (esquema), así que el vecino existe.
+const trazadoDe = (slug: string) => tramo.trazados.find((t) => t.ciudades.includes(slug));
+const enAlgunTrazado = tramo.cabinas.filter((c) => trazadoDe(c.slug));
+const inicial = enAlgunTrazado.find(cabinaOperativa) ?? enAlgunTrazado[0];
+const auto = inicial && (() => {
+  const trazado = trazadoDe(inicial.slug)!;
+  const i = trazado.ciudades.indexOf(inicial.slug);
+  const vecino = ciudad(trazado.ciudades[i + 1] ?? trazado.ciudades[i - 1]!).mapa;
+  const rumbo = Math.round((Math.atan2(vecino.y - inicial.mapa.y, vecino.x - inicial.mapa.x) * 180) / Math.PI);
+  // Estacionado sobre la ruta, unas unidades antes de la estación, para no tapar su punto de estado.
+  return { estacion: inicial.slug, rumbo, en: estacionadoAntes(inicial.mapa, rumbo) };
+})();
 const titulo = `Mapa esquemático del Tramo Centro: ${tramo.rutas.map((r) => r.nombre).join(', ')} entre ${tramo.ciudades.filter((c) => c.principal).map((c) => c.nombre).join(', ')}, con ${tramo.cabinas.length} estaciones de peaje.`;
 const iconos: Record<ClaveServicio, typeof Coffee> = { areaDescanso: Coffee, detencionSegura: ShieldCheck, gruaGratuita: Truck, sanitarios: Bath, colocacionTelepase: Tag };
 // Forma y nombre de cada severidad: lib/estado.ts (los comparte con el mapa que se pinta en el navegador).
@@ -132,8 +141,9 @@ const id = (nombre: string) => `${idTitulo}-${nombre}`;
       );
     })}
     {/* El auto (fase C): visto desde arriba, dibujado mirando hacia la derecha y centrado en 0,0, unas 22 × 11 unidades.
-        Decorativo: lo mueve scripts/mapa.ts y todo lo que comunica el mapa sigue en las estaciones y la ficha. */}
-    <g class="auto" aria-hidden="true" data-auto data-estacion-auto={inicial.slug} data-rumbo={rumboInicial} transform={`translate(${autoEn.x} ${autoEn.y}) rotate(${rumboInicial})`}>
+        Decorativo: lo mueve scripts/mapa.ts y todo lo que comunica el mapa sigue en las estaciones y la ficha. Sin una
+        estación en algún trazado no va (W8). */}
+    {auto && <g class="auto" aria-hidden="true" data-auto data-estacion-auto={auto.estacion} data-rumbo={auto.rumbo} transform={`translate(${auto.en.x} ${auto.en.y}) rotate(${auto.rumbo})`}>
       <ellipse cx="0.8" cy="1.8" rx="12.5" ry="6.6" fill="var(--color-sombra)" opacity="0.6" filter={`url(#${id('sombra')})`}></ellipse>
       <path d="M10.5 -4 L26 -8.5 L26 -0.8 Z M10.5 4 L26 0.8 L26 8.5 Z" fill={`url(#${id('faro')})`}></path>
       <rect x="-11" y="-5.5" width="22" height="11" rx="4" fill={`url(#${id('carroceria')})`} stroke="var(--color-marca-900)" stroke-opacity="0.55" stroke-width="0.5"></rect>
@@ -145,7 +155,7 @@ const id = (nombre: string) => `${idTitulo}-${nombre}`;
       <rect x="9.6" y="2.4" width="1.5" height="2.2" rx="0.6" fill="var(--color-sobre-marca)"></rect>
       <rect x="-11.3" y="-4.4" width="1.1" height="2" rx="0.5" fill="var(--color-error)"></rect>
       <rect x="-11.3" y="2.4" width="1.1" height="2" rx="0.5" fill="var(--color-error)"></rect>
-    </g>
+    </g>}
   </svg>
   <figcaption class="mt-4 text-sm text-texto-2">
     <ul class="flex flex-wrap gap-x-6 gap-y-2" aria-label="Leyenda">

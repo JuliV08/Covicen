@@ -1,12 +1,18 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { cabinaOperativa } from '@/lib/datos/esquemas';
+import { cabinaOperativa, esquemaTramo, type Tramo } from '@/lib/datos/esquemas';
 import { fuenteLocalJson } from '@/lib/datos/fuentes/local-json';
+import { conMayuscula, cuantas, enumerar } from '@/lib/texto';
 
 describe('contenido del repo', () => {
   it('empresa: datos verificables de la adjudicación y del pliego', async () => {
     const e = await fuenteLocalJson.empresa();
-    expect(e.concesion.km).toBe(679.03);
-    expect(e.concesion.rutas).toEqual(['RN 9', 'RN 19', 'RN 34']);
+    // Los km del tramo viven en el tramo (bug #1): la empresa ya no los repite, para que no haya dos.
+    expect(e.concesion).not.toHaveProperty('km');
+    // Las rutas y las provincias, tampoco (W7, M4 de la revisión final): el Hero, el pie, el JSON-LD, Quiénes somos y
+    // Próximamente las leían de acá, y todo lo demás del tramo.
+    expect(e.concesion).not.toHaveProperty('rutas');
+    expect(e.concesion).not.toHaveProperty('provincias');
     // Era el 5/10; el 28/09/2026 avisaron que el inicio de actividades es el 7 de octubre.
     expect(e.concesion.inicioOperacion).toBe('2026-10-07');
     expect(e.concesion.tarifaOfertadaSinIva).toBe(1399);
@@ -131,5 +137,21 @@ describe('contenido del repo', () => {
     expect(e.ejemplo).toBe(true);
     expect(e.actualizado).toMatch(/^\d{4}-\d{2}-\d{2}T/);
     expect(new Set(e.incidentes?.map((i) => i.tipo))).toEqual(new Set(['transito', 'obra', 'incidente', 'clima']));
+  });
+});
+
+// W7 (M3 de la revisión final): la obra de las estaciones nuevas nombra a mano las que se construyen. No se deriva del
+// tramo: las obras son textos del contrato (PETP art. 2 y 3), no llevan marcas como las preguntas frecuentes, y la página
+// de obras está escondida. Lo que sí se exige es que coincidan con el tramo: el del repo y el de las respuestas de prueba
+// de la API, que son las del sistema. Si el panel suma o saca una estación nueva, esto avisa que la obra quedó vieja.
+describe('la obra de las estaciones nuevas nombra las del tramo', async () => {
+  const obra = (await fuenteLocalJson.obras()).find((o) => o.slug === 'cobro-electronico')!;
+  const deLaApi = esquemaTramo.parse(JSON.parse(readFileSync('tests/fixtures/api/tramo.json', 'utf8')));
+  it.each([['el del repo', await fuenteLocalJson.tramo()], ['el de la API de prueba', deLaApi]] as [string, Tramo][])('con %s', (_, t) => {
+    const nuevas = t.cabinas.filter((c) => c.situacion === 'nueva');
+    const lista = enumerar(nuevas.map((c) => `${c.nombre} (${c.ruta})`));
+    expect(obra.tramo).toBe(lista);
+    const comienzo = `${conMayuscula(cuantas(nuevas.length, 'estación nueva', 'estaciones nuevas'))} en ${lista}.`;
+    expect(obra.descripcion.startsWith(comienzo), `la obra dice «${obra.descripcion}» y tendría que empezar con «${comienzo}»`).toBe(true);
   });
 });

@@ -1,0 +1,80 @@
+name: Controles
+# La compuerta del sitio en cada pull request hacia main o dev, ANTES de mergear. No arma nada para publicar ni sube
+# nada a ningún lado.
+#
+# Por qué existe: pages.yml corre lo mismo, pero recién después del merge (push a main) y solo donde publica Pages
+# (JuliV08/Covicen); en covicen/website está apagado. Amplify corre su compuerta (amplify.yml) recién al publicar. Sin
+# este archivo, un PR se podía mergear sin que nadie hubiera corrido check, test ni verificar, y el primer aviso era un
+# armado fallido de Amplify ya en main.
+#
+# Seguridad: `pull_request`, nunca `pull_request_target`. Un PR que viene de un fork corre con un token de solo
+# lectura, sin secretos, y no puede tocar el repo. Este workflow no usa secretos ni variables del repo.
+#
+# Para que «Controles del sitio» en rojo FRENE el merge hace falta una regla de rama en covicen/website que lo exija, y
+# la tiene que crear un admin del repo. «Dependencias sin avisos altos» no va en esa regla: avisa en rojo, pero no
+# frena. Detalle y qué hacer cuando sale en rojo: docs/deploy-produccion.md, «La protección de rama en GitHub».
+on:
+  pull_request:
+    branches: [main, dev]
+permissions:
+  contents: read
+concurrency:
+  # Un push nuevo al mismo PR corta la corrida anterior: solo importa la del último commit.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  sitio:
+    # Este nombre es el que se elige como control obligatorio en la regla de rama: si se cambia, hay que cambiarlo allá.
+    name: Controles del sitio
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # La configuración de la rama main en Amplify (docs/deploy-produccion.md), que es lo que ve el público. Con el
+      # dominio oficial, verificar exige lo que solo vale en producción: Google Analytics en cada página, sitio
+      # indexable y canonical al dominio. PUBLIC_SITIO_COMPLETO no va, como en main: ausente es el sitio entero.
+      PUBLIC_SITE_URL: https://www.covicen.com.ar
+      PUBLIC_BASE_PATH: /
+      FUENTE_DATOS: local
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm test
+      # Los dos modos de amplify.yml, en su orden: la portada sola (el modo de reserva) y el sitio entero.
+      - name: Verificar la portada sola (modo de reserva de producción)
+        run: pnpm verificar:portada
+      - name: Verificar el sitio entero (configuración de producción)
+        run: pnpm verificar
+      # Fuera del dominio oficial la web es otra: no se indexa y no carga Google Analytics (src/lib/indexacion.ts). Es lo
+      # que publican la rama dev de Amplify y Pages, y verificar ahí exige lo contrario que en producción (Analytics en
+      # ninguna página, noindex). Se arma con la configuración de pages.yml, con la base en una subcarpeta. Cuesta un
+      # armado más, unos 30 segundos.
+      - name: Verificar el sitio entero (configuración de revisión, la de Pages)
+        env:
+          PUBLIC_SITE_URL: https://${{ github.repository_owner }}.github.io
+          PUBLIC_BASE_PATH: /${{ github.event.repository.name }}/
+          PUBLIC_SITIO_COMPLETO: "true"
+        run: pnpm verificar
+      # Arma en dist-api/ contra la API de prueba (la salida real del sistema) y lo verifica.
+      - run: pnpm verificar:api
+  dependencias:
+    # Aparte del job de arriba para que un aviso de seguridad nuevo (que aparece un día cualquiera, sin que el PR tenga
+    # la culpa) se vea como tal y no como «se rompió el sitio». NO va en la regla de rama: se ve en rojo pero no frena el
+    # merge, así un aviso nuevo no traba el arreglo urgente de otra cosa. Se arregla con un PR propio que suba la
+    # dependencia (docs/deploy-produccion.md, «La protección de rama en GitHub»).
+    name: Dependencias sin avisos altos
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with: { node-version: 24 }
+      # Lee pnpm-lock.yaml: no hace falta instalar. Solo las dependencias que llegan al armado (--prod), y frena con
+      # avisos altos o críticos.
+      - run: pnpm audit --prod --audit-level=high

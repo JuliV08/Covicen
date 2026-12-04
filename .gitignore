@@ -9,6 +9,7 @@ dist/
 public/og.png
 public/apple-touch-icon.png
 dist-*/
+.comparacion/
 
 # Repos de referencia de Corredores Viales (contienen credenciales reales): nunca al repo
 CVSA/

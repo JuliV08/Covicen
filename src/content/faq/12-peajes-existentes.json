@@ -4,5 +4,5 @@
   "orden": 12,
   "enHome": false,
   "pregunta": "¿Qué pasa con los peajes que ya existían?",
-  "respuesta": "Carcarañá, James Craik y Franck siguen operando, con el cuadro tarifario que está en Tarifas. La estación San Vicente, en la RN 34, deja de operar con el inicio de la concesión."
+  "respuesta": "{cabinas.existentes.oracion} La estación San Vicente, en la RN 34, deja de operar con el inicio de la concesión."
 }

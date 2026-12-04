@@ -4,7 +4,9 @@ import { describe, expect, it } from 'vitest';
 import Footer from '@/components/Footer.astro';
 import { fuenteLocalJson } from '@/lib/datos/fuentes/local-json';
 
-const render = async (empresa: unknown, contacto: unknown) => (await AstroContainer.create()).renderToString(Footer, { props: { empresa, contacto } });
+// Las rutas y las provincias del pie salen del tramo (W7): el pie lo recibe de Base, como la empresa y el contacto.
+const tramo = await fuenteLocalJson.tramo();
+const render = async (empresa: unknown, contacto: unknown) => (await AstroContainer.create()).renderToString(Footer, { props: { empresa, contacto, tramo } });
 
 describe('Footer', () => {
   it('sin datos registrales ni canales comerciales no muestra relleno: nada de "a confirmar"', async () => {

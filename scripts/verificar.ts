@@ -1,19 +1,51 @@
 // Chequeos sobre dist/ sin navegador. Uso: pnpm verificar (hace build antes).
+// Otra carpeta, como primer argumento: `node scripts/verificar.ts dist-api` (lo usa pnpm verificar:api, que arma aparte
+// para no pisar el dist/ que publica Pages). Sin argumento, dist/.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { FileSystemConfigLoader, HtmlValidate } from 'html-validate';
+import { FileSystemConfigLoader, HtmlValidate, type ConfigData } from 'html-validate';
 import { loadEnv } from 'vite';
 import { contraste, leerTemas } from './lib/contraste.ts';
-import { archivosDe, existeDestino, hrefsConEsquemaProhibido, jsonLdDe, linksInternos, paginasDe, textoVisible } from './lib/html.ts';
+import {
+  REPERTORIO_DEL_EDITOR,
+  archivosDe,
+  etiquetasFueraDelRepertorio,
+  existeDestino,
+  hrefsConEsquemaProhibido,
+  jsonLdDe,
+  linksInternos,
+  paginasDe,
+  imagenesDeAfuera,
+  referenciasAlServidor,
+  sinDibujo,
+  textoVisible,
+} from './lib/html.ts';
+import { apiHostDe } from './lib/integracion-reglas.ts';
 import { alcanzables } from './lib/solo-portada.ts';
 import { paresContraste } from './lib/pares.ts';
+import {
+  DATOS_DE_EJEMPLO,
+  EMOJI,
+  PLAZOS_DE_RESPUESTA,
+  PROHIBIDOS,
+  PROHIBIDOS_USUARIO,
+  TEXTOS_SIN_CERTIFICAR,
+  VARIABLE_SIN_REEMPLAZAR,
+  leerAvisosDeMuestra,
+} from './lib/reglas.ts';
 import { publicado } from '../src/lib/publicado.ts';
+import { esquemaReglas, esquemaSello, type Tramo } from '../src/lib/datos/esquemas.ts';
+import { numero } from '../src/lib/formato.ts';
+import { tramoDelArmado } from './lib/datos-del-armado.ts';
+import { baseDe, sitioDe } from '../src/lib/direcciones.ts';
 import { esIndexable, esProduccion } from '../src/lib/indexacion.ts';
 import { ID_GOOGLE_ANALYTICS, idAnalyticsActivo } from '../src/lib/analitica.ts';
 
 const env = loadEnv(process.env.NODE_ENV ?? 'production', process.cwd(), '');
-const base = `/${(env.PUBLIC_BASE_PATH || '/').replace(/^\/+|\/+$/g, '')}/`.replace('//', '/');
+// El sitio y la base, con la regla de src/lib/direcciones.ts: la misma que usa el armado.
+const base = baseDe(env.PUBLIC_BASE_PATH);
+const sitio = sitioDe(env.PUBLIC_SITE_URL);
 // La misma regla que src/lib/config.ts y astro.config.mjs: sin la variable, el sitio entero (desde el 06/10/2026). Si
 // este control leyera distinto que el build, Amplify armaría una cosa, verificaría otra, fallaría y no publicaría nada.
 const sitioCompleto = (env.PUBLIC_SITIO_COMPLETO ?? '') === '' || env.PUBLIC_SITIO_COMPLETO === 'true';
@@ -25,44 +57,53 @@ const gaActivo = idAnalyticsActivo(ID_GOOGLE_ANALYTICS, enProduccion);
 // ¿Este build va a parar a un hosting, o es alguien compilando en su máquina? `CI` lo pone GitHub Actions;
 // `AWS_APP_ID`, el build de Amplify. Sirve para exigir cosas que en local serían molestas y afuera son errores.
 const hospedado = Boolean(process.env.CI || process.env.AWS_APP_ID);
-const DIST = 'dist';
+// El dominio de la API en modo API (FUENTE_DATOS=api), con la misma regla que astro.config.mjs; null en modo local.
+// `apiHost` es el nombre solo (el que usa `image.domains`); `servidorApi`, el host con puerto, que es lo que distingue
+// a la API del sitio cuando comparten nombre (localhost:8000 y localhost:4321).
+const apiHost = apiHostDe(env);
+const servidorApi = apiHost ? new URL(env.API_URL!).host : null;
+const DIST = process.argv[2] || 'dist';
+if (!existsSync(DIST)) {
+  console.error(
+    `verificar: no existe la carpeta ${DIST}/. ¿Está bien escrita? Sin nada, se verifica dist/ (lo arma \`pnpm build\`); \`pnpm verificar:api\` arma y verifica dist-api/.`,
+  );
+  process.exit(1);
+}
 const fallos: string[] = [];
 const fallo = (m: string) => fallos.push(m);
 
-// `efectivo` (01/10/2026): en la vía se cobra solo con medios electrónicos, en las terminales POS. La palabra sola, no
-// «efectiva» ni «efectivamente»: en este sitio «efectivo» siempre quiso decir plata en mano. Desde el 05/10/2026 se
-// permite SOLO negada («sin efectivo»): la pregunta frecuente de cómo se paga tiene que decir que ya no hay. Desde el
-// 06/10/2026 también como «no se acepta (más) (el pago) en efectivo», que es como lo escribió la gerencia en esa misma
-// respuesta. Cualquier otra forma sigue prohibida.
-const PROHIBIDOS = [/a confirmar/i, /corredor vial del centro/i, /\b681\b/, /(?<!\bsin |\bno se acepta (?:más )?(?:el pago )?en )\befectivo\b/i];
-// Plazos de respuesta (02/10/2026): el gerente pidió «bajarle el compromiso de los días de respuesta» y Juli eligió
-// sacarlos de todos lados. Se guardan las frases que PROMETEN un plazo, no «días hábiles» a secas: la disponibilidad de
-// los canales («se gestiona en días hábiles») se queda, y un trámite o una norma pueden tener su propio plazo («entra en
-// vigencia a los 10 días hábiles»). Se buscan en el HTML crudo y en el texto visible, como los datos sin certificar:
-// una frase partida por una etiqueta solo aparece entera en el segundo. Casos que tienen que caer y que no, en
-// tests/scripts/plazos.test.ts.
-const PLAZOS_DE_RESPUESTA = [/respuesta,? en \d+ d[ií]as/i, /\brespond\w*[^.]{0,40}\b\d+ d[ií]as/i, /acuse[^.]{0,40}\b\d+ horas/i, /dentro de las \d+ horas te confirm/i, /te confirma en el momento/i];
-// Citas del pliego en la cara del público. Pedido del gerente (call del 20/09/2026): «hace mención del pliego; esas
-// cosas que no aparezcan». Vale para las siglas Y para la palabra escrita con todas las letras: son la misma mención,
-// y había ocho lugares que la escribían larga («según el Pliego de Especificaciones Técnicas Particulares…»), que
-// ningún filtro de siglas habría agarrado.
-// EXCEPCIÓN: /responsabilidad-civil/ (hasta el 06/10/2026, /transparencia/), donde la normativa ES el contenido y citarla es justamente lo institucional.
-// La `fuente` de cada dato NO se borra de src/content/ —es la trazabilidad de por qué la web dice lo que dice—:
-// deja de pintarse. Se apaga la UI, no se rompe el dato.
-const PROHIBIDOS_USUARIO = [/\bPET[GP]\b/, /\bpliego/i];
+// Las listas de textos prohibidos (PROHIBIDOS, PLAZOS_DE_RESPUESTA, PROHIBIDOS_USUARIO, TEXTOS_SIN_CERTIFICAR…) viven
+// en scripts/lib/reglas.ts desde el 27/11/2026, con la historia de cada una: de ahí salen también las reglas que cada
+// armado deja para el sistema (/reglas-de-publicacion.json). Acá solo se aplican.
+// El tramo del armado (bug #1, 30/11/2026): el largo que tienen que decir la portada y El tramo, y las estaciones que
+// tienen que tener su página, salen del mismo tramo que usó el armado (scripts/lib/datos-del-armado.ts), con la misma
+// lectura del entorno que este archivo. Antes estaban escritos acá (679 y seis estaciones): un largo o una estación
+// nuevos, cargados en el panel, frenaban un armado válido o dejaban pasar una página faltante. Sin el tramo no se
+// inventa: se avisa y esos dos controles no corren.
+let tramo: Tramo | null = null;
+try {
+  tramo = await tramoDelArmado(env);
+} catch (e) {
+  fallo(`no se pudo leer el tramo del armado (${(e as Error).message}): sin el dato no se controlan el largo del tramo ni sus estaciones`);
+}
+const largoDelTramo = tramo ? numero(tramo.km) : null;
+// Como palabra entera, igual que el «\b679\b» de antes: «679,03» lo contiene; «1679», no.
+// `numero` da dígitos, puntos de miles y coma: el punto es lo único que hay que escapar.
+const dichoElLargo = largoDelTramo ? new RegExp(`\\b${largoDelTramo.replace(/\./g, '\\.')}\\b`) : null;
 // La puerta del QR del folleto de TelePASE (14/10/2026): no se indexa nunca.
 const SIN_INDEXAR = ['telepase/index.html'];
+// EXCEPCIÓN a PROHIBIDOS_USUARIO: /responsabilidad-civil/, donde la normativa ES el contenido (ver scripts/lib/reglas.ts).
 const SIN_PLIEGO = (nombre: string) => !nombre.startsWith('responsabilidad-civil');
-// Mientras el estado de la traza se publique con datos de muestra, ninguna página puede mostrar marcadores de incidente
-// sin el cartel que lo aclara (spec §10.1): un corte de ruta inventado que se lee como real es el error más caro del sitio.
 // 16d (abajo). Los avisos de muestra del estado de la traza, que no pueden llegar a ninguna página.
-const avisosDeMuestra = ((JSON.parse(readFileSync('src/content/estado-ruta.json', 'utf8')) as { incidentes?: { descripcion: string }[] }).incidentes ?? []).map((i) => i.descripcion);
+const avisosDeMuestra = leerAvisosDeMuestra();
 const paginas = paginasDe(DIST).filter((p) => !p.includes('404'));
-console.log(`Verificando ${paginas.length} páginas (base ${base}, indexable ${indexable}, ${sitioCompleto ? 'sitio completo' : 'PORTADA SOLA'})…`);
+console.log(`Verificando ${paginas.length} páginas${DIST === 'dist' ? '' : ` de ${DIST}/`} (base ${base}, indexable ${indexable}, ${sitioCompleto ? 'sitio completo' : 'PORTADA SOLA'})…`);
 
-// Validador de HTML (pliego 61.7: estándares W3C). `new HtmlValidate()` a secas usa un loader estático que ignora el
-// disco; con FileSystemConfigLoader busca .htmlvalidate.json desde la carpeta de cada página hacia arriba y toma el de
-// la raíz del repo. JSON no admite comentarios, así que lo que ahí se apaga o se afina se justifica acá:
+// Validador de HTML (pliego 61.7: estándares W3C), con la configuración del repo (.htmlvalidate.json) pasada a mano y
+// `root: true`. Antes FileSystemConfigLoader la buscaba desde la carpeta de cada página hacia arriba: con el armado
+// fuera del repo (una carpeta temporal) no la encontraba, validaba sin reglas y se caía con las directivas
+// `html-validate-disable-block` que usa el sitio (revisión de W4, vuelta 1). Así valida igual en cualquier carpeta.
+// JSON no admite comentarios, así que lo que ahí se apaga o se afina se justifica acá:
 // - no-inline-style: Astro emite `style="--i: 0"` (escalonado) y las coordenadas del mapa; son variables, no presentación.
 // - no-trailing-whitespace: espacios al final de línea del HTML emitido; cosmético, el lector no lo ve.
 // - require-sri: el único script de terceros es el cargador del formulario de Bitrix24 en /contacto/ (01/10/2026), y
@@ -75,60 +116,9 @@ console.log(`Verificando ${paginas.length} páginas (base ${base}, indexable ${i
 //   un enlace tel: con una frase entera ("Llamá al 140 o pedí asistencia…"): sin cortes de línea desbordaría en el
 //   celular, y el número (140) es una sola palabra que no puede partirse. Esos enlaces llevan la clase `tel-prosa`
 //   y la regla los saltea. Nada más se apaga.
-// 10c. El puente mecánico entre src/lib/publicado.ts y lo que se emite.
-//
-// Hasta el 20/09/2026 no había ninguno, y se notó: se escondieron cinco secciones de Tarifas por falta de
-// certificación del área y las preguntas frecuentes siguieron publicando EXACTAMENTE esos números —los
-// porcentajes de descuento, los recargos por pasar sin pagar, la tarifa vecinal—, además de mandarlos al JSON-LD.
-// El dato quedaba escondido en una página y publicado en otra, que es peor que no esconderlo. Lo encontró la
-// revisión, no los tests: cada página se había escondido por su lado y nadie miraba el conjunto.
-//
-// Esto lo mira sobre el dist entero, o sea sobre lo que ve el público, y no sobre la intención del código. Si
-// mañana aparece una página nueva con el mismo texto, se cae el build aunque no pase por ningún filtro.
-// Los patrones son las frases DISTINTIVAS de cada dato, no palabras sueltas: un falso positivo acá bloquea el
-// build de todo el sitio, así que valen más los que agarran poco y seguro.
-const TEXTOS_SIN_CERTIFICAR: Array<[keyof typeof publicado, RegExp[]]> = [
-  ['descuentosPorFrecuencia', [/pasada 36/i, /pasada 45/i, /pasada 61/i, /descuentos? por frecuencia/i]],
-  ['tarifaDiferencial', [/tarifas? diferencial/i, /tarifa vecinal/i]],
-  // Los dos trámites escondidos son vecinos-frentistas Y docentes, y los interruptores son independientes a
-  // propósito (el trámite se puede confirmar antes que el monto, o al revés). Sin /docente/i, prender el monto y
-  // no el trámite dejaba pasar el de docentes.
-  ['tramiteVecinosFrentistas', [/frentista/i, /docente/i]],
-  // `/una tarifa/` a secas NO sirve: una novedad publicada habla de «una tarifa tope», que es otra cosa.
-  ['pasasteSinPagar', [/dos tarifas/i, /m[aá]s una tarifa/i, /tasa activa/i, /Banco Naci[oó]n/i, /pas(ar|aste|ás|an|é) sin pagar/i]],
-  ['excesoDeCarga', [/veces la tarifa/i, /exceso de carga/i, /exceso del \d+ ?%/i]],
-  // `/tarifa básica/` es un término genérico del contrato de concesión: el día que Transparencia explique cómo se
-  // compone la tarifa, reventaría el build entero. Se guarda lo que es exclusivo de esa sección.
-  ['categoriasFuturas', [/categor[ií]as que van a regir/i, /permiso de circulaci[oó]n especial/i]],
-  // `obras` tiene además dos candados propios —la ruta no se genera (11b) y no queda ningún enlace (chequeo 1)—,
-  // así que acá va solo lo que esos no cubren: prometerle al usuario un plan o un avance de obra.
-  ['obras', [/avance de (las )?obras/i, /plan de obras/i]],
-  // Reunión con el gerente del 01/10/2026. Que TelePASE es gratis estaba en Servicios, en Medios de pago (tres textos),
-  // en la home, en una pregunta frecuente y en Trámites (tres textos más; los encontró la revisión, no la búsqueda
-  // inicial). Se guardan las frases, no la palabra «gratis», que vale para el 140, la grúa y las exenciones.
-  // `/no tienen costo/` va sin más contexto a propósito: hoy solo lo decía TelePASE, y si mañana lo dice otra cosa,
-  // mejor que el build pregunte.
-  ['telepaseSinCosto', [/TelePASE sin costo/i, /TelePASE gratis/i, /dispositivo es gratis/i, /dispositivo,? sin cargo/i, /Gratis, y en todas las estaciones/i, /no tienen costo/i, /son gratuitos para el usuario/i, /es gratis: la adhesi/i, /Todos son gratuitos/i]],
-  ['sanitariosPublicos', [/sanitarios p[uú]blicos/i, /cambiador/i]],
-  // «falta solicitar». La fila de la tabla de canales y las dos frases que lo prometían.
-  ['canalWhatsapp', [/Se habilita a los 90 d[ií]as/i, /Abrir WhatsApp/i, /correo y WhatsApp/i, /0800 o WhatsApp/i]],
-  // Segunda tanda (02/10/2026). El estado de la traza con datos de ejemplo y el formulario de trámites.
-  ['estadoDeLaTraza', [/Datos de ejemplo/i, /Estado de la traza/i]],
-  ['formularioTramites', [/Inici[aá] tu tr[aá]mite/i, /id="formulario-tramites"/]],
-  // Tercera tanda (05/10/2026). El formulario de TelePASE, escondido otra vez: el único es el del CRM. Hasta el 04/10
-  // el candado era el contrario (exigía el formulario en /contacto/, PETG 61.5 b); el choque está en los pendientes.
-  ['formularioTelepase', [/id="formulario-telepase"/, /Consultas sobre tu TelePASE/i]],
-  // La tarjeta de la grúa en Emergencias. El servicio sigue en Servicios: el patrón es el título de la tarjeta.
-  ['gruaEnEmergencias', [/gratis y con tiempos comprometidos/i]],
-  // `serviciosDeAreaDescanso` no tiene fila acá a propósito. Ese interruptor esconde la SECCIÓN de El tramo
-  // que prometía decir qué hay adentro de cada área (agua, sanitarios), no la existencia del área: que una
-  // estación TIENE un área de descanso es un dato cargado y confirmado, y el chip del mapa lo dice bien.
-  // Un patrón sobre «área de descanso» marcaba la home, El tramo y las tres estaciones por algo correcto.
-  // Lo que sí queda guardado, en tests/components/el-tramo.test.ts, son las dos mitades: que la sección no
-  // se renderiza y que el dato fino sigue faltando.
-];
 
-const validador = new HtmlValidate(new FileSystemConfigLoader());
+const configHtml = JSON.parse(readFileSync(new URL('../.htmlvalidate.json', import.meta.url), 'utf8')) as ConfigData;
+const validador = new HtmlValidate(new FileSystemConfigLoader({ ...configHtml, root: true }));
 
 for (const ruta of paginas) {
   const html = readFileSync(ruta, 'utf8');
@@ -169,30 +159,37 @@ for (const ruta of paginas) {
   // PETG 61.5 a: el de reclamos, consultas y sugerencias. Desde el 01/10/2026 es el del CRM (Bitrix24) y, si el dato
   // vuelve a null, el propio; las dos versiones llevan el mismo id, que es lo que el build exige.
   if (nombre.startsWith('contacto') && !html.includes('id="reclamos"')) fallo(`${nombre}: falta el formulario de reclamos, consultas y sugerencias (PETG 61.5 a)`);
-  // 10. textos prohibidos y datos oficiales (spec 2026-09-13 §2, §3, §12.1.2): criterio "esconder", marca y 679 km.
+  // 10. textos prohibidos y datos oficiales (spec 2026-09-13 §2, §3, §12.1.2): criterio "esconder", marca y el largo
+  // del tramo (el del dato desde el bug #1; antes, 679 escrito).
   // Los prohibidos se buscan en el HTML crudo (meta, alt, aria-label, JSON-LD incluidos); los obligatorios, en el texto visible.
-  for (const p of PROHIBIDOS) if (p.test(html)) fallo(`${nombre}: contiene ${p}`);
-  if (SIN_PLIEGO(nombre)) for (const p of PROHIBIDOS_USUARIO) if (p.test(html)) fallo(`${nombre}: cita el pliego en la cara del público (${p})`);
+  // S5 (30/11/2026): el crudo de las reglas de textos (las cuatro de acá abajo) va sin lo que nadie lee —la geometría
+  // del mapa y los datos del dibujo, scripts/lib/html.ts `sinDibujo`—. Una ciudad que el panel ubicaba en x = 681
+  // frenaba el armado por «el 681». Va para las cuatro y no solo para PROHIBIDOS: todas buscan textos que alguien lee,
+  // y una regla con números (un porcentaje, un plazo) caería en la misma falsa alarma.
+  const crudo = sinDibujo(html);
+  for (const p of PROHIBIDOS) if (p.test(crudo)) fallo(`${nombre}: contiene ${p}`);
+  if (SIN_PLIEGO(nombre)) for (const p of PROHIBIDOS_USUARIO) if (p.test(crudo)) fallo(`${nombre}: cita el pliego en la cara del público (${p})`);
   // Sobre el HTML crudo Y sobre el texto visible normalizado. Lo segundo no es redundante: una frase partida por
   // una etiqueta («50 veces» y «la tarifa vigente» salen en dos <dd> distintos) NUNCA puede coincidir en el crudo, y
   // así se colaba entera. Lo primero tampoco sobra: agarra lo que vive en meta, alt, aria-label y JSON-LD.
   const plano = textoVisible(html).replace(/\s+/g, ' ');
+  // 10c. El puente mecánico entre src/lib/publicado.ts y lo que se emite (por qué existe: scripts/lib/reglas.ts).
   for (const [clave, patrones] of TEXTOS_SIN_CERTIFICAR) {
     if (publicado[clave]) continue;
     for (const p of patrones) {
-      if (p.test(html) || p.test(plano)) fallo(`${nombre}: publica ${p}, y publicado.${clave} está apagado`);
+      if (p.test(crudo) || p.test(plano)) fallo(`${nombre}: publica ${p}, y publicado.${clave} está apagado`);
     }
   }
   // Con el espacio duro pasado a espacio: «24&nbsp;horas» es la misma promesa.
   const planoLlano = plano.replace(/&nbsp;|\u00a0/g, ' ');
-  for (const p of PLAZOS_DE_RESPUESTA) if (p.test(html) || p.test(plano) || p.test(planoLlano)) fallo(`${nombre}: promete un plazo de respuesta (${p})`);
+  for (const p of PLAZOS_DE_RESPUESTA) if (p.test(crudo) || p.test(plano) || p.test(planoLlano)) fallo(`${nombre}: promete un plazo de respuesta (${p})`);
   const visible = plano;
-  if ((nombre === 'index.html' || nombre.startsWith('el-tramo')) && !/\b679\b/.test(visible)) fallo(`${nombre}: falta la longitud oficial (679 km)`);
+  if (dichoElLargo && (nombre === 'index.html' || nombre.startsWith('el-tramo')) && !dichoElLargo.test(visible)) fallo(`${nombre}: falta la longitud del tramo (${largoDelTramo} km)`);
   if (!visible.includes('Última actualización')) fallo(`${nombre}: falta "Última actualización" en el pie`);
   // 16d. Estado de la traza (19/11/2026): se consulta en vivo y el build no arma ningún aviso. Ninguna página trae el
   // cartel de muestra ni un aviso de src/content/estado-ruta.json (un corte inventado que se lee como real es el peor
   // error posible), y todo bloque en vivo sabe a dónde preguntar.
-  if (html.includes('Datos de ejemplo')) fallo(`${nombre}: trae el cartel «Datos de ejemplo» del estado de la traza`);
+  if (html.includes(DATOS_DE_EJEMPLO)) fallo(`${nombre}: trae el cartel «${DATOS_DE_EJEMPLO}» del estado de la traza`);
   for (const d of avisosDeMuestra) if (html.includes(d)) fallo(`${nombre}: publica un aviso de muestra del estado de la traza («${d.slice(0, 40)}…»)`);
   for (const [s] of html.matchAll(/<section\b[^>]*\bdata-estado-en-vivo\b[^>]*>/g)) if (!/\bdata-url="[^"]+"/.test(s)) fallo(`${nombre}: bloque del estado de la traza sin data-url`);
   // 7. indexabilidad. /telepase/ es la excepción: la puerta del QR del folleto no se indexa nunca (14/10/2026).
@@ -205,15 +202,14 @@ for (const ruta of paginas) {
   const cargasGa = (html.match(/googletagmanager\.com\/gtag\/js/g) ?? []).length;
   if (gaActivo && (cargasGa !== 1 || !html.includes(`gtag/js?id=${gaActivo}`))) fallo(`${nombre}: Google Analytics tiene que cargarse una vez, con ${gaActivo} (se carga ${cargasGa})`);
   if (!gaActivo && /googletagmanager\.com|google-analytics\.com/.test(html)) fallo(`${nombre}: carga Google Analytics fuera del build de producción`);
-  // 7c. Nada de variables sin reemplazar en lo que se lee: «el sistema de {formularios}» estuvo publicado en la
-  // política de privacidad hasta el 14/10/2026 (la frase iba entre comillas simples).
-  // Con punto también: `{contacto.formulario}` es el mismo error.
-  for (const m of plano.matchAll(/\{[\w.áéíóúñ]+\}/g)) fallo(`${nombre}: muestra una variable sin reemplazar → ${m[0]}`);
+  // 7c. Nada de variables sin reemplazar en lo que se lee (la historia, en scripts/lib/reglas.ts). La expresión va sin
+  // `g` en el archivo de reglas; para recorrerlas todas con matchAll hace falta una copia con `g`.
+  for (const m of plano.matchAll(new RegExp(VARIABLE_SIN_REEMPLAZAR, 'g'))) fallo(`${nombre}: muestra una variable sin reemplazar → ${m[0]}`);
   // 8. accesibilidad básica estática
   // `alt` vacío es válido (imagen decorativa); Astro lo puede emitir como `alt` a secas o `alt=""`.
   for (const m of html.matchAll(/<img\b(?![^>]*\balt(?:[\s=>/]))[^>]*>/g)) fallo(`${nombre}: <img> sin alt → ${m[0].slice(0, 60)}`);
   if (!html.includes('href="#contenido"')) fallo(`${nombre}: falta skip link`);
-  if (/[\u{1F300}-\u{1FAFF}]/u.test(html)) fallo(`${nombre}: hay emojis en la UI`);
+  if (EMOJI.test(html)) fallo(`${nombre}: hay emojis en la UI`);
   // 13. HTML válido (pliego 61.7: estándares W3C). Reglas apagadas y por qué: ver .htmlvalidate.json.
   const reporte = await validador.validateString(html, ruta);
   for (const r of reporte.results) for (const m of r.messages) fallo(`${nombre}: HTML ${m.ruleId} (${m.line}:${m.column}) ${m.message}`);
@@ -223,6 +219,31 @@ for (const ruta of paginas) {
   // los va a mandar el backend (FUENTE_DATOS=api) y un `javascript:` en un href es ejecución de código con un click.
   // El contrato (lib/datos/esquemas) y esHttp (lib/rutas) lo atajan antes; esto lo comprueba sobre el HTML emitido.
   for (const h of new Set(hrefsConEsquemaProhibido(html))) fallo(`${nombre}: href con un esquema no permitido → ${h.slice(0, 60)}`);
+  // 18. Modo API (spec del gestor de contenidos, §7.4 y §8.7): ninguna página le pide nada al servidor del sistema. Las
+  // fotos de portada se bajan y se optimizan al armar (astro.config.mjs, `image.domains`); si una quedara con su
+  // dirección original, la web publicada dependería del sistema y se rompería el día que se mude o se caiga.
+  // Se compara el host con puerto de cada dirección (y de cada candidato de un srcset), no el nombre como texto: con
+  // la API y el sitio en el mismo nombre (localhost:8000 y localhost:4321) caían el canonical y el og.png de todas las
+  // páginas, y 127.0.0.1 encontraba 127.0.0.10. Y como una foto de otro dominio tampoco se optimiza, toda imagen que la
+  // página pide o comparte (img, source, og:image, twitter:image, JSON-LD) tiene que ser del sitio (revisión de W4,
+  // vuelta 1). La dirección que ya se dijo como del servidor del sistema no se repite como imagen de afuera; se compara
+  // por valor y no por host (revisión de C1): referenciasAlServidor mira atributos, y una foto del sistema que está solo
+  // en el JSON-LD, descartada por host, no la decía nadie.
+  if (apiHost && servidorApi) {
+    const alServidor = new Set(referenciasAlServidor(html, env.API_URL!, sitio));
+    for (const r of alServidor) fallo(`${nombre}: apunta al servidor del sistema (${servidorApi}) → ${r.slice(0, 120)}`);
+    for (const u of imagenesDeAfuera(html, sitio)) {
+      if (!alServidor.has(u)) fallo(`${nombre}: pide una imagen de afuera del sitio (${new URL(u, `${sitio}/`).host}) → ${u.slice(0, 120)}`);
+    }
+  }
+  // 19. Modo API (27/11/2026): el cuerpo de cada novedad, solo con las etiquetas del repertorio del editor. El sistema lo
+  // valida antes de publicar, pero su validador (markdown-it) y el procesador de Markdown de la web no leen igual, y
+  // cuerpos que allá pasaban salían acá con fotos externas, código o notas al pie. La web es la última barrera.
+  if (apiHost && /^novedades\/[^/]+\/index\.html$/.test(nombre)) {
+    const fuera = etiquetasFueraDelRepertorio(html);
+    if (fuera === null) fallo(`${nombre}: no se encuentra el cuerpo de la novedad (.prose-covicen) para revisar sus etiquetas`);
+    else for (const t of fuera) fallo(`${nombre}: el cuerpo de la novedad trae <${t}>, que no está en el repertorio del editor (${[...REPERTORIO_DEL_EDITOR].join(', ')})`);
+  }
 }
 
 // 6. contraste de tokens usados, en los dos temas (la lista de pares vive en scripts/lib/pares.ts)
@@ -236,18 +257,43 @@ for (const [tema, tokens] of Object.entries(temas)) {
 }
 
 // 10b. textos prohibidos también en los json y xml emitidos (sitemap, datos): "ausentes en todo dist/".
-// No se miran js/css/svg: ahí \b681\b haría match en hashes de assets o valores numéricos (`.681;`), y ningún texto de
+// No se miran js/css/svg: ahí la regla del 681 haría match en hashes de assets o valores numéricos, y ningún texto de
 // usuario vive en esos archivos. Tampoco los PDF de documentos/ (05/10/2026): la póliza de responsabilidad civil es un
 // documento firmado de la aseguradora y va tal cual llegó, aunque diga «681,92 km» (anotado en los pendientes).
-for (const archivo of archivosDe(DIST).filter((a) => /\.(json|xml)$/.test(a))) {
+// Tampoco reglas-de-publicacion.json (27/11/2026): trae A PROPÓSITO las frases prohibidas, es la lista que el sistema
+// usa para no dejarlas publicar. Su forma la mira el chequeo 17.
+const REGLAS_JSON = 'reglas-de-publicacion.json';
+for (const archivo of archivosDe(DIST).filter((a) => /\.(json|xml)$/.test(a) && relative(DIST, a) !== REGLAS_JSON)) {
   const contenido = readFileSync(archivo, 'utf8');
   for (const p of [...PROHIBIDOS, ...PLAZOS_DE_RESPUESTA]) if (p.test(contenido)) fallo(`${relative(DIST, archivo)}: contiene ${p}`);
+}
+
+// 17. Los dos archivos que cada armado deja en la raíz para el sistema, en los dos modos y también con la portada sola:
+// el sello /publicado.json (qué versión de cada novedad quedó en la web: spec del gestor de contenidos §7.6) y
+// /reglas-de-publicacion.json (§7.3). Si falta uno o no cumple su contrato, el sistema no puede confirmar lo que
+// publica o no puede revisar antes de publicar: se frena acá y no en producción.
+for (const [archivo, esquema] of [['publicado.json', esquemaSello], [REGLAS_JSON, esquemaReglas]] as const) {
+  const ruta = join(DIST, archivo);
+  if (!existsSync(ruta)) {
+    fallo(`falta ${DIST}/${archivo}, que lee el sistema`);
+    continue;
+  }
+  let datos: unknown;
+  try {
+    datos = JSON.parse(readFileSync(ruta, 'utf8'));
+  } catch (e) {
+    fallo(`${DIST}/${archivo} no es JSON (${(e as Error).message})`);
+    continue;
+  }
+  const r = esquema.safeParse(datos);
+  if (!r.success) fallo(`${DIST}/${archivo} no cumple su contrato: ${r.error.issues.map((i) => `${i.path.join('.') || '(raíz)'} ${i.message}`).join('; ')}`);
 }
 
 // 11. páginas que tienen que existir (una por estación de peaje). Solo con el sitio entero: con la portada sola no
 // existe ninguna de las dos cosas, y lo que hay que verificar es justamente lo contrario (16b).
 if (sitioCompleto) {
-  for (const slug of ['carcarana', 'james-craik', 'franck', 'leones', 'san-francisco', 'totoras']) {
+  // Las estaciones, las del tramo del armado (bug #1): una que el panel suma también tiene que tener su página.
+  for (const slug of tramo?.cabinas.map((c) => c.slug) ?? []) {
     if (!existsSync(join(DIST, 'peajes', slug, 'index.html'))) fallo(`falta la página /peajes/${slug}/`);
   }
   for (const p of ['asistencia', 'tramites']) if (!existsSync(join(DIST, p, 'index.html'))) fallo(`falta la página /${p}/`);
@@ -331,7 +377,7 @@ if (totalJs > 30 * 1024) fallo(`JS enviado ${(totalJs / 1024).toFixed(1)} KB gz 
 // `existsSync` antes de medir: og.png sale de `node scripts/generar-og.ts` y está gitignoreado, así que en un
 // clone limpio puede no estar. Sin esta guarda el script moría con un ENOENT en vez de decir qué falta.
 if (!existsSync(join(DIST, 'og.png'))) {
-  fallo('falta dist/og.png (lo genera `node scripts/generar-og.ts`, que corre como primer paso de `pnpm build`)');
+  fallo(`falta ${DIST}/og.png (lo genera \`node scripts/generar-og.ts\`, que corre como primer paso de \`pnpm build\`)`);
 } else {
   const og = statSync(join(DIST, 'og.png')).size;
   if (og > 300 * 1024) fallo(`og.png pesa ${(og / 1024).toFixed(0)} KB > 300 KB`);

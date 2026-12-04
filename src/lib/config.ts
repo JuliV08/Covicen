@@ -1,6 +1,7 @@
 // Único lugar que lee variables de entorno. El resto importa `config`.
 // Acceso ESTÁTICO (import.meta.env.NOMBRE): desde Astro 6 los valores se inlinean en build;
 // un acceso dinámico por clave no se reemplaza y queda undefined.
+import { baseDe, sitioDe } from '@/lib/direcciones';
 import { esIndexable, esProduccion } from '@/lib/indexacion';
 
 const oDefecto = (valor: string | undefined, porDefecto: string): string =>
@@ -17,13 +18,13 @@ if (fuente === 'api' && !apiUrl) {
 
 // Se calculan antes del objeto porque `indexable` los usa: una portada de «Próximamente» no se indexa nunca.
 const sitioCompleto = oDefecto(import.meta.env.PUBLIC_SITIO_COMPLETO, 'true') === 'true';
-const sitio = oDefecto(import.meta.env.PUBLIC_SITE_URL, 'http://localhost:4321').replace(/\/+$/, '');
+const sitio = sitioDe(import.meta.env.PUBLIC_SITE_URL);
 
 export const config = {
   /** Origen del sitio, sin base ni barra final. */
   sitio,
   /** Base path con barra inicial y final. */
-  base: `/${oDefecto(import.meta.env.PUBLIC_BASE_PATH, '/').replace(/^\/+|\/+$/g, '')}/`.replace('//', '/'),
+  base: baseDe(import.meta.env.PUBLIC_BASE_PATH),
   /** true = Google puede indexar: el sitio entero, en el dominio oficial (lib/indexacion.ts, desde el 06/10/2026).
    *  Fuera de eso, `noindex` y robots cerrado: la portada, Pages, la rama de revisión y la máquina de uno. */
   indexable: esIndexable({ sitioCompleto, sitio, noIndexar: import.meta.env.PUBLIC_NO_INDEXAR }),

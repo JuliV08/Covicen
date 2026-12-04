@@ -2,6 +2,7 @@
 import type { Cabina, NombreRuta, Tramo } from '@/lib/datos/esquemas';
 import { cabinaOperativa } from '@/lib/datos/esquemas';
 import { geometriaKm, puntoEnGeometria } from '@/lib/geometria-km';
+import { conMinuscula, enumerar } from '@/lib/texto';
 
 export type EstadoOperativo = { clave: 'operativa' | 'proxima'; etiqueta: string };
 
@@ -32,6 +33,28 @@ export const leyendaServicios = (t: Tramo): ItemServicio[] =>
 /** Punto del SVG para un km de una ruta (ver lib/geometria-km.ts, que es lo mismo que usa el navegador). */
 export const puntoEnRuta = (t: Tramo, nombre: NombreRuta, km: number): { x: number; y: number } | null =>
   puntoEnGeometria(geometriaKm(t), nombre, km);
+
+// Las rutas en las frases de /el-tramo/ (bug #1): salen del dato, así una ruta que se suma o se va cambia el texto.
+// La primera se nombra por su descripción, porque es la que la gente conoce por nombre (la autopista Rosario–Córdoba);
+// las demás, por número. Con los datos de hoy dan, letra por letra, el texto que eligió Juli el 24/09/2026.
+
+/** Lo que está entre paréntesis al final de un extremo: «Empalme con la RN 11 (Santo Tomé)» → «Santo Tomé». */
+const lugarDe = (extremo: string): string | undefined => /\(([^()]+)\)\s*$/.exec(extremo)?.[1];
+
+/** Para la descripción: «RN 9 (autopista Rosario–Córdoba), RN 19 y RN 34». */
+export const rutasConNombre = (t: Tramo): string =>
+  enumerar(t.rutas.map((r, i) => (i === 0 ? `${r.nombre} (${conMinuscula(r.descripcion)})` : r.nombre)));
+
+/** Para la bajada: «la autopista Rosario–Córdoba, la RN 19 desde Santo Tomé y la RN 34 desde Rosario». Si el extremo
+ *  de salida no trae el lugar entre paréntesis, la ruta va sola. */
+export const rutasDesde = (t: Tramo): string =>
+  enumerar(
+    t.rutas.map((r, i) => {
+      if (i === 0) return `la ${conMinuscula(r.descripcion)}`;
+      const lugar = lugarDe(r.desde);
+      return lugar ? `la ${r.nombre} desde ${lugar}` : `la ${r.nombre}`;
+    }),
+  );
 
 // Rótulos del mapa sin pisarse (05/10/2026: «en RN19 se tapa por Franck y parecido abajo con el punto, que dice Santa
 // Fe»). Las coordenadas de ciudades y estaciones son contrato con el backend y no se tocan: se elige solo dónde va cada

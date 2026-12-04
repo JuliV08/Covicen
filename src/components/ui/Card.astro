@@ -6,8 +6,14 @@ const { href, etiqueta, class: clase = '', style, variante = 'normal' } = Astro.
 const Tag = href ? 'a' : 'article';
 // Tarjeta con borde de luz fluida. h-full + flex-col: en una grilla todas miden lo mismo y "Ver más" queda al pie.
 const clases = ['card tarjeta flex h-full flex-col p-6 text-texto no-underline', variante === 'vial' && 'tarjeta-vial', clase];
+// Slot `medio` (la foto de portada de una novedad): arriba de todo y de borde a borde, adentro del anillo de luz y del
+// enlace (el foco y el clic siguen cubriendo la tarjeta entera). Sin el slot, la tarjeta queda exactamente como antes.
+// Se mira lo que el slot renderiza y no `Astro.slots.has`, que dice que sí también con `{n.portada && …}` cuando la
+// novedad no tiene foto: dejaría un hueco vacío arriba de la fecha.
+const medio = Astro.slots.has('medio') ? (await Astro.slots.render('medio')).trim() : '';
 ---
 <Tag href={href ? ruta(href) : undefined} class:list={clases} style={style}>
+  {medio && <div class="tarjeta-medio" set:html={medio} />}
   {etiqueta && <p class="eyebrow mb-3">{etiqueta}</p>}
   <div class="flex-1"><slot /></div>
   {href && (
@@ -17,4 +23,21 @@ const clases = ['card tarjeta flex h-full flex-col p-6 text-texto no-underline',
 <style>
   .card-flecha :global(svg) { transition: transform var(--dur-ui) var(--ease-salida); }
   a.card:hover .card-flecha :global(svg) { transform: translateX(4px); }
+  /* El margen negativo deshace el p-6 de la tarjeta: la foto llega al anillo por arriba y por los costados, con las
+     esquinas del interior (el radio menos el anillo de 1,5 px). La línea de abajo la separa del interior cuando la foto
+     es oscura, y el fondo de superficie ocupa el lugar mientras la foto diferida todavía no llegó. */
+  .tarjeta-medio {
+    margin: -1.5rem -1.5rem 1.25rem;
+    overflow: hidden;
+    border-radius: calc(var(--tarjeta-radio) - 1.5px) calc(var(--tarjeta-radio) - 1.5px) 0 0;
+    border-bottom: 1px solid var(--color-borde);
+    background: var(--color-superficie);
+  }
+  /* Al pasar el puntero o llegar con el teclado, la foto se acerca apenas, al ritmo de la tarjeta que sube. */
+  .tarjeta-medio :global(img) { transition: transform var(--dur-entrada) var(--ease-salida); }
+  a.card:hover .tarjeta-medio :global(img), a.card:focus-visible .tarjeta-medio :global(img) { transform: scale(1.03); }
+  @media (prefers-reduced-motion: reduce) {
+    .tarjeta-medio :global(img) { transition: none; }
+    a.card:hover .tarjeta-medio :global(img), a.card:focus-visible .tarjeta-medio :global(img) { transform: none; }
+  }
 </style>

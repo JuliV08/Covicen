@@ -1,6 +1,9 @@
 /// <reference types="vitest/config" />
 import { getViteConfig } from 'astro/config';
 
+// El segundo argumento suma 127.0.0.1 (la API de prueba) a los dominios de imágenes remotas, como hace astro.config.mjs
+// en modo API. Sin esto, en los tests Astro dejaba la foto de portada con su dirección original (no la optimizaba), y
+// ahora eso frena el armado (src/lib/portada.ts).
 export default getViteConfig({
   test: {
     include: ['tests/**/*.test.ts'],
@@ -15,4 +18,4 @@ export default getViteConfig({
       FUENTE_DATOS: 'local',
     },
   },
-});
+}, { image: { domains: ['127.0.0.1'] } });

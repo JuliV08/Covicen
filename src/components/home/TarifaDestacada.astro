@@ -5,12 +5,13 @@ import { ArrowRight, BadgeCheck, CalendarClock, ExternalLink, FileText, Hand } f
 import IconoVehiculo from '@/components/ilustraciones/IconoVehiculo.astro';
 import Seccion from '@/components/ui/Seccion.astro';
 import Senal from '@/components/ui/Senal.astro';
-import type { Tarifario } from '@/lib/datos/esquemas';
+import type { Tarifario, Tramo } from '@/lib/datos/esquemas';
 import { fechaCorta, fechaLarga, moneda } from '@/lib/formato';
 import { esHttp, ruta } from '@/lib/rutas';
-import { iconoDeTarifa, publico, tarifaDestacada } from '@/lib/tarifas';
-interface Props { tarifario: Tarifario }
-const { tarifario } = Astro.props;
+import { iconoDeTarifa, publico, rigeYPagoEnVia, tarifaDestacada } from '@/lib/tarifas';
+// El tramo, para saber dónde rige el cuadro (bug #1: «Rige en …» estaba escrito a mano).
+interface Props { tarifario: Tarifario; tramo: Tramo }
+const { tarifario, tramo } = Astro.props;
 const auto = tarifaDestacada(tarifario);
 // Nombre llano del tipo de vehículo (§8.2: "$1.500 · Autos"): "Categoría 1" solo no le dice nada a quien entra al home.
 const tipos = { moto: 'Motos', auto: 'Autos', camioneta: 'Camionetas', 'camion-2': 'Camiones de 2 ejes', 'camion-3-4': 'Camiones de 3 y 4 ejes', 'camion-5-6': 'Camiones de 5 y 6 ejes', 'camion-7': 'Camiones de 7 o más ejes' } as const;
@@ -21,7 +22,7 @@ const sinIva = auto.montoSinIva;
 const precio = publico(sinIva, auto.montoConIva, tarifario.alicuotaIva);
 const vigencia = tarifario.vigencia.desde ? `Vigente desde el ${fechaLarga(tarifario.vigencia.desde)}.` : `Vigencia: ${tarifario.vigencia.descripcion}`;
 const detalles = [
-  { Icono: BadgeCheck, texto: 'Rige en Carcarañá, James Craik y Franck; igual con TelePASE que con pago en la vía.' },
+  { Icono: BadgeCheck, texto: rigeYPagoEnVia(tarifario, tramo.cabinas) },
   { Icono: CalendarClock, texto: vigencia },
   { Icono: FileText, texto: tarifario.resolucion ?? tarifario.fuente.nombre },
 ];

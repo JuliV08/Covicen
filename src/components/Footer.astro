@@ -4,16 +4,17 @@ import { ArrowRight, Phone } from '@lucide/astro';
 import Atencion0800 from '@/components/Atencion0800.astro';
 import Correo from '@/components/ui/Correo.astro';
 import Logotipo from '@/components/marca/Logotipo.astro';
-import type { Contacto, Empresa } from '@/lib/datos/esquemas';
+import type { Contacto, Empresa, Tramo } from '@/lib/datos/esquemas';
 import { fechaHoraLarga } from '@/lib/formato';
 import { enlacesInstitucionales, logoInstitucional, redFederal } from '@/lib/institucional';
 import { paginaPublicada } from '@/lib/paginas';
 import { ruta } from '@/lib/rutas';
-import { horaSinCorte, sinCortes } from '@/lib/texto';
+import { enumerar, horaSinCorte, sinCortes } from '@/lib/texto';
 import { enlaceWhatsapp } from '@/lib/whatsapp';
 
-interface Props { empresa: Empresa; contacto: Contacto }
-const { empresa, contacto } = Astro.props;
+// `tramo`: las rutas y las provincias de la tarjeta de la marca (W7). Antes salían de la empresa, una segunda fuente.
+interface Props { empresa: Empresa; contacto: Contacto; tramo: Tramo }
+const { empresa, contacto, tramo } = Astro.props;
 const columnas = [
   { titulo: 'Usuarios', links: [['Tarifas', '/tarifas'], ['Medios de pago', '/medios-de-pago'], ['Emergencias', '/emergencias'], ['Asistencia en ruta', '/asistencia'], ['Guía de trámites', '/tramites'], ['Seguridad vial', '/seguridad-vial'], ['Preguntas frecuentes', '/preguntas-frecuentes']] },
   { titulo: 'Empresa', links: [['Quiénes somos', '/quienes-somos'], ['Novedades', '/novedades'], ['Políticas', '/politicas'], ['Póliza de responsabilidad civil', '/responsabilidad-civil']] },
@@ -43,7 +44,7 @@ const actualizado = fechaHoraLarga(ahora);
     <div class="tarjeta-luz flex flex-col p-6 sm:p-7 md:col-span-3 lg:col-span-1" data-spotlight>
       {/* El logotipo largo del manual de marca (06/10/2026): isotipo, «COVICEN SA» y «CORREDOR VIAL CENTRO». */}
       <Logotipo version="largo" enlace={false} class="h-auto w-64 max-w-full" />
-      <p class="mt-4 text-sm text-texto-2">Concesionaria del Tramo Centro de la <a href={redFederal.url} rel="noopener noreferrer" target="_blank">{redFederal.nombre}</a>. {empresa.concesion.rutas.join(' · ')} · {empresa.concesion.provincias.join(' y ')}.</p>
+      <p class="mt-4 text-sm text-texto-2">Concesionaria del Tramo Centro de la <a href={redFederal.url} rel="noopener noreferrer" target="_blank">{redFederal.nombre}</a>. {tramo.rutas.map((r) => r.nombre).join(' · ')} · {enumerar(tramo.provincias)}.</p>
       {(Object.keys(contacto.redes).length > 0) && (
         <ul class="mt-5 flex flex-wrap gap-2" aria-label="Redes sociales">
           {redes.map(([clave, nombre]) => contacto.redes[clave] && (

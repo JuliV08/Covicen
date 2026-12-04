@@ -17,6 +17,16 @@ Dónde vive `https://www.covicen.com.ar/`, cómo llega el código ahí y por qu�
 > sitios y `git log origin/main..HEAD` (3 commits atrás). **Regla:** un cambio que sale a uno de los dos remotos sale
 > también al otro, salvo decisión explícita; y ante un «sigue apareciendo», mirar primero qué remoto alimenta lo que
 > está mirando quien reporta.
+>
+> **2026-11-29 — los PR corren la compuerta antes del merge.** `.github/workflows/controles.yml` (en cada PR a `main` o
+> `dev`, sin publicar): check, test, los `verificar` con la configuración de producción y con la de revisión,
+> `verificar:api` y `pnpm audit --prod --audit-level=high`. Hasta ahí nada corría en los PR (`pages.yml` solo después
+> del push a `main`, y en `covicen/website` está apagado). **No frena el merge** hasta que un admin de
+> `covicen/website` cree la regla de rama (pasos en `docs/deploy-produccion.md`). La regla exige **solo «Controles del
+> sitio»**: «Dependencias sin avisos altos» se ve en rojo pero no frena, porque un aviso nuevo aparece sin que el PR
+> tenga la culpa y trabaría arreglos urgentes; se arregla con un PR propio (ver [[Dependencias y avisos de seguridad]]).
+> La organización tiene plan **Team**
+> (`gh api orgs/covicen` lo muestra a cualquier miembro), así que proteger ramas del repo privado no cuesta nada extra.
 
 ## El hallazgo
 

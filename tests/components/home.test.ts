@@ -1,14 +1,21 @@
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { describe, expect, it } from 'vitest';
+import ElTramo from '@/components/home/ElTramo.astro';
 import Home from '@/components/home/Home.astro';
 import Hero from '@/components/home/Hero.astro';
 import NovedadesRecientes from '@/components/home/NovedadesRecientes.astro';
 import TarifaDestacada from '@/components/home/TarifaDestacada.astro';
 import Faq from '@/components/Faq.astro';
+import type { Tarifario } from '@/lib/datos/esquemas';
 import { fuenteLocalJson } from '@/lib/datos/fuentes/local-json';
+import { numero } from '@/lib/formato';
 
 const render = async (C: unknown, props: Record<string, unknown>) => (await AstroContainer.create()).renderToString(C as never, { props });
+// El Hero recibe el tramo (bug #1 y W7): los km, las rutas y las provincias salen de ahí, no de la empresa.
+const propsHero = async () => ({ tramo: await fuenteLocalJson.tramo() });
+// Intl separa "$" del número con un espacio no separable (U+00A0 o U+202F): se normaliza con escapes, no con literales.
+const sinEspaciosDuros = (html: string) => html.replace(/[  ]/g, ' ');
 
 // La home se renderiza entera para mirar su FORMA: qué secciones trae y cuáles no. Ojo: la colección `novedades`
 // (astro:content) está vacía fuera de un build, así que NovedadesRecientes no aparece acá y no se puede afirmar
@@ -45,16 +52,44 @@ describe('Home', () => {
     expect(html).not.toContain('Primero las obras');
     expect(html).not.toContain('id="obras"');
   });
+
+  // Bug #1: la descripción y la etiqueta de las rutas salen del tramo. Con los datos de hoy, el texto de hoy; con datos
+  // cambiados lo prueba textos-del-dato.test.ts (la home lee los datos adentro, hay que reemplazarlos con un mock).
+  it('con los datos de hoy, la descripción y la etiqueta de las rutas dicen lo de hoy', async () => {
+    const html = await renderHome();
+    expect(/<meta name="description" content="([^"]*)"/.exec(html)?.[1]).toBe(
+      'Covicen, concesionaria del Tramo Centro de la Red Federal de Concesiones: 679 km sobre RN 9, RN 19 y RN 34 en Córdoba y Santa Fe. Tarifas, peajes, medios de pago y emergencias.',
+    );
+    expect(html).toContain('>rutas: RN 9, RN 19 y RN 34<');
+  });
+});
+
+describe('ElTramo (home)', () => {
+  // ElTramo recibe el tramo como prop: el dato cambiado entra directo, sin mock.
+  it('la etiqueta de las rutas sale de tramo.rutas', async () => {
+    const tramo = await fuenteLocalJson.tramo();
+    const html = await render(ElTramo, { tramo: { ...tramo, rutas: tramo.rutas.slice(0, 2) } });
+    expect(html).toContain('>rutas: RN 9 y RN 19<');
+  });
 });
 
 describe('Hero', () => {
   it('un h1, los km del dato y los dos CTAs', async () => {
-    const html = await render(Hero, { empresa: await fuenteLocalJson.empresa() });
+    const html = await render(Hero, await propsHero());
     expect(html.match(/<h1/g)?.length).toBe(1);
     expect(html).toContain('Viajá por nuestras rutas en el centro del país');
     expect(html).toContain('679 km del Tramo Centro');
     expect(html).toContain('href="/tarifas/"');
     expect(html).toContain('href="/el-tramo/"');
+  });
+  it('el párrafo: con los datos de hoy, el de hoy; los km salen del tramo', async () => {
+    const parrafo = (html: string) => /<p class="mt-6 max-w-2xl[^>]*>([\s\S]*?)<\/p>/.exec(html)?.[1]?.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+    expect(parrafo(await render(Hero, await propsHero()))).toBe(
+      'Covicen opera y conserva los 679 km del Tramo Centro de la Red Federal de Concesiones: RN 9, RN 19 y RN 34, entre Córdoba y Santa Fe.',
+    );
+    const otro = parrafo(await render(Hero, { tramo: { ...(await propsHero()).tramo, km: 700.5 } }));
+    expect(otro).toContain(`los ${numero(700.5)} km del Tramo Centro`);
+    expect(otro).not.toContain('679');
   });
   // Pedido del 24/09/2026: que la portada se lea definitiva. La fecha de inicio salía TRES veces sobre la foto: en el
   // párrafo, en la cuenta regresiva y en el aviso de la cinta que va pegada al borde del hero. Se fueron las tres.
@@ -77,7 +112,7 @@ describe('Hero', () => {
   // NovedadesRecientes. De paso desapareció la razón por la que el hero cambiaba de alto cada 8 segundos, que le
   // descuadraba el recorte a la foto.
   it('el hero no rota: ni diapositivas, ni controles, ni novedades adentro', async () => {
-    const html = await render(Hero, { empresa: await fuenteLocalJson.empresa() });
+    const html = await render(Hero, await propsHero());
     for (const marca of ['data-carrusel', 'data-slide', 'data-portada', 'data-pista', 'data-siguiente', 'data-anterior', 'data-pausa', 'rotacion']) {
       expect(html, `el hero volvió a traer ${marca}`).not.toContain(marca);
     }
@@ -87,7 +122,7 @@ describe('Hero', () => {
   // de día en tema claro. Va en color pleno, y quien mide que eso alcance es tests/styles/hero-foto.test.ts, que asume
   // justamente --color-texto: si acá vuelve a texto-2, aquella guarda mediría el color equivocado y no se enteraría.
   it('el párrafo del hero va en color pleno, no en texto-2', async () => {
-    const html = await render(Hero, { empresa: await fuenteLocalJson.empresa() });
+    const html = await render(Hero, await propsHero());
     const parrafo = html.match(/<p class="mt-6 max-w-2xl[^"]*"/)?.[0] ?? '';
     expect(parrafo, 'no encontré el párrafo del hero').toContain('text-texto');
     expect(parrafo).not.toContain('text-texto-2');
@@ -95,7 +130,7 @@ describe('Hero', () => {
   // Con una foto por tema, conmutar es un corte seco (el CSS las alterna con `display`) y el canvas del parallax se
   // remonta: el velo de la disolvencia lo tapa. scripts/tema.ts lo levanta antes de cambiar el tema y lo baja después.
   it('con las dos fotos, el hero trae el velo de la disolvencia de tema', async () => {
-    const html = await render(Hero, { empresa: await fuenteLocalJson.empresa() });
+    const html = await render(Hero, await propsHero());
     expect(html).toContain('data-velo-tema');
     expect(html).toContain('class="velo-tema"');
     expect(html).toMatch(/data-velo-tema[^>]*aria-hidden="true"|aria-hidden="true"[^>]*data-velo-tema/);
@@ -107,7 +142,7 @@ describe('Hero', () => {
   // naturalWidth 0). Donde no corre el canvas del parallax —celular, ventana angosta, menos movimiento— el hero se
   // quedaba sin foto al cambiar de tema. Las dos van `eager`; la que no se ve arranca con prioridad baja.
   it('ninguna de las dos fotos del hero va con carga diferida', async () => {
-    const html = await render(Hero, { empresa: await fuenteLocalJson.empresa() });
+    const html = await render(Hero, await propsHero());
     const fotos = (html.match(/<img[^>]*>/g) ?? []).filter((i) => i.includes('parallax-2d-img'));
     expect(fotos.length, 'esperaba las dos fotos del hero').toBe(2);
     fotos.forEach((img) => expect(img, 'una foto del hero quedó diferida').not.toContain('loading="lazy"'));
@@ -117,7 +152,7 @@ describe('Hero', () => {
   // WCAG 2.2.2 (pausar, detener, ocultar): lo único que se mueve solo en el hero es la foto (dolly lento, que ya se
   // frena con "menos movimiento"). Texto quieto = nada que pausar.
   it('el hero no necesita controles de pausa porque no rota nada', async () => {
-    const html = await render(Hero, { empresa: await fuenteLocalJson.empresa() });
+    const html = await render(Hero, await propsHero());
     expect(html).not.toContain('data-pausa');
     expect(html).not.toContain('aria-roledescription');
   });
@@ -126,7 +161,7 @@ describe('Hero', () => {
   // cada tema usa la suya y el parche sobra; el contraste de las dos lo mide tests/styles/hero-foto.test.ts.
   // (El panel del Consorcio sí la sigue llevando: esa foto no tiene versión de día.)
   it('con una foto por tema, el hero sigue el tema y ya no es zona noche', async () => {
-    const html = await render(Hero, { empresa: await fuenteLocalJson.empresa() });
+    const html = await render(Hero, await propsHero());
     expect(html).not.toMatch(/<section[^>]*class="[^"]*zona-noche/);
     // Una foto por tema: global.css muestra la que corresponde con `display` según html[data-tema].
     expect(html.match(/parallax[^"]*solo-oscuro/g)?.length, 'falta la foto nocturna').toBe(1);
@@ -155,7 +190,7 @@ describe('TarifaDestacada', () => {
   // enlaza el Boletín Oficial (ese enlace va con la resolución; lo prueba tests/components/tarifas.test.ts).
   it('muestra la categoría destacada al público y la vigencia, sin resolución mientras no la haya', async () => {
     // Intl separa "$" del número con un espacio no separable (U+00A0 o U+202F): se normaliza con escapes, no con literales.
-    const html = (await render(TarifaDestacada, { tarifario: await fuenteLocalJson.tarifario() })).replace(/[  ]/g, ' ');
+    const html = (await render(TarifaDestacada, { tarifario: await fuenteLocalJson.tarifario(), tramo: await fuenteLocalJson.tramo() })).replace(/[  ]/g, ' ');
     expect(html).toContain('$ 1.850,10');
     expect(html).toContain('Autos');
     expect(html).toContain('$ 1.529,01');
@@ -170,10 +205,36 @@ describe('TarifaDestacada', () => {
   it('sin valor publicado: no renderiza la sección en vez de romper el build', async () => {
     const base = await fuenteLocalJson.tarifario();
     const sinPrecio = { ...base, tarifas: [{ ...base.tarifas[0]!, montoSinIva: null, montoConIva: null }, ...base.tarifas.slice(1)] };
-    const html = await render(TarifaDestacada, { tarifario: sinPrecio });
+    const html = await render(TarifaDestacada, { tarifario: sinPrecio, tramo: await fuenteLocalJson.tramo() });
     expect(html).not.toContain('id="tarifa"');
     expect(html).not.toContain('Cuadro vigente');
     expect(html).not.toContain('Tarifario completo por categoría');
+  });
+
+  // Bug #1: «Rige en …» sale de las cabinas del cuadro, y la segunda mitad, del pago en la vía de la destacada.
+  describe('dónde rige y cómo se paga en la vía salen del dato', async () => {
+    const [base, tramo] = await Promise.all([fuenteLocalJson.tarifario(), fuenteLocalJson.tramo()]);
+    const detalle = async (tarifario: Tarifario) => sinEspaciosDuros(await render(TarifaDestacada, { tarifario, tramo }));
+    const conDestacada = (cambios: Partial<Tarifario['tarifas'][number]>): Tarifario => ({ ...base, tarifas: [{ ...base.tarifas[0]!, ...cambios }, ...base.tarifas.slice(1)] });
+
+    it('con los datos de hoy, el texto de hoy', async () => {
+      expect(await detalle(base)).toContain('>Rige en Carcarañá, James Craik y Franck; igual con TelePASE que con pago en la vía.<');
+    });
+    it('un cuadro que rige solo en Leones', async () => {
+      expect(await detalle({ ...base, cabinas: ['leones'] })).toContain('>Rige en Leones; igual con TelePASE que con pago en la vía.<');
+    });
+    it('la destacada con monto propio en la vía: la frase dice el monto, con el precio con IVA del sistema', async () => {
+      const html = await detalle(conDestacada({ montoManualSinIva: 1600.01, montoManualConIva: 1936.01 }));
+      expect(html).toContain('>Rige en Carcarañá, James Craik y Franck; con pago en la vía, $ 1.936,01.<');
+    });
+    it('la destacada sin valor en la vía: solo con TelePASE', async () => {
+      expect(await detalle(conDestacada({ montoManualSinIva: null }))).toContain('>Rige en Carcarañá, James Craik y Franck; solo con TelePASE.<');
+    });
+    it('el pago que se describe es el de la destacada, no el de la primera tarifa', async () => {
+      const segunda = { ...base.tarifas[1]!, montoManualSinIva: null };
+      const html = await detalle({ ...base, categoriaDestacada: segunda.categoria, tarifas: [base.tarifas[0]!, segunda, ...base.tarifas.slice(2)] });
+      expect(html).toContain('; solo con TelePASE.<');
+    });
   });
 });
 

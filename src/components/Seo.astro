@@ -1,5 +1,5 @@
 ---
-import type { Contacto, Empresa } from '@/lib/datos/esquemas';
+import type { Contacto, Empresa, Tramo } from '@/lib/datos/esquemas';
 import { config } from '@/lib/config';
 import { absoluta, ruta } from '@/lib/rutas';
 import { jsonLdOrganizacion, jsonLdSitioWeb } from '@/lib/seo';
@@ -15,17 +15,19 @@ interface Props {
   imagen?: string;
   empresa: Empresa;
   contacto: Contacto;
+  /** Para el JSON-LD de la organización: las rutas y las provincias (W7). */
+  tramo: Tramo;
   /** `noindex` aunque el sitio se indexe: /telepase/, la página del QR del folleto, que solo redirige (14/10/2026). */
   noIndexar?: boolean;
 }
-const { titulo, descripcion, jsonLd, tipo, imagen, empresa, contacto, noIndexar = false } = Astro.props;
+const { titulo, descripcion, jsonLd, tipo, imagen, empresa, contacto, tramo, noIndexar = false } = Astro.props;
 const esHome = Astro.url.pathname === config.base;
 const tituloCompleto = esHome ? 'Covicen — Tramo Centro' : `${titulo} | Covicen`;
 // pathname ya trae base y barra final (trailingSlash: always)
 const canonical = `${config.sitio}${Astro.url.pathname}`;
 const og = imagen ?? absoluta('/og.png');
 const inicio = `${config.sitio}${config.base}`;
-const bloques = [jsonLdOrganizacion(empresa, contacto, inicio, absoluta('/favicon.svg')), jsonLdSitioWeb(inicio), ...jsonLd];
+const bloques = [jsonLdOrganizacion(empresa, contacto, tramo, inicio, absoluta('/favicon.svg')), jsonLdSitioWeb(inicio), ...jsonLd];
 ---
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />

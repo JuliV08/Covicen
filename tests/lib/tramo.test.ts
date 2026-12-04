@@ -1,7 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { fuenteLocalJson } from '@/lib/datos/fuentes/local-json';
 import { geometriaKm, puntoEnGeometria } from '@/lib/geometria-km';
-import { cajaCirculo, cajaTexto, chocan, encuadreDelMapa, estadoCabina, leyendaServicios, puntoEnRuta, rotulosDelMapa, serviciosDeCabina, TAM_ROTULO } from '@/lib/tramo';
+import { cajaCirculo, cajaTexto, chocan, encuadreDelMapa, estadoCabina, leyendaServicios, puntoEnRuta, rotulosDelMapa, rutasConNombre, rutasDesde, serviciosDeCabina, TAM_ROTULO } from '@/lib/tramo';
+
+// Las rutas en las dos frases de /el-tramo/ (bug #1): salen del dato y, con el de hoy, dan el texto de hoy letra por letra.
+describe('rutas en texto', async () => {
+  const t = await fuenteLocalJson.tramo();
+  const [rn9, rn19, rn34] = t.rutas;
+  it('con los datos de hoy, el texto de hoy', () => {
+    expect(rutasConNombre(t)).toBe('RN 9 (autopista Rosario–Córdoba), RN 19 y RN 34');
+    expect(rutasDesde(t)).toBe('la autopista Rosario–Córdoba, la RN 19 desde Santo Tomé y la RN 34 desde Rosario');
+  });
+  it('el lugar sale de lo que está entre paréntesis en «desde»; sin paréntesis, solo la ruta', () => {
+    const otro = { ...t, rutas: [rn9!, { ...rn19!, desde: 'Empalme con la RN 11 (Sauce Viejo)' }, { ...rn34!, desde: 'Empalme con la RN A-008' }] };
+    expect(rutasDesde(otro)).toBe('la autopista Rosario–Córdoba, la RN 19 desde Sauce Viejo y la RN 34');
+  });
+  it('con menos rutas, la lista se acorta', () => {
+    const dos = { ...t, rutas: [rn9!, rn19!] };
+    expect(rutasConNombre(dos)).toBe('RN 9 (autopista Rosario–Córdoba) y RN 19');
+    expect(rutasDesde(dos)).toBe('la autopista Rosario–Córdoba y la RN 19 desde Santo Tomé');
+    expect(rutasDesde({ ...t, rutas: [rn9!] })).toBe('la autopista Rosario–Córdoba');
+  });
+});
 
 describe('estadoCabina', async () => {
   const t = await fuenteLocalJson.tramo();

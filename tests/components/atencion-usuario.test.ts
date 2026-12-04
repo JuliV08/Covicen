@@ -17,7 +17,7 @@ const CORREO = 'atencionalusuario@covicen.com.ar';
 // En pantalla, con un corte sugerido después de la «@».
 const CORREO_EN_PANTALLA = /atencionalusuario@<wbr\s*\/?>covicen\.com\.ar/;
 const contenedor = () => AstroContainer.create();
-const pie = async (contacto: unknown) => (await contenedor()).renderToString(Footer, { props: { empresa: await fuenteLocalJson.empresa(), contacto } });
+const pie = async (contacto: unknown) => (await contenedor()).renderToString(Footer, { props: { empresa: await fuenteLocalJson.empresa(), contacto, tramo: await fuenteLocalJson.tramo() } });
 const cta = async (contacto: unknown) => (await contenedor()).renderToString(ContactoCta, { props: { contacto } });
 
 describe('Atención al usuario: horario y correo', () => {

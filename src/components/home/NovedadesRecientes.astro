@@ -1,10 +1,13 @@
 ---
+import PortadaNovedad from '@/components/novedades/PortadaNovedad.astro';
 import Card from '@/components/ui/Card.astro';
 import Seccion from '@/components/ui/Seccion.astro';
 import type { Novedad } from '@/lib/datos/esquemas';
 import { fechaLarga } from '@/lib/formato';
 interface Props { novedades: Novedad[] }
 const { novedades } = Astro.props;
+// Lo que ocupa la foto en la grilla de tres columnas (gap de 1rem) de un contenedor de 100vw − 2,5rem, hasta 80rem.
+const TAMANO_FOTO = '(min-width: 82.5rem) 26rem, (min-width: 48rem) calc(33.33vw - 1.5rem), calc(100vw - 2.5rem)';
 ---
 {novedades.length > 0 && (
   <Seccion id="novedades" titulo="Novedades">
@@ -12,6 +15,7 @@ const { novedades } = Astro.props;
       {novedades.slice(0, 3).map((n, i) => (
         <li style={`--i: ${i}`}>
           <Card href={`/novedades/${n.slug}`} etiqueta={fechaLarga(n.fecha)}>
+            {n.portada && <PortadaNovedad slot="medio" portada={n.portada} variante="tarjeta" sizes={TAMANO_FOTO} />}
             <h3 class="text-xl">{n.titulo}</h3>
             <p class="mt-2 text-texto-2">{n.resumen}</p>
           </Card>

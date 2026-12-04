@@ -10,7 +10,8 @@ import { fechaLarga, kmTexto, moneda } from '@/lib/formato';
 import { ruta } from '@/lib/rutas';
 import { alternarFondos } from '@/lib/fondos';
 import { publicado } from '@/lib/publicado';
-import { cabinasDelCuadro, publico, tarifaDestacada } from '@/lib/tarifas';
+import { cabinasDelCuadro, publico, tarifaDestacada, vehiculoDeTarifa } from '@/lib/tarifas';
+import { enumerar } from '@/lib/texto';
 const [tarifario, tramo] = await Promise.all([datos.tarifario(), datos.tramo()]);
 const destacada = tarifaDestacada(tarifario);
 const precio = publico(destacada.montoSinIva, destacada.montoConIva, tarifario.alicuotaIva);
@@ -18,9 +19,14 @@ const cabinas = cabinasDelCuadro(tarifario, tramo.cabinas);
 // La bajada es el texto que mandó el cliente el 24/09/2026. La primera oración es la descripción de la vigencia (la
 // carga el operador); la segunda, las estaciones, sale de las cabinas del cuadro: si mañana se suma una, la bajada se
 // entera sola. Con las tres de hoy da exactamente el texto pedido.
-const nombres = cabinas.map((c) => c.nombre).join(', ').replace(/, ([^,]*)$/, ' y $1');
+const nombres = enumerar(cabinas.map((c) => c.nombre));
 const estaciones = cabinas.length === 0 ? '' : ` Rige el mismo cuadro tarifario para ${cabinas.length === 1 ? 'la estación' : 'las estaciones'} ${nombres}.`;
 const bajada = `${tarifario.vigencia.descripcion}${estaciones}`;
+// La descripción para buscadores nombra las mismas estaciones (bug #1: estaban escritas a mano) y el precio de la
+// destacada por su vehículo. Desde S3 el panel deja publicar la destacada sin monto si lleva una nota: entonces no hay
+// precio que nombrar y la frase sigue sin él (antes quedaba «: por auto», con dos espacios).
+const porVehiculo = precio !== null ? `: ${moneda(precio)} por ${vehiculoDeTarifa(destacada)}` : '';
+const descripcion = `Cuadro tarifario vigente en los peajes del Tramo Centro${cabinas.length > 0 ? ` (${nombres})` : ''}${porVehiculo}${tarifario.resolucion ? `, ${tarifario.resolucion}` : ''}. Cuadro tarifario por estación, TelePASE, pago en la vía y exenciones.`;
 // Qué se publica y qué espera certificación del área (call del 20/09/2026). El cuadro tarifario por estación queda
 // tal cual —hasta el 10/10/2026 fue el de la Res. 248/2026; desde el 11/10 es el que comunicó Covicen, sin número de
 // resolución todavía (por eso no se nombra ninguna)— y las exenciones también, porque son las del contrato. Lo demás son porcentajes, recargos y multiplicadores que nadie certificó todavía: se esconden enteros,
@@ -57,7 +63,7 @@ const exentos = [
   'Vehículos afectados a ex combatientes de Malvinas.',
 ];
 ---
-<Base titulo="Tarifas" descripcion={`Cuadro tarifario vigente en los peajes del Tramo Centro (Carcarañá, James Craik y Franck): ${precio !== null ? moneda(precio) : ''} por auto${tarifario.resolucion ? `, ${tarifario.resolucion}` : ''}. Cuadro tarifario por estación, TelePASE, pago en la vía y exenciones.`} migas={[{ nombre: 'Tarifas', href: '/tarifas' }]}>
+<Base titulo="Tarifas" {descripcion} migas={[{ nombre: 'Tarifas', href: '/tarifas' }]}>
   <Seccion nivel="h1" eyebrow="Tarifas" titulo="Cuánto cuesta el peaje" intro={bajada} class="pt-10">
     {/* Pedido del gerente (24/09/2026): sale el recuadro grande con el precio del auto, porque el precio de cada
         categoría ya está en la tabla de cada estación, dos pasos más abajo. Lo que estaba a su derecha pasa a

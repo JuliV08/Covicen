@@ -1,9 +1,13 @@
 // Genera public/og.png (1200x630, la imagen que se ve al compartir un link) y public/apple-touch-icon.png (180x180, el
 // ícono de la pantalla de inicio del iPhone) desde el logo del manual de marca de septiembre de 2026.
-// Corre con `node scripts/generar-og.ts` (Node ≥ 22.6 ejecuta TS sin transpilar).
+// Corre con `node scripts/generar-og.ts` (Node ≥ 22.6 ejecuta TS sin transpilar). `pnpm build` la corre antes de Astro.
+// El pie de og.png dice las rutas y el largo del tramo, del mismo tramo que el armado (bug #1): con FUENTE_DATOS=api,
+// el de la API; si no, src/content/tramo.json.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { Resvg } from '@resvg/resvg-js';
 import { LOGO_LARGO, type Dibujo } from '../src/assets/marca/marca.ts';
+import { tramoDelArmado } from './lib/datos-del-armado.ts';
+import { pieDeLaImagen } from './lib/og.ts';
 
 const fuentes = ['scripts/fuentes/Archivo-ExtraBold.ttf', 'scripts/fuentes/Archivo-Regular.ttf'];
 
@@ -28,7 +32,9 @@ const renderizar = (svg: string, ancho: number, salida: string) => {
 
 mkdirSync('public', { recursive: true });
 const logo = anidar(LOGO_LARGO, 'logo-', { marcas: '#FFFFFF', palabra: '#FFFFFF', sa: '#68B6DC', lema: '#A9C4D8' }, 'x="96" y="140" width="640" height="130"');
-renderizar(readFileSync('src/assets/marca/og.svg', 'utf8').replace('LOGO', logo), 1200, 'public/og.png');
+// El pie primero y el logo después: así ningún trazo del logo puede tomarse por un lugar del dato.
+const conPie = pieDeLaImagen(readFileSync('src/assets/marca/og.svg', 'utf8'), await tramoDelArmado());
+renderizar(conPie.replace('LOGO', logo), 1200, 'public/og.png');
 // El ícono del iPhone: el isotipo sobre blanco, con aire, como en las aplicaciones del manual. Sin fondo, iOS lo
 // pondría sobre negro.
 const isotipo = readFileSync('src/assets/marca/isotipo.svg', 'utf8').replace('<svg ', '<svg x="22" y="22" width="136" height="136" ');
