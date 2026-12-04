@@ -8,9 +8,10 @@
 // pantalla que dura un segundo serían pura carga. Lo que sí lleva es lo que scripts/verificar.ts exige en TODA página:
 // el tel:140, el salto al contenido, un solo <h1> y la «Última actualización».
 //
-// El destino es el mismo dato que el botón de TelePASE de la barra de arriba (`adhesionTelepase`). Si Telepeaje Plus
-// cambia su dirección, se cambia en contacto.json y los folletos ya repartidos siguen funcionando: esa es la otra razón
-// para que el QR pase por la web de Covicen.
+// El destino es `adhesionTelepase` de contacto.json. Desde el 04/12/2026 es el único lugar que lo usa: el botón de
+// TelePASE de la barra de arriba pasó al sitio oficial de TelePASE. Si Telepeaje Plus cambia su dirección (o hay que
+// sacar también este destino), se cambia en contacto.json y los folletos ya repartidos siguen funcionando: esa es la
+// otra razón para que el QR pase por la web de Covicen.
 import '@/styles/global.css';
 import { ArrowRight, Phone } from '@lucide/astro';
 import Logotipo from '@/components/marca/Logotipo.astro';

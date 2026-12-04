@@ -20,9 +20,11 @@ describe('BarraSuperior', () => {
     const html = await render();
     // Desde el 01/10/2026 van destacados (AccesosDestacados.astro): TelePASE lleno de verde y con el nombre escrito como
     // lo escribe su marca, Autogestión con borde degradé.
-    // Desde el 08/10/2026 el botón va a la adhesión de Telepeaje Plus (contacto.enlaces.adhesionTelepase); los demás
-    // enlaces a TelePASE del sitio (Contacto, Medios de pago, el logo del pie) siguen yendo a telepase.com.ar.
-    const telepase = /<a href="https:\/\/www\.telepeajeplus\.com\/Adhierase"[^>]*>/.exec(html)?.[0] ?? '';
+    // Desde el 04/12/2026 el botón va al sitio oficial de TelePASE (contacto.enlaces.telepase), como los demás enlaces
+    // a TelePASE del sitio. Del 08/10 al 04/12 fue a la adhesión de Telepeaje Plus, y hubo que sacarlo (pedido de la
+    // gerencia, por un reclamo de Seguridad Vial). En la barra no queda ningún enlace a esa adhesión.
+    const telepase = /<a href="https:\/\/www\.telepase\.com\.ar\/"[^>]*>/.exec(html)?.[0] ?? '';
+    expect(html).not.toContain('telepeajeplus.com/Adhierase');
     expect(telepase).toContain('target="_blank"');
     expect(telepase).toContain('acceso-telepase');
     expect(telepase).toContain('aria-label="TelePASE (se abre en otra pestaña)"');
