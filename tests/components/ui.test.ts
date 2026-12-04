@@ -65,9 +65,9 @@ describe('Seccion', () => {
 describe('HuecoCapacidad', () => {
   it('muestra el hueco con la alternativa real', async () => {
     const html = await render(HuecoCapacidad, {
-      capacidad: 'estadoRutasEnVivo', titulo: 'Estado de rutas', descripcion: 'Próximamente', alternativaHref: '/emergencias', alternativaTexto: 'Ver emergencias',
+      capacidad: 'oficinaVirtual', titulo: 'Oficina virtual', descripcion: 'Próximamente', alternativaHref: '/emergencias', alternativaTexto: 'Ver emergencias',
     });
-    expect(html).toContain('data-capacidad="estadoRutasEnVivo"');
+    expect(html).toContain('data-capacidad="oficinaVirtual"');
     expect(html).toContain('href="/emergencias/"');
   });
 });

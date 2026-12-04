@@ -112,3 +112,45 @@ export async function consultarEstado(
     clearTimeout(reloj);
   }
 }
+
+// Desde el 03/12/2026 el estado lo siguen dos: «El tramo» (scripts/estado-traza.ts) y la cinta de avisos
+// (scripts/incidentes-cinta.ts, spec 2026-12-03-incidentes-en-la-cinta). En /el-tramo/ están los dos en la misma
+// página y preguntan en el mismo momento (al entrar, con el mismo reloj y al volver a la pestaña): la consulta en curso
+// se comparte y la API recibe un pedido, no dos. Funciona porque los dos scripts importan ESTE módulo, que el armado
+// deja en un solo archivo compartido: una sola copia del mapa por página.
+const enCurso = new Map<string, Promise<EstadoRuta | null>>();
+
+/** Como `consultarEstado`, pero si ya hay una consulta en curso a la misma dirección, devuelve esa. Terminada (bien o
+ *  mal), la siguiente vuelve a preguntar. */
+export function consultarCompartido(url: string): Promise<EstadoRuta | null> {
+  const ya = enCurso.get(url);
+  if (ya) return ya;
+  const pedido = consultarEstado(url).finally(() => enCurso.delete(url));
+  enCurso.set(url, pedido);
+  return pedido;
+}
+
+/** Sigue el estado de `url`: consulta al entrar, cada `REFRESCO_MS` con la pestaña a la vista y al volver a ella, y le
+ *  pasa cada respuesta (o `null`) a `alLlegar`. Devuelve con qué soltarlo: lo que llega después ya no se entrega. */
+export function vigilarEstado(url: string, alLlegar: (estado: EstadoRuta | null) => void): () => void {
+  let vigente = true;
+  let pidiendo = false;
+  const consultar = async () => {
+    if (pidiendo) return;
+    pidiendo = true;
+    const estado = await consultarCompartido(url);
+    pidiendo = false;
+    if (vigente) alLlegar(estado);
+  };
+  const siSeVe = () => {
+    if (document.visibilityState === 'visible') void consultar();
+  };
+  const reloj = setInterval(siSeVe, REFRESCO_MS);
+  document.addEventListener('visibilitychange', siSeVe);
+  void consultar();
+  return () => {
+    vigente = false;
+    clearInterval(reloj);
+    document.removeEventListener('visibilitychange', siSeVe);
+  };
+}

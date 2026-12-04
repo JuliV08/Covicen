@@ -1,8 +1,19 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import BarraSuperior from '@/components/BarraSuperior.astro';
 import Marquesina from '@/components/Marquesina.astro';
 import { fuenteLocalJson } from '@/lib/datos/fuentes/local-json';
+
+// El estado de la traza está prendido en la web desde diciembre de 2026. Acá se prueba la cinta con los avisos fijos, sin los incidentes.
+// Con los interruptores prendidos lo prueba tests/components/marquesina-incidentes.test.ts.
+vi.mock('@/lib/publicado', async (original) => {
+  const real = await original<typeof import('@/lib/publicado')>();
+  return { publicado: Object.freeze({ ...real.publicado, estadoDeLaTraza: false }) };
+});
+vi.mock('@/lib/datos/capacidades', async (original) => {
+  const real = await original<typeof import('@/lib/datos/capacidades')>();
+  return { ...real, capacidades: { ...real.capacidades, estadoRutasEnVivo: false } };
+});
 
 const render = async () => {
   const c = await AstroContainer.create();
@@ -20,9 +31,11 @@ describe('BarraSuperior', () => {
     const html = await render();
     // Desde el 01/10/2026 van destacados (AccesosDestacados.astro): TelePASE lleno de verde y con el nombre escrito como
     // lo escribe su marca, Autogestión con borde degradé.
-    // Desde el 08/10/2026 el botón va a la adhesión de Telepeaje Plus (contacto.enlaces.adhesionTelepase); los demás
-    // enlaces a TelePASE del sitio (Contacto, Medios de pago, el logo del pie) siguen yendo a telepase.com.ar.
-    const telepase = /<a href="https:\/\/www\.telepeajeplus\.com\/Adhierase"[^>]*>/.exec(html)?.[0] ?? '';
+    // Desde el 04/12/2026 el botón va al sitio oficial de TelePASE (contacto.enlaces.telepase), como los demás enlaces
+    // a TelePASE del sitio. Del 08/10 al 04/12 fue a la adhesión de Telepeaje Plus, y hubo que sacarlo (pedido de la
+    // gerencia, por un reclamo de Seguridad Vial). En la barra no queda ningún enlace a esa adhesión.
+    const telepase = /<a href="https:\/\/www\.telepase\.com\.ar\/"[^>]*>/.exec(html)?.[0] ?? '';
+    expect(html).not.toContain('telepeajeplus.com/Adhierase');
     expect(telepase).toContain('target="_blank"');
     expect(telepase).toContain('acceso-telepase');
     expect(telepase).toContain('aria-label="TelePASE (se abre en otra pestaña)"');

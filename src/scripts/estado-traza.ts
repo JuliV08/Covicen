@@ -1,9 +1,11 @@
 // Estado de la traza en vivo (spec del sistema 3, §8.6). El build emite el armazón (EstadoTraza.astro) y, si en la
 // página hay mapa, la capa vacía y la geometría de los km (MapaTramo.astro). Esto consulta la API al entrar, cada
-// 2 minutos con la pestaña a la vista y al volver a ella, y pinta lo que llega (lib/estado-dom.ts). Se engancha como
-// scripts/pestanas-tarifas.ts: lo que queda colgado se suelta en la carga siguiente (navegación del ClientRouter).
+// 2 minutos con la pestaña a la vista y al volver a ella (vigilarEstado, en lib/estado-en-vivo.ts: la cinta de avisos
+// pregunta con el mismo reloj y, en esta página, comparte el pedido), y pinta lo que llega (lib/estado-dom.ts). Se
+// engancha como scripts/pestanas-tarifas.ts: lo que queda colgado se suelta en la carga siguiente (navegación del
+// ClientRouter).
 import { aplicarSiCambio } from '@/lib/estado-dom';
-import { consultarEstado, REFRESCO_MS } from '@/lib/estado-en-vivo';
+import { vigilarEstado } from '@/lib/estado-en-vivo';
 import type { GeometriaKm } from '@/lib/geometria-km';
 
 let soltar: (() => void) | null = null;
@@ -24,27 +26,10 @@ const iniciar = () => {
   if (!seccion || !url) return;
   const capa = document.querySelector<SVGGElement>('[data-marcadores-estado]');
   const geo = geometriaDe(document.querySelector('[data-geometria-km]'));
-  let vigente = true;
-  let enCurso = false;
   let anterior: string | undefined;
-  const consultar = async () => {
-    if (enCurso) return;
-    enCurso = true;
-    const estado = await consultarEstado(url);
-    enCurso = false;
-    if (vigente) anterior = aplicarSiCambio(seccion, capa, estado, geo, anterior);
-  };
-  const siSeVe = () => {
-    if (document.visibilityState === 'visible') void consultar();
-  };
-  const reloj = setInterval(siSeVe, REFRESCO_MS);
-  document.addEventListener('visibilitychange', siSeVe);
-  void consultar();
-  soltar = () => {
-    vigente = false;
-    clearInterval(reloj);
-    document.removeEventListener('visibilitychange', siSeVe);
-  };
+  soltar = vigilarEstado(url, (estado) => {
+    anterior = aplicarSiCambio(seccion, capa, estado, geo, anterior);
+  });
 };
 document.addEventListener('astro:page-load', iniciar);
 

@@ -17,7 +17,7 @@ mostrarlos. Construido en el módulo `traza` del mismo repo del sistema 1 (rama 
   después de un corte. Si la API no contesta, la web dice que no pudo consultar y da el 140; nunca «Sin avisos».
 - **Para el órgano de control**: un historial en planilla (CSV para Excel) con cada aviso tal como se mostró en la web,
   con su horario real y quién lo cargó y lo cerró.
-- **Se prende** cuando el sistema esté en el servidor: dos interruptores de la web y `PUBLIC_API_URL` (ver
+- **Se prende y se apaga** con dos interruptores de la web; la dirección de la API está en `src/lib/config.ts` (ver
   [[Costura de datos]] y [[Obligaciones del pliego para la web]]).
 
 ## Estado (2026-09-06, noche): sistema 1 construido, demo local

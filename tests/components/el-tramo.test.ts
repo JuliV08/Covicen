@@ -1,12 +1,23 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { parseHTML } from 'linkedom';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import ElTramo from '@/pages/el-tramo.astro';
 import { publicado } from '@/lib/publicado';
 import { fuenteLocalJson } from '@/lib/datos/fuentes/local-json';
 
-// El mapa de esta página pinta los incidentes del estado de la traza, y hoy los datos son de muestra: incluyen un corte
-// total por vuelco en RN 34. Anunciar un corte que no existe es el error más caro del sitio, así que el cartel de
+// El estado de la traza está prendido en la web desde diciembre de 2026. Acá se prueba la página con el estado apagado.
+// Con los interruptores prendidos lo prueba tests/components/el-tramo-con-estado.test.ts.
+vi.mock('@/lib/publicado', async (original) => {
+  const real = await original<typeof import('@/lib/publicado')>();
+  return { publicado: Object.freeze({ ...real.publicado, estadoDeLaTraza: false }) };
+});
+vi.mock('@/lib/datos/capacidades', async (original) => {
+  const real = await original<typeof import('@/lib/datos/capacidades')>();
+  return { ...real, capacidades: { ...real.capacidades, estadoRutasEnVivo: false } };
+});
+
+// El mapa de esta página pinta los incidentes del estado de la traza, y los datos del repo son de muestra: incluyen un
+// corte total por vuelco en RN 34. Anunciar un corte que no existe es el error más caro del sitio, así que el cartel de
 // "datos de ejemplo" tiene que leerse ANTES del marcador rojo (spec §10.1), y los incidentes también van en texto.
 describe('/el-tramo/', () => {
   const render = async () => (await AstroContainer.create()).renderToString(ElTramo, { request: new Request('https://covicen.test/el-tramo/') });
@@ -15,7 +26,7 @@ describe('/el-tramo/', () => {
   // es el peor error posible, y sin el cartel no queda nada que lo aclare. El orden cartel-antes-que-marcador lo sigue
   // vigilando verificar.ts para el día que se prenda.
   it('sin el estado de la traza: ni el bloque, ni el cartel de datos de ejemplo, ni los marcadores', async () => {
-    expect(publicado.estadoDeLaTraza, 'se prendió el interruptor: este test mide el otro estado').toBe(false);
+    expect(publicado.estadoDeLaTraza, 'este test mide la página con el estado apagado').toBe(false);
     const html = await render();
     expect(html).not.toContain('data-severidad=');
     expect(html).not.toContain('Datos de ejemplo');
