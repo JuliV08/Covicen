@@ -26,10 +26,22 @@ afterEach(() => {
 /** true si nadie atiende en esa dirección (el servidor está abajo y el puerto, libre). */
 const estaAbajo = (url: string) => fetch(`${url}/api/v1/tramo/`).then(() => false, () => true);
 const esperar = (ms: number) => new Promise((listo) => setTimeout(listo, ms));
+// Si el proceso sigue corriendo. En Linux, un proceso que ya terminó pero al que nadie le recogió la salida (un zombi)
+// sigue contestando a `kill(pid, 0)`: no corre, no atiende ni usa nada, y cuenta como terminado. Pasa donde el proceso
+// 1 no recoge a los huérfanos, como el contenedor en el que arma Amplify: ahí estas pruebas daban «el paso siguió
+// corriendo» con el paso ya cortado, y frenaron la publicación del 04/12/2026 (en GitHub Actions pasaban).
 const vive = (pid: number) => {
   try {
     process.kill(pid, 0);
-    return true;
+  } catch {
+    return false;
+  }
+  if (process.platform !== 'linux') return true;
+  try {
+    // /proc/<pid>/stat es «pid (nombre) ESTADO …», y el nombre puede traer espacios y paréntesis: el estado es la letra
+    // que sigue al último `)`. Z es zombi.
+    const stat = readFileSync(`/proc/${pid}/stat`, 'utf8');
+    return stat.charAt(stat.lastIndexOf(')') + 2) !== 'Z';
   } catch {
     return false;
   }
