@@ -83,7 +83,7 @@ describe('la cinta con el estado de la traza prendido', () => {
 
   it('el build no decide ningún incidente: la cinta sale con los avisos fijos', async () => {
     const { grupos, textos } = await montar();
-    expect(grupos).toHaveLength(2);
+    expect(grupos.length % 2, 'un número par de copias').toBe(0);
     expect(textos(grupos[0]!)).toEqual(fijos.map((a) => a.texto));
     expect(grupos[0]!.querySelector('[data-incidente]')).toBeNull();
   });
@@ -95,17 +95,17 @@ describe('la cinta con el estado de la traza prendido', () => {
     expect(grupos.every((g) => g.children.length === 0)).toBe(true);
   });
 
-  it('los incidentes van antes de los fijos, en las dos copias, y la copia queda fuera del tabulador', async () => {
+  it('los incidentes van antes de los fijos, en todas las copias, y las copias quedan fuera del tabulador', async () => {
     const { raiz, grupos, textos } = await montar();
     actualizarCinta(raiz, estado([info, corte]), SIN_INCIDENTES);
     const esperado = ['Corte total: RN 9, km 340 · Camión volcado.', 'RN 34 · Banquina en reparación.', ...fijos.map((a) => a.texto)];
-    expect(textos(grupos[0]!)).toEqual(esperado);
-    expect(textos(grupos[1]!)).toEqual(esperado);
+    expect(grupos.length).toBeGreaterThan(2);
+    for (const g of grupos) expect(textos(g)).toEqual(esperado);
     // La velocidad sigue a la cantidad de avisos.
     expect(raiz.style.getPropertyValue('--avisos').trim()).toBe('4');
-    const [primero, copia] = grupos.map((g) => [...g.querySelectorAll('[data-incidente] a')]);
+    const [primero, ...copias] = grupos.map((g) => [...g.querySelectorAll('[data-incidente] a')]);
     expect(primero!.every((a) => a.getAttribute('href') === ENLACE && !a.hasAttribute('tabindex'))).toBe(true);
-    expect(copia!.every((a) => a.getAttribute('href') === ENLACE && a.getAttribute('tabindex') === '-1')).toBe(true);
+    expect(copias.flat().every((a) => a.getAttribute('href') === ENLACE && a.getAttribute('tabindex') === '-1')).toBe(true);
     // El punto amarillo, solo en el corte.
     const puntos = [...grupos[0]!.querySelectorAll('[data-incidente]')].map((li) => li.querySelector('.marquesina-punto') !== null);
     expect(puntos).toEqual([true, false]);

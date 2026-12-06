@@ -33,7 +33,7 @@ describe('la cinta «señal de ruta»', () => {
   });
   it('el punto va solo en los avisos de emergencia', async () => {
     const html = await render();
-    expect(html.match(/class="marquesina-punto/g)?.length).toBe(2); // uno por copia de la pista
+    expect(html.match(/class="marquesina-punto/g)?.length).toBe(html.match(/class="marquesina-grupo"/g)?.length); // uno por copia de la pista
   });
   it('la pestaña es azul de marca con texto blanco y punta de chevrón; nada de amarillo', () => {
     const etiqueta = /\.marquesina-etiqueta \{([^}]*)\}/.exec(fuente)?.[1] ?? '';

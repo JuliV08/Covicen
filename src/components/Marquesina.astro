@@ -11,6 +11,7 @@
 // freno es la pestaña misma, que sigue cumpliendo WCAG 2.2.2 en el celular, donde no hay mouse para frenarla.
 import { Pause, Play } from '@lucide/astro';
 import IncidentesCinta from '@/components/IncidentesCinta.astro';
+import { copiasDeLaCinta } from '@/lib/avisos';
 import type { Aviso } from '@/lib/datos/esquemas';
 import { ANCLA_ESTADO, urlEstadoEnVivo } from '@/lib/estado-publicado';
 import { ruta } from '@/lib/rutas';
@@ -19,10 +20,12 @@ import { ruta } from '@/lib/rutas';
 interface Props { avisos: Aviso[]; etiqueta?: string; enHero?: boolean }
 const { avisos, etiqueta = 'Avisos', enHero = false } = Astro.props;
 const enlace = (u: string) => (u.startsWith('/') ? ruta(u) : u);
-// El desfile empalma sin salto porque la pista lleva los avisos DOS veces y se corre exactamente media pista. La
-// segunda copia es puro relleno visual: va fuera del árbol de accesibilidad y fuera del recorrido del tabulador,
-// para que el lector de pantalla y el teclado encuentren cada aviso una sola vez.
-const copias = [false, true];
+// El desfile empalma sin salto porque la pista lleva los avisos un número par de veces y se corre exactamente media
+// pista por vuelta. Cuántas veces lo dice copiasDeLaCinta: hasta el 06/12/2026 eran siempre dos, y con pocos avisos
+// dejaban un hueco en las pantallas anchas. Solo la primera copia es la de verdad: las demás son puro relleno visual y
+// van fuera del árbol de accesibilidad y del recorrido del tabulador, para que el lector de pantalla y el teclado
+// encuentren cada aviso una sola vez.
+const copias = Array.from({ length: copiasDeLaCinta(avisos.map((a) => a.texto)) }, (_, i) => i > 0);
 // Los incidentes de la traza (spec 2026-12-03-incidentes-en-la-cinta), con los mismos interruptores que el estado de la
 // traza: prendido, el navegador pregunta a la misma API que «El tramo» y pone los incidentes en curso antes de estos
 // avisos (scripts/incidentes-cinta.ts → lib/incidentes-cinta.ts). El build no decide ninguno: emite la dirección y la
@@ -32,7 +35,7 @@ const copias = [false, true];
 const urlEstado = urlEstadoEnVivo();
 ---
 {(avisos.length > 0 || urlEstado) && (
-  <section class:list={['marquesina bloque-oscuro', enHero && 'marquesina-hero']} aria-label={etiqueta} data-marquesina data-estado-url={urlEstado ?? undefined} hidden={avisos.length === 0 || undefined} style={`--avisos: ${avisos.length}`}>
+  <section class:list={['marquesina bloque-oscuro', enHero && 'marquesina-hero']} aria-label={etiqueta} data-marquesina data-estado-url={urlEstado ?? undefined} hidden={avisos.length === 0 || undefined} style={`--avisos: ${avisos.length}; --vueltas: ${copias.length / 2}`}>
     {/* La pestaña. El botón la cubre entera (es el freno: WCAG 2.2.2 pide poder detener lo que se mueve solo más de 5
         segundos, y el único freno que sirve sin mouse es uno que se toca). Con «menos movimiento» marquesina.ts lo
         esconde y queda solo el rótulo. Lleva la clase vieja `marquesina-pausa` a propósito: la hoja de impresión la
@@ -127,14 +130,15 @@ const urlEstado = urlEstadoEnVivo();
     -webkit-mask-image: linear-gradient(90deg, transparent, black 2rem, black calc(100% - 3rem), transparent);
     mask-image: linear-gradient(90deg, transparent, black 2rem, black calc(100% - 3rem), transparent);
   }
-  .marquesina-cinta { display: flex; width: max-content; animation: desfilar calc(var(--avisos, 3) * 9s) linear infinite; }
+  /* La velocidad no cambia con las copias: cada aviso tarda 9 s en pasar, y media pista son `--vueltas` grupos. */
+  .marquesina-cinta { display: flex; width: max-content; animation: desfilar calc(var(--avisos, 3) * var(--vueltas, 1) * 9s) linear infinite; }
   .marquesina-grupo { display: flex; align-items: center; }
-  /* Media pista = exactamente una copia de los avisos: al llegar ahí, la imagen es idéntica a la del arranque. */
+  /* Media pista = exactamente la mitad de las copias: al llegar ahí, la imagen es idéntica a la del arranque. */
   @keyframes desfilar { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 
   .marquesina-item { display: flex; align-items: center; gap: 0.5rem; padding-inline-end: 1.5rem; font-size: 0.875rem; white-space: nowrap; color: var(--color-texto-2); }
   /* Marcas de carril entre aviso y aviso: dos trazos cortos. Van en TODOS los avisos, también en el primero, para que
-     las dos copias de la pista sean idénticas y el empalme no salte. */
+     todas las copias de la pista sean idénticas y el empalme no salte. */
   .marquesina-item::before {
     content: ""; flex-shrink: 0; width: 1.25rem; height: 2px; margin-inline-end: 1rem; border-radius: 1px;
     background: repeating-linear-gradient(90deg, var(--color-borde-fuerte) 0 0.5rem, transparent 0.5rem 0.75rem);
@@ -156,7 +160,7 @@ const urlEstado = urlEstadoEnVivo();
      los frenos implícitos vuelven a tener sentido. Va última y con más especificidad para ganarle a las tres de arriba. */
   .marquesina[data-corriendo]:not([data-pausado]) .marquesina-cinta { animation-play-state: running; }
 
-  /* Con "menos movimiento" no desfila nada: la cinta queda quieta y se puede recorrer a mano. La copia sobra y el
+  /* Con "menos movimiento" no desfila nada: la cinta queda quieta y se puede recorrer a mano. Las copias sobran, y el
      freno también (marquesina.ts lo esconde): la pestaña queda como rótulo. */
   @media (prefers-reduced-motion: reduce) {
     .marquesina-cinta { animation: none; }

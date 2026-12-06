@@ -1,6 +1,6 @@
 // Los incidentes de la traza en la cinta de avisos (spec 2026-12-03-incidentes-en-la-cinta). Corre en el navegador:
 // scripts/incidentes-cinta.ts le pasa cada respuesta de la API del estado de la traza (la misma que pinta «El tramo») y
-// esto pone los incidentes en curso antes de los avisos fijos, en las dos copias de la pista. El build no decide
+// esto pone los incidentes en curso antes de los avisos fijos, en todas las copias de la pista. El build no decide
 // ninguno: emite la cinta con los fijos y la plantilla de un incidente (Marquesina.astro).
 //
 // La cinta está en TODAS las páginas: de esquemas.ts, solo tipos (un valor arrastraría Zod a cada una; la validación
@@ -59,13 +59,13 @@ const itemDe = (doc: Document, modelo: Element, aviso: AvisoCinta, enCopia: bool
   const enlace = li.querySelector('a');
   if (enlace) {
     enlace.textContent = aviso.texto;
-    // La segunda copia de la pista es relleno visual: fuera del tabulador, como la de los fijos.
+    // Las copias de la pista son relleno visual: fuera del tabulador, como las de los fijos.
     if (enCopia) enlace.setAttribute('tabindex', '-1');
   }
   return li;
 };
 
-/** Reemplaza los incidentes de la cinta por `avisos`, antes de los fijos y en las dos copias. La velocidad sigue a la
+/** Reemplaza los incidentes de la cinta por `avisos`, antes de los fijos y en todas las copias. La velocidad sigue a la
  *  cantidad de avisos (`--avisos`) y, si no queda ninguno, la cinta se esconde. */
 export function pintarIncidentes(raiz: HTMLElement, avisos: AvisoCinta[]): void {
   const plantilla = raiz.querySelector<HTMLTemplateElement>('template[data-plantilla-incidente]');

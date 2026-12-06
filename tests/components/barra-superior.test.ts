@@ -81,15 +81,18 @@ describe('Marquesina', () => {
     expect(html).toContain('aria-label="Avisos"');
   });
 
-  // El desfile empalma porque la pista lleva los avisos dos veces y se corre media pista. La copia no puede existir
-  // para el lector de pantalla ni para el tabulador: si no, cada aviso y cada enlace aparecerían dos veces.
-  it('la copia que hace el bucle queda fuera del árbol de accesibilidad y del tabulador', async () => {
+  // El desfile empalma porque la pista lleva los avisos un número par de veces y se corre media pista. Las copias no
+  // pueden existir para el lector de pantalla ni para el tabulador: si no, cada aviso y cada enlace aparecerían repetidos.
+  it('las copias que hacen el bucle quedan fuera del árbol de accesibilidad y del tabulador', async () => {
     const html = await cinta(dos);
-    expect(html.match(/class="marquesina-grupo"/g)?.length, 'esperaba las dos copias').toBe(2);
-    expect(html.match(/marquesina-grupo[^>]*aria-hidden="true"/g)?.length, 'la segunda copia va aria-hidden').toBe(1);
-    expect(html.match(/tabindex="-1"/g)?.length, 'los enlaces de la copia salen del tabulador').toBe(1);
+    const copias = html.match(/class="marquesina-grupo"/g)?.length ?? 0;
+    expect(copias % 2, 'la pista lleva un número par de copias').toBe(0);
+    expect(html.match(/marquesina-grupo[^>]*aria-hidden="true"/g)?.length, 'todas menos la primera van aria-hidden').toBe(copias - 1);
+    expect(html.match(/tabindex="-1"/g)?.length, 'los enlaces de las copias salen del tabulador').toBe(copias - 1);
+    expect(html, 'media pista son copias / 2 grupos, y la velocidad lo sigue').toContain(`--vueltas: ${copias / 2}`);
     const css = await import('node:fs').then((fs) => fs.readFileSync('src/components/Marquesina.astro', 'utf8'));
     expect(css, 'el bucle tiene que correr exactamente media pista').toMatch(/translateX\(-50%\)/);
+    expect(css, 'cada aviso tarda lo mismo en pasar, haya las copias que haya').toContain('calc(var(--avisos, 3) * var(--vueltas, 1) * 9s)');
   });
 
   // WCAG 2.2.2: se mueve sola y dura más de 5 s, así que tiene que poder frenarse sin mouse.
