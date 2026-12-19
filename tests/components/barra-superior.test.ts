@@ -120,3 +120,20 @@ describe('Marquesina', () => {
     expect(avisos.map((a) => a.id)).toContain('emergencias-140');
   });
 });
+
+// 18/12/2026: el Instagram oficial de Covicen, al lado del interruptor de tema y en otra pestaña. Sin cuenta cargada, no hay
+// botón (el interruptor recupera su margen).
+describe('BarraSuperior: Instagram', () => {
+  it('con la cuenta cargada, enlaza al oficial en otra pestaña y con nombre para el lector', async () => {
+    const html = await render();
+    const ig = /<a href="https:\/\/www\.instagram\.com\/covicenpeajes\/"[^>]*>/.exec(html)?.[0] ?? '';
+    expect(ig).toContain('target="_blank"');
+    expect(ig).toContain('aria-label="Instagram de Covicen (se abre en otra pestaña)"');
+  });
+  it('sin cuenta, no hay botón', async () => {
+    const c = await AstroContainer.create();
+    const contacto = { ...(await fuenteLocalJson.contacto()), redes: {} };
+    const html = await c.renderToString(BarraSuperior, { props: { contacto } });
+    expect(html).not.toContain('instagram.com');
+  });
+});

@@ -6,9 +6,11 @@
 // Desde el 01/10/2026 TelePASE y Autogestión van destacados (components/AccesosDestacados.astro).
 // Desde el 05/10 la línea 0800 va a la izquierda, espejando a los accesos de la derecha («que quede simétrico»). En la
 // fila principal no entra: a 1024 px logo, menú y 140 ya dejan 21 px libres entre bloques.
+// Desde el 18/12/2026, el Instagram oficial de Covicen va al lado del interruptor (components/ui/BotonInstagram.astro).
 import AccesosDestacados from '@/components/AccesosDestacados.astro';
 import Atencion0800 from '@/components/Atencion0800.astro';
 import InterruptorTema from '@/components/InterruptorTema.astro';
+import BotonInstagram from '@/components/ui/BotonInstagram.astro';
 import type { Contacto } from '@/lib/datos/esquemas';
 interface Props { contacto: Contacto }
 const { contacto } = Astro.props;
@@ -18,7 +20,8 @@ const { contacto } = Astro.props;
     <div class="flex items-center"><Atencion0800 {contacto} /></div>
     <nav aria-label="Accesos" class="flex shrink-0 items-center gap-2">
       <AccesosDestacados {contacto} />
-      <InterruptorTema class="ml-1 inline-flex h-8 w-8" />
+      {contacto.redes.instagram && <BotonInstagram url={contacto.redes.instagram} class="ml-1 inline-flex h-8 w-8" />}
+      <InterruptorTema class:list={['inline-flex h-8 w-8', { 'ml-1': !contacto.redes.instagram }]} />
     </nav>
   </div>
 </div>
