@@ -1,0 +1,425 @@
+---
+// /telepase-box/ (21/12/2026): la landing de TelePASE que diseñó marketing (Figma «COVICEN · Landing TelePASE BOX») y
+// aprobó la gerencia. Es el destino de la campaña de anuncios y del botón «TelePASE» de la web (AccesosDestacados.astro).
+// No confundir con /telepase/, la puerta del QR del folleto, que sigue igual.
+//
+// Fuera de Base.astro: es una pieza de campaña con encabezado, pie y colores propios (tokens --tpb-*), igual en los dos
+// temas. Lo que sí lleva es lo que scripts/verificar.ts exige en TODA página: tel:140, salto al contenido, un solo <h1> y
+// «Última actualización».
+//
+// - Las anclas #pasos, #adherirme, #estaciones y #preguntas-frecuentes son los enlaces de los anuncios de Google: no se
+//   renombran.
+// - El formulario del diseño está escondido por pedido de marketing y la gerencia: por ahora se cuentan los clics
+//   (data-evento, scripts/telepase-box.ts). Los textos que lo prometían se adaptaron y en su lugar va el botón al sitio
+//   oficial de TelePASE. Para ponerlo falta definir a dónde llegan esos datos.
+// - Ese botón va a `enlaces.telepase`. NINGÚN enlace de esta página lleva a Telepeaje Plus (pedido del 21/12/2026, en línea
+//   con el de la gerencia del 04/12): por eso el pie no tiene la «Autogestión» que traía el diseño.
+// - Estaciones, teléfonos, correo, horario y CUIT salen de src/content, como en el resto de la web.
+import '@/styles/global.css';
+import '@fontsource-variable/archivo/wght-italic.css';
+import archivoItalica from '@fontsource-variable/archivo/files/archivo-latin-wght-italic.woff2?url';
+import { ArrowRight, Check, Clock, MapPin } from '@lucide/astro';
+import { Image } from 'astro:assets';
+import fotoHero from '@/assets/telepase-box/hero-peaje-james-craik.jpg';
+import logoBlanco from '@/assets/telepase-box/logo-covicen-blanco.png';
+import logoColor from '@/assets/telepase-box/logo-covicen-color.png';
+import logoBox from '@/assets/telepase-box/logo-telepase-box.png';
+import fotoOficina from '@/assets/telepase-box/oficina-telepase.jpg';
+import Seo from '@/components/Seo.astro';
+import { ID_GOOGLE_ANALYTICS, idAnalyticsActivo } from '@/lib/analitica';
+import { config } from '@/lib/config';
+import { datos } from '@/lib/datos';
+import { cabinaOperativa, type Cabina } from '@/lib/datos/esquemas';
+import { fechaHoraLarga, kmTexto } from '@/lib/formato';
+import { ruta } from '@/lib/rutas';
+import { cantidad, enumerar, horaSinCorte, sinCortes } from '@/lib/texto';
+
+const [empresa, contacto, tramo] = await Promise.all([datos.empresa(), datos.contacto(), datos.tramo()]);
+const ga = idAnalyticsActivo(ID_GOOGLE_ANALYTICS, config.enProduccion);
+const ahora = new Date();
+const sitio = config.sitio.replace(/^https?:\/\//, '');
+const impreso = ahora.toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' });
+
+const destino = contacto.enlaces.telepase;
+const soloDigitos = (t: string) => t.replace(/[^\d+]/g, '');
+const tel140 = contacto.emergencias.telefono;
+const tel0800 = contacto.lineaGratuita;
+const correo = contacto.atencionUsuario;
+const [usuario, dominio] = (correo ?? '').split('@');
+
+const km = (c: Cabina) => (c.km === null ? null : `km ${kmTexto(c.km)}`);
+const lugar = (c: Cabina) => [c.ruta, km(c), c.provincia].filter(Boolean).join(' · ');
+const enServicio = tramo.cabinas.filter(cabinaOperativa);
+const proximas = tramo.cabinas.filter((c) => !cabinaOperativa(c));
+const nombres = enumerar(enServicio.map((c) => c.nombre));
+const conUbicacion = enumerar(enServicio.map((c) => `${c.nombre} (${[c.ruta, km(c)].filter(Boolean).join(', ')})`));
+
+const secciones = [
+  { id: 'pasos', nombre: 'Pasos para alta' },
+  { id: 'adherirme', nombre: 'Quiero adherirme' },
+  { id: 'estaciones', nombre: 'Nuestras estaciones' },
+  { id: 'preguntas-frecuentes', nombre: 'Preguntas frecuentes' },
+];
+const ventajas = ['Adhesión gratuita', '100% online', 'Un solo dispositivo'];
+const pasos = [
+  { titulo: 'Empezá tu adhesión', texto: 'Entrá al sitio oficial de TelePASE con el botón de abajo y cargá tus datos y los de tu vehículo.' },
+  { titulo: 'Elegí cómo pagar y recibirlo', texto: 'Tarjeta, débito o Mercado Pago. Lo recibís en tu casa o lo retirás en un punto de colocación.' },
+  { titulo: 'Pegalo y activalo', texto: 'Colocalo del lado de adentro del parabrisas. La habilitación tarda entre 72 y 96 horas hábiles.' },
+];
+const aMano = ['Los datos de tu vehículo', 'Un medio de pago: tarjeta de crédito, tarjeta de débito o Mercado Pago'];
+// En la vía y en el pospago no se ofrece pagar con billetes (aviso del equipo del 01/10/2026; lo cuida verificar.ts).
+const preguntas = [
+  { p: '¿Dónde retiro el dispositivo?', r: `En las estaciones de peaje de COVICEN: ${conUbicacion}, y en el centro de adhesión de San Vicente (RN 34).` },
+  { p: '¿Cómo me adhiero al TelePASE?', r: 'En tres pasos: te adherís desde el sitio oficial de TelePASE o en un punto de colocación, elegís si querés prepago o pospago, y retirás y colocás el dispositivo.' },
+  { p: '¿Qué necesito para adherirme?', r: 'Los datos de tu vehículo y un medio de pago: tarjeta de crédito, tarjeta de débito o Mercado Pago. También podés adherirte sin débito automático.' },
+  { p: '¿Qué diferencia hay entre prepago y pospago?', r: 'Con el prepago cargás saldo por adelantado y cada pasada se descuenta a la tarifa vigente de tu categoría. Con el pospago pagás a mes vencido, con tarjeta de crédito o débito. La factura detalla las pasadas, las estaciones y los importes.' },
+  { p: '¿Puedo pagar en la vía si no tengo TelePASE?', r: `Sí, pero ya no se acepta el pago en efectivo. Pagás con medios electrónicos en las terminales POS de las vías habilitadas de ${nombres}, y se te cobra doble tarifa.` },
+];
+---
+<!doctype html>
+<html lang="es-AR" data-tema="claro">
+  <head>
+    <Seo titulo="Adherite a TelePASE" descripcion="Adherite a TelePASE en tres pasos y pasá por los peajes de Covicen sin frenar. Cómo se hace, qué necesitás y en qué estaciones funciona." jsonLd={[]} tipo="website" {empresa} {contacto} {tramo} />
+    <link rel="preload" href={archivoItalica} as="font" type="font/woff2" crossorigin />
+    {/* Google Analytics, con la misma configuración que Base.astro (sin señales de Google ni anuncios). Acá `gtag` queda
+        en `window`: lo usa scripts/telepase-box.ts para contar los clics. */}
+    {ga && <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${ga}`}></script>}
+    {ga && (
+      <script is:inline define:vars={{ ga }}>
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function gtag() { window.dataLayer.push(arguments); };
+        window.gtag('js', new Date());
+        window.gtag('config', ga, { allow_google_signals: false, allow_ad_personalization_signals: false });
+      </script>
+    )}
+    <noscript><style>.revelar, .escalonar > * { opacity: 1 !important; transform: none !important; }</style></noscript>
+  </head>
+  <body data-sitio={sitio} data-fecha={impreso}>
+    <a href="#contenido" class="salto">Saltar al contenido</a>
+    <header class="cabecera">
+      <div class="ancho cabecera-fila">
+        <a href={ruta('/')} class="cabecera-logo" aria-label="Covicen, ir al inicio de la web"><Image src={logoColor} alt="" width={412} loading="eager" /></a>
+        <nav aria-label="Secciones de esta página" class="cabecera-menu">
+          <ul>{secciones.map((s) => <li><a href={`#${s.id}`}>{s.nombre}</a></li>)}</ul>
+        </nav>
+        <a href="#adherirme" class="boton boton-verde cabecera-cta" data-evento="landing_adherite_encabezado"><span>Adherite<span class="solo-ancho"> a TelePASE</span></span></a>
+      </div>
+    </header>
+
+    <main id="contenido" tabindex="-1">
+      <section class="hero">
+        <Image src={fotoHero} alt="" widths={[640, 1024, 1440, 2048]} sizes="max(100vw, 90rem)" loading="eager" fetchpriority="high" class="hero-foto" />
+        <div class="cuadros" aria-hidden="true"></div>
+        <div class="ancho hero-texto entrada">
+          <Image src={logoBox} alt="TelePASE BOX" width={680} loading="eager" class="hero-box" style="--i: 0" />
+          <h1 style="--i: 1"><span class="l1">Adherite</span> <span class="l2"><span class="celeste">gratis</span> a</span> <span class="caja caja-verde">TelePASE</span></h1>
+          <p class="caja caja-roja" style="--i: 2"><span class="l3">Evitá pagar</span> <span class="l4">el doble</span></p>
+          <p class="hero-bajada" style="--i: 3">Te adherís en minutos y pasás por los peajes de COVICEN sin frenar y sin efectivo.</p>
+          <div class="hero-botones" style="--i: 4">
+            <a href="#adherirme" class="boton boton-blanco" data-evento="landing_quiero_mi_telepase">Quiero mi TelePASE</a>
+            <a href="#pasos" class="boton boton-borde" data-evento="landing_ver_paso_a_paso">Ver el paso a paso</a>
+          </div>
+          <ul class="hero-ventajas" style="--i: 5">{ventajas.map((v) => <li><Check size={16} stroke-width={3} aria-hidden="true" />{v}</li>)}</ul>
+        </div>
+      </section>
+
+      <section id="pasos" class="seccion seccion-gris">
+        <div class="ancho">
+          <h2>Sacá tu <span class="verde">TelePASE</span> en 3 pasos</h2>
+          <p class="bajada">Es rápido, gratis y sin vueltas. Empezás acá mismo.</p>
+          <ol class="pasos escalonar">
+            {pasos.map((p, i) => (
+              <li style={`--i: ${i}`}><div class="paso"><span class="paso-numero" aria-hidden="true">{`0${i + 1}`}</span><h3>{p.titulo}</h3><p>{p.texto}</p></div></li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section id="adherirme" class="seccion adherirme">
+        <div class="cuadros" aria-hidden="true"></div>
+        <div class="ancho adherirme-fila">
+          <div class="adherirme-texto">
+            <h2>Empezá hoy <br />y <span class="celeste">adherite</span></h2>
+            <p class="adherirme-bajada">La adhesión se hace en el sitio oficial de TelePASE. Te llevamos hasta ahí.</p>
+          </div>
+          <div class="tarjeta-adhesion">
+            <h3>Hacé tu adhesión</h3>
+            <p class="tarjeta-tiempo"><Clock size={20} aria-hidden="true" />Te lleva unos minutos</p>
+            <p class="tarjeta-rotulo">Tené a mano:</p>
+            <ul>{aMano.map((t) => <li><Check size={18} stroke-width={3} aria-hidden="true" />{t}</li>)}</ul>
+            <a href={destino} class="boton boton-verde boton-ancho" data-evento="landing_ir_a_telepase" target="_blank" rel="noopener noreferrer" aria-label="Quiero adherirme, en el sitio oficial de TelePASE (se abre en otra pestaña)">Quiero adherirme <ArrowRight size={18} aria-hidden="true" /></a>
+            <p class="tarjeta-nota">Se abre telepase.com.ar, el sitio oficial de TelePASE.</p>
+          </div>
+          <figure class="oficina">
+            <Image src={fotoOficina} alt="Entrada de la oficina de TelePASE de Covicen, en el peaje James Craik" widths={[480, 800, 1100]} sizes="(min-width: 60rem) 33rem, 100vw" />
+            <figcaption><MapPin size={20} aria-hidden="true" /><span><strong>Oficinas TelePASE</strong>Peaje James Craik · RN 9, km 588</span></figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="estaciones" class="seccion estaciones">
+        <div class="ancho">
+          <h2>Nuestras estaciones de peaje</h2>
+          <p class="bajada">Hoy TelePASE funciona en {cantidad(enServicio.length)} estaciones de COVICEN y en más de 300 puntos de la Red TelePASE en todo el país.</p>
+          <ul class="activas escalonar">
+            {enServicio.map((c, i) => (
+              <li style={`--i: ${i}`}>
+                <div class="activa">
+                  <h3>{c.nombre}</h3>
+                  <p class="activa-lugar">{lugar(c)}</p>
+                  <p>{c.vias && `${c.vias} vías. `}{c.sentido === 'ambos' && 'Cobra en ambos sentidos.'}{c.slug === 'james-craik' && ' Acá está el TelePASE BOX.'}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+          {proximas.length > 0 && (
+            <Fragment>
+              <h3 class="rotulo">Próximamente</h3>
+              <ul class="proximas">{proximas.map((c) => <li><strong>{c.nombre}</strong>{lugar(c)}</li>)}</ul>
+            </Fragment>
+          )}
+        </div>
+      </section>
+
+      <section id="preguntas-frecuentes" class="seccion seccion-gris">
+        <div class="ancho preguntas">
+          <div>
+            <p class="rotulo rotulo-verde">Preguntas frecuentes</p>
+            <h2>Lo que más nos consultan</h2>
+          </div>
+          <div class="acordeon">
+            {preguntas.map(({ p, r }) => <details><summary><h3>{p}</h3><span class="mas" aria-hidden="true"></span></summary><p>{r}</p></details>)}
+            <details>
+              <summary><h3>¿Con quién consulto?</h3><span class="mas" aria-hidden="true"></span></summary>
+              <p>{tel0800 && <Fragment>Llamá al <a href={`tel:${soloDigitos(tel0800)}`}>{sinCortes(tel0800)}</a>{correo ? ' o escribí a ' : '. '}</Fragment>}{correo && <Fragment><a href={`mailto:${correo}`} class="correo">{usuario}@<wbr />{dominio}</a>. </Fragment>}También podés usar el <a href={ruta('/contacto')}>formulario de Contacto</a> del sitio. Para emergencias en ruta, el <a href={`tel:${soloDigitos(tel140)}`}>{tel140}</a> es gratuito las 24 horas.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="pie">
+      <div class="ancho">
+        <div class="pie-columnas">
+          <div>
+            <Image src={logoBlanco} alt="Covicen" width={412} class="pie-logo" />
+            <p>Concesionaria del Tramo Centro: {enumerar(tramo.rutas.map((r) => sinCortes(r.nombre)))} entre {enumerar(tramo.provincias)}.</p>
+          </div>
+          <div>
+            <h2>Contacto</h2>
+            {tel0800 && <p>Atención al usuario <a href={`tel:${soloDigitos(tel0800)}`}>{sinCortes(tel0800)}</a></p>}
+            {contacto.horarioAtencion && <p>{horaSinCorte(contacto.horarioAtencion)}</p>}
+            {correo && <p><a href={`mailto:${correo}`} class="correo">{usuario}@<wbr />{dominio}</a></p>}
+          </div>
+          <div>
+            <h2>Emergencias</h2>
+            <p><a href={`tel:${soloDigitos(tel140)}`} aria-label={`Llamar a emergencias, ${tel140}`}>{tel140}</a>, las 24 horas</p>
+          </div>
+          <div>
+            <h2>TelePASE</h2>
+            <p><a href={destino} target="_blank" rel="noopener noreferrer" aria-label="telepase.com.ar (se abre en otra pestaña)">telepase.com.ar</a></p>
+            <p><a href={ruta('/preguntas-frecuentes')}>Preguntas frecuentes</a></p>
+          </div>
+        </div>
+        <div class="pie-legal">
+          {empresa.razonSocial && empresa.cuit && <p>{empresa.razonSocial} · CUIT {empresa.cuit}</p>}
+          <p><a href={ruta('/privacidad')}>Privacidad</a></p>
+          <p>Última actualización: <time datetime={ahora.toISOString()}>{fechaHoraLarga(ahora)}</time></p>
+        </div>
+      </div>
+    </footer>
+    <script src="../scripts/telepase-box.ts"></script>
+  </body>
+</html>
+
+<style>
+  /* Celular primero; el escritorio del diseño (1440) arranca en 60rem (columnas) y 75rem (encabezado en un renglón). */
+  body { --alto: 6.875rem; margin: 0; background: var(--tpb-blanco); color: var(--tpb-texto); }
+  .ancho { width: 100%; max-width: 78rem; margin-inline: auto; padding-inline: 1.5rem; }
+  h1, h2, h3 { color: var(--tpb-tinta); }
+  .celeste { color: var(--tpb-celeste); }
+  .verde { color: var(--tpb-verde); }
+  .correo { overflow-wrap: anywhere; }
+
+  .boton {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 3.125rem; padding: 0.6rem 1.75rem;
+    border: 2px solid transparent; border-radius: 0.625rem; font-size: 1.0625rem; font-weight: 700; line-height: 1.2; text-decoration: none;
+    transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+  }
+  .boton:hover { transform: translateY(-1px); text-decoration: none; }
+  .boton:active { transform: none; }
+  .boton-verde, .boton-verde:hover, .boton-verde:focus-visible { background: var(--tpb-verde); color: var(--tpb-blanco); }
+  .boton-verde:hover { background: var(--tpb-verde-hover); box-shadow: 0 10px 24px -12px var(--tpb-verde); }
+  .boton-blanco, .boton-blanco:hover, .boton-blanco:focus-visible { background: var(--tpb-blanco); color: var(--tpb-tinta); }
+  .boton-blanco:hover { box-shadow: 0 14px 30px -14px var(--tpb-tinta); }
+  .boton-borde, .boton-borde:hover, .boton-borde:focus-visible { border-color: var(--tpb-blanco); color: var(--tpb-blanco); }
+  .boton-borde:hover { background: color-mix(in srgb, var(--tpb-blanco) 14%, transparent); }
+  .boton-ancho { width: 100%; }
+  .cabecera a:focus-visible, .tarjeta-adhesion a:focus-visible, .acordeon :focus-visible { outline-color: var(--tpb-marino); }
+  .hero a:focus-visible, .pie a:focus-visible { outline-color: var(--tpb-celeste); outline-offset: 3px; }
+
+  /* Encabezado fijo: en celular, el logo y el botón arriba y las secciones en una fila que se desliza. */
+  .cabecera { position: sticky; top: 0; z-index: 50; background: var(--tpb-blanco); box-shadow: 0 1px 0 var(--tpb-borde); }
+  .cabecera-fila { display: grid; grid-template-columns: 1fr auto; align-items: center; row-gap: 0.35rem; min-height: var(--alto); padding-block: 0.3rem 0.5rem; }
+  .cabecera-logo { justify-self: start; }
+  .cabecera-logo img { display: block; width: 9.4rem; height: auto; }
+  .cabecera-cta { grid-column: 2; grid-row: 1; }
+  .solo-ancho { display: none; }
+  .cabecera-menu { grid-column: 1 / -1; min-width: 0; margin-inline: -1.5rem; overflow-x: auto; scrollbar-width: none; }
+  .cabecera-menu ul { display: flex; gap: 0.5rem; width: max-content; padding: 0.2rem 1.5rem; }
+  .cabecera-menu a { display: block; padding: 0.3rem 0.875rem; border: 1px solid var(--tpb-borde); border-radius: 999px; background: var(--tpb-fondo); color: var(--tpb-tinta); font-size: 0.875rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .cabecera-menu a:hover { color: var(--tpb-verde); text-decoration: none; }
+
+  /* Los cuadros inclinados de la campaña, dibujados con CSS: el damero del diseño (cuadros de 86,36 px) y su inclinación. */
+  .cuadros {
+    position: absolute; inset: 0 -20%; pointer-events: none; opacity: 0.35; transform: skewX(-12.34deg);
+    background: conic-gradient(var(--tpb-cuadro) 25%, transparent 0 50%, var(--tpb-cuadro) 0 75%, transparent 0) 0 0 / 172.73px 172.73px;
+  }
+
+  .hero { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; background: var(--tpb-marino); color: var(--tpb-blanco); }
+  .hero-foto { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+  .hero::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, color-mix(in srgb, var(--tpb-tinta) 90%, transparent), color-mix(in srgb, var(--tpb-marino) 78%, transparent) 62%, color-mix(in srgb, var(--tpb-marino) 72%, transparent)); }
+  .hero .cuadros { z-index: -1; }
+  .hero-texto { --u: calc(min(100vw, 30rem) / 100); display: flex; flex-direction: column; align-items: center; padding: 3.6rem min(1.5rem, 6vw) 2.2rem; text-align: center; }
+  .hero-box { width: 13.75rem; height: auto; }
+  .hero h1 { margin-top: 1.5rem; color: var(--tpb-blanco); font-style: italic; font-weight: 800; letter-spacing: -0.015em; line-height: 0.86; text-transform: uppercase; }
+  .hero h1 > span { display: block; white-space: nowrap; }
+  .l1 { font-size: calc(var(--u) * 15.9); }
+  .l2 { font-size: calc(var(--u) * 18.3); }
+  .caja { width: min(100%, calc(var(--u) * 86)); border-radius: 0.5rem; color: var(--tpb-blanco); font-style: italic; font-weight: 800; }
+  .hero h1 .caja-verde { margin: 0.14em auto 0; padding: 0.17em 0 0.2em; background: var(--tpb-verde); font-size: calc(var(--u) * 15.7); text-transform: none; }
+  .caja-roja { margin-top: 0.75rem; padding: 1.15rem 0 1.25rem; background: var(--tpb-rojo); letter-spacing: -0.015em; line-height: 0.95; text-transform: uppercase; }
+  .caja-roja span { display: block; }
+  .l3 { font-size: calc(var(--u) * 10.8); }
+  .l4 { font-size: calc(var(--u) * 14.7); }
+  .hero-bajada { max-width: 46rem; margin-top: 1.5rem; font-size: 1rem; line-height: 1.5; }
+  .hero-botones { display: grid; gap: 0.75rem; width: 100%; max-width: 30rem; margin-top: 1.5rem; }
+  .hero-ventajas { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.2rem 1.1rem; margin-top: 1.4rem; font-size: 0.875rem; font-weight: 600; }
+  .hero-ventajas li { display: inline-flex; align-items: center; gap: 0.3rem; }
+
+  .seccion { position: relative; padding-block: 4rem; scroll-margin-top: calc(var(--alto) - 1px); }
+  .seccion h2 { font-size: 2rem; line-height: 1.1; letter-spacing: -0.01em; }
+  .seccion-gris { background: var(--tpb-fondo); }
+  .bajada { margin-top: 1rem; font-size: 1rem; line-height: 1.5; }
+
+  .pasos { display: grid; gap: 0.75rem; margin-top: 2rem; }
+  .pasos li, .activas li { display: grid; }
+  .paso, .activa { transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease; }
+  .paso { padding: 1.75rem; border: 1px solid var(--tpb-borde); border-radius: 1rem; background: var(--tpb-blanco); }
+  .paso:hover { transform: translateY(-3px); border-color: var(--tpb-celeste); box-shadow: 0 22px 40px -28px var(--tpb-marino); }
+  .paso-numero { display: inline-grid; place-items: center; width: 3.5rem; height: 2.25rem; border-radius: 0.5rem; background: var(--tpb-marino); color: var(--tpb-blanco); font-size: 1.25rem; font-style: italic; font-weight: 800; }
+  .paso h3 { margin-top: 1.1rem; font-size: 1.25rem; line-height: 1.2; }
+  .paso p { margin-top: 0.75rem; line-height: 1.5; }
+
+  .adherirme { isolation: isolate; overflow: hidden; background: var(--tpb-marino); color: var(--tpb-blanco); }
+  .adherirme .cuadros { z-index: -1; }
+  .adherirme-fila { display: grid; gap: 1.75rem; }
+  .adherirme h2 { color: var(--tpb-blanco); font-size: clamp(2.1rem, 8.7vw, 2.75rem); font-style: italic; line-height: 0.95; text-transform: uppercase; }
+  .adherirme-bajada { margin-top: 1.25rem; line-height: 1.55; color: color-mix(in srgb, var(--tpb-blanco) 86%, transparent); }
+  .oficina { position: relative; overflow: hidden; border-radius: 1rem; }
+  .oficina img { display: block; width: 100%; height: auto; aspect-ratio: 524 / 280; object-fit: cover; }
+  .oficina figcaption { position: absolute; left: 1rem; bottom: 1rem; display: flex; align-items: center; gap: 0.85rem; max-width: calc(100% - 2rem); padding: 0.55rem 1rem; border-radius: 0.625rem; background: var(--tpb-tinta); color: var(--tpb-blanco); font-size: 0.875rem; line-height: 1.3; }
+  .oficina figcaption :global(svg) { flex: none; color: var(--tpb-celeste); }
+  .oficina strong { display: block; }
+  .tarjeta-adhesion { padding: 1.75rem 1.5rem; border-radius: 1.25rem; background: var(--tpb-blanco); color: var(--tpb-texto); box-shadow: 0 30px 60px -20px color-mix(in srgb, var(--tpb-tinta) 75%, transparent); }
+  .tarjeta-adhesion h3 { font-size: 1.5rem; line-height: 1.2; }
+  .tarjeta-tiempo { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.6rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--tpb-borde); font-size: 0.875rem; font-weight: 500; }
+  .tarjeta-tiempo :global(svg), .tarjeta-adhesion li :global(svg) { flex: none; color: var(--tpb-verde); }
+  .tarjeta-rotulo { margin-top: 1.25rem; color: var(--tpb-tinta); font-weight: 700; }
+  .tarjeta-adhesion ul { display: grid; gap: 0.7rem; margin-block: 0.85rem 1.75rem; }
+  .tarjeta-adhesion li { display: flex; align-items: flex-start; gap: 0.7rem; line-height: 1.4; }
+  .tarjeta-adhesion li :global(svg) { margin-top: 0.15rem; }
+  .tarjeta-nota { margin-top: 1rem; font-size: 0.875rem; line-height: 1.4; text-align: center; }
+
+  .estaciones { text-align: center; }
+  .activas { display: grid; gap: 0.75rem; margin-top: 2rem; text-align: left; }
+  .activa { padding: 1.6rem 1.75rem 1.75rem; border-radius: 1rem; background: var(--tpb-marino); color: color-mix(in srgb, var(--tpb-blanco) 86%, transparent); }
+  .activa:hover { transform: translateY(-3px); box-shadow: 0 22px 40px -24px var(--tpb-marino); }
+  .activa h3 { color: var(--tpb-blanco); font-size: 1.75rem; font-style: italic; line-height: 1.2; }
+  .activa p { font-size: 0.9375rem; line-height: 1.5; }
+  .activa .activa-lugar { margin-block: 0.25rem; color: var(--tpb-celeste); font-size: 1rem; font-weight: 500; }
+  .rotulo { font-size: 0.875rem; font-weight: 700; letter-spacing: 0.08em; line-height: 1.3; text-transform: uppercase; }
+  h3.rotulo { margin-top: 2.5rem; color: var(--tpb-texto); }
+  .rotulo-verde { color: var(--tpb-verde); }
+  .proximas { display: grid; gap: 0.75rem; margin-top: 1rem; text-align: left; }
+  .proximas li { padding: 0.85rem 1.25rem; border: 1px solid var(--tpb-borde); border-radius: 0.75rem; background: var(--tpb-fondo); font-size: 0.875rem; line-height: 1.4; }
+  .proximas strong { display: block; color: var(--tpb-tinta); font-size: 1.0625rem; }
+
+  .preguntas { display: grid; gap: 2rem; }
+  .preguntas h2 { margin-top: 0.6rem; }
+  .acordeon { display: grid; align-content: start; gap: 0.75rem; interpolate-size: allow-keywords; }
+  details { border: 1px solid var(--tpb-borde); border-radius: 0.875rem; background: var(--tpb-blanco); transition: border-color 200ms ease; }
+  details:hover, details[open] { border-color: var(--tpb-celeste); }
+  summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4.75rem; padding: 1rem 1.5rem; border-radius: 0.875rem; cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary h3 { font-size: 1.125rem; font-weight: 700; letter-spacing: 0; line-height: 1.3; }
+  .mas { position: relative; flex: none; width: 2rem; height: 2rem; border-radius: 50%; background: var(--tpb-ficha); }
+  .mas::before, .mas::after { content: ''; position: absolute; top: 50%; left: 50%; width: 0.8rem; height: 2px; margin: -1px 0 0 -0.4rem; background: var(--tpb-tinta); transition: transform 250ms ease; }
+  .mas::after { transform: rotate(90deg); }
+  details[open] .mas::after { transform: none; }
+  details > p { padding: 0 1.5rem 1.4rem; line-height: 1.55; }
+  /* Se abre y se cierra en 250 ms, como pide el diseño; el navegador que no lo sabe hacer, la abre de golpe. */
+  details::details-content { height: 0; overflow: clip; transition: height 250ms ease, content-visibility 250ms allow-discrete; }
+  details[open]::details-content { height: auto; }
+  .acordeon p a, .acordeon p a:hover, .acordeon p a:focus-visible { color: var(--tpb-verde); font-weight: 600; }
+
+  .pie { padding-block: 3rem 2.5rem; background: var(--tpb-tinta); color: var(--tpb-blanco); font-size: 0.9375rem; line-height: 1.5; }
+  .pie-columnas { display: grid; gap: 2rem; }
+  .pie-logo { width: 12.9rem; height: auto; margin-bottom: 1rem; }
+  .pie h2 { margin-bottom: 0.7rem; color: var(--tpb-celeste); font-size: 0.875rem; font-weight: 700; letter-spacing: 0.06em; line-height: 1.3; text-transform: uppercase; }
+  .pie p + p { margin-top: 0.6rem; }
+  .pie a, .pie a:hover, .pie a:focus-visible { color: inherit; }
+  .pie a:not(:hover) { text-decoration-color: color-mix(in srgb, var(--tpb-blanco) 35%, transparent); }
+  .pie-legal { display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; margin-top: 2.5rem; padding-top: 1.4rem; border-top: 1px solid color-mix(in srgb, var(--tpb-blanco) 18%, transparent); color: color-mix(in srgb, var(--tpb-blanco) 72%, transparent); font-size: 0.875rem; }
+  .pie .pie-legal p { margin-top: 0; }
+
+  @media (min-width: 48rem) {
+    .pasos, .activas, .proximas { grid-template-columns: repeat(3, 1fr); }
+    .proximas { width: fit-content; margin-inline: auto; }
+    .pie-columnas { grid-template-columns: repeat(2, 1fr); }
+    .hero-texto { padding-block: 4rem; }
+    .hero-box { width: 21.25rem; }
+    .hero h1 { margin-top: 2rem; font-size: min(5.6vw, 4.75rem); line-height: 1; }
+    .hero h1 > span { display: inline-block; font-size: inherit; }
+    .hero h1 .caja-verde { width: auto; margin: 0 0 0 0.08em; padding: 0.09em 0.31em 0.13em; font-size: 0.95em; }
+    .caja-roja { width: auto; margin-top: 1.25rem; padding: 0.05em 0.42em 0.15em; font-size: min(4.7vw, 4rem); line-height: 1.02; }
+    .caja-roja span { display: inline; font-size: inherit; }
+    .hero-bajada { margin-top: 2.1rem; font-size: 1.25rem; }
+    .hero-botones { display: flex; justify-content: center; gap: 1rem; width: auto; max-width: none; margin-top: 1.9rem; }
+    .hero-ventajas { gap: 0.4rem 1.6rem; margin-top: 2rem; font-size: 0.9375rem; }
+    .seccion { padding-block: 6rem; }
+    .seccion h2 { font-size: 2.75rem; }
+    .bajada { font-size: 1.125rem; }
+    .pasos, .activas { gap: 1.5rem; margin-top: 3rem; }
+    .paso h3 { font-size: 1.375rem; }
+    summary h3 { font-size: 1.1875rem; }
+    details > p { font-size: 1.0625rem; }
+  }
+  @media (min-width: 60rem) {
+    .hero { min-height: clamp(38rem, calc(100svh - var(--alto)), 58.75rem); }
+    .adherirme { padding-block: 7rem; }
+    .adherirme-fila { grid-template-columns: 1fr 1.107fr; grid-template-rows: 1fr auto auto 1fr; gap: 0 clamp(2.5rem, 6.7vw, 6rem); }
+    .adherirme-texto { grid-column: 1; grid-row: 2; }
+    .adherirme h2 { font-size: min(4.4vw, 3.5rem); }
+    .adherirme-bajada { font-size: 1.125rem; }
+    .oficina { grid-column: 1; grid-row: 3; margin-top: 1.9rem; }
+    .tarjeta-adhesion { grid-column: 2; grid-row: 1 / -1; align-self: center; padding: 2.75rem; border-radius: 1.5rem; }
+    .tarjeta-adhesion h3 { font-size: 1.625rem; }
+    .activas { max-width: 66.75rem; margin-inline: auto; }
+    .preguntas { grid-template-columns: 0.55fr 1fr; gap: 4rem; }
+    .pie { padding-block: 4rem 3.5rem; }
+    .pie-columnas { grid-template-columns: repeat(4, 1fr); }
+  }
+  @media (min-width: 75rem) {
+    body { --alto: 4.25rem; }
+    .cabecera-fila { grid-template-columns: auto 1fr auto; gap: 1.5rem; padding-block: 0; }
+    .cabecera-logo img { width: 12.9rem; }
+    .cabecera-cta { grid-column: 3; }
+    .solo-ancho { display: inline; }
+    .cabecera-menu { grid-column: 2; grid-row: 1; margin-inline: 0; overflow: visible; }
+    .cabecera-menu ul { gap: 0.3rem; margin-inline: auto; padding: 0; }
+    .cabecera-menu a { padding: 0.4rem 0.95rem; border-color: transparent; background: none; font-size: 0.9375rem; }
+    .cabecera-menu a:hover { background: var(--tpb-fondo); }
+  }
+  @media (prefers-reduced-motion: reduce) { .boton:hover, .paso:hover, .activa:hover { transform: none; } }
+</style>

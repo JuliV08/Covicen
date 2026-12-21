@@ -170,6 +170,8 @@ html[data-tema="claro"] .solo-oscuro, html:not([data-tema="claro"]) .solo-claro 
   .acceso-destacado .flecha { margin-left: -0.15rem; transition: transform var(--dur-ui) var(--ease-salida); }
   .acceso-destacado:hover { transform: translateY(-1px); }
   .acceso-destacado:hover .flecha, .acceso-destacado:focus-visible .flecha { transform: translate(2px, -2px); }
+  /* La de TelePASE ya no sale del sitio (21/12/2026, /telepase-box/): se corre a la derecha. */
+  .acceso-telepase:hover .flecha, .acceso-telepase:focus-visible .flecha { transform: translateX(2px); }
   .acceso-telepase {
     background: var(--color-telepase); color: var(--color-sobre-telepase);
     box-shadow: 0 6px 18px -10px var(--color-telepase);

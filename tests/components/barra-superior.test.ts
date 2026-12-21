@@ -27,18 +27,18 @@ const cinta = async (avisos: unknown[], props: Record<string, unknown> = {}) => 
 describe('BarraSuperior', () => {
   // 25/09/2026: la oficina virtual es la web de autogestión de Telepeaje Plus y el acceso se llama «Autogestión» (hasta
   // el 24/09 fue «Mi cuenta»). Va directo a esa web, en otra pestaña.
-  it('accesos: TelePASE externo, Autogestión a Telepeaje Plus y el interruptor', async () => {
+  it('accesos: TelePASE a su landing, Autogestión a Telepeaje Plus y el interruptor', async () => {
     const html = await render();
     // Desde el 01/10/2026 van destacados (AccesosDestacados.astro): TelePASE lleno de verde y con el nombre escrito como
     // lo escribe su marca, Autogestión con borde degradé.
-    // Desde el 04/12/2026 el botón va al sitio oficial de TelePASE (contacto.enlaces.telepase), como los demás enlaces
-    // a TelePASE del sitio. Del 08/10 al 04/12 fue a la adhesión de Telepeaje Plus, y hubo que sacarlo (pedido de la
-    // gerencia, por un reclamo de Seguridad Vial). En la barra no queda ningún enlace a esa adhesión.
-    const telepase = /<a href="https:\/\/www\.telepase\.com\.ar\/"[^>]*>/.exec(html)?.[0] ?? '';
+    // Desde el 21/12/2026 el botón va a la landing /telepase-box/ (marketing y la gerencia): una página de la web, en la
+    // misma pestaña. Del 08/10 al 04/12 fue a la adhesión de Telepeaje Plus, y hubo que sacarlo (pedido de la gerencia,
+    // por un reclamo de Seguridad Vial). En la barra no queda ningún enlace a esa adhesión.
+    const telepase = /<a href="\/telepase-box\/"[^>]*>/.exec(html)?.[0] ?? '';
     expect(html).not.toContain('telepeajeplus.com/Adhierase');
-    expect(telepase).toContain('target="_blank"');
     expect(telepase).toContain('acceso-telepase');
-    expect(telepase).toContain('aria-label="TelePASE (se abre en otra pestaña)"');
+    expect(telepase).not.toContain('target=');
+    expect(telepase).toContain('aria-label="TelePASE, cómo adherirte"');
     expect(html).toContain('<span class="etiqueta"><span class="marca-tele">Tele</span><span class="marca-pase">PASE</span></span>');
     const autogestion = /<a href="https:\/\/www\.telepeajeplus\.com\/Login"[^>]*>/.exec(html)?.[0] ?? '';
     expect(autogestion).toContain('target="_blank"');

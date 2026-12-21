@@ -22,6 +22,23 @@ Todo lo de la rama `web-actualizacion-2026-09` (Fases 0 a 6 del plan `docs/super
 
 ---
 
+## La landing de TelePASE (21 de diciembre) — mirá esto primero
+
+`/telepase-box/` es la landing que diseñó marketing para la campaña. **El botón «TelePASE» de la barra de arriba (y el del
+menú del celular) ahora lleva ahí**, en la misma pestaña. `/telepase/`, la del QR del folleto, es otra página y no cambió.
+
+- **El formulario está escondido** (pedido de marketing y la gerencia: por ahora se cuentan los clics). En su lugar va una
+  tarjeta con el botón «Quiero adherirme», que abre telepase.com.ar en otra pestaña. Para ponerlo hay que definir antes a
+  dónde llegan esos datos.
+- **Ningún enlace de la landing lleva a Telepeaje Plus** (pedido del 21/12): el pie del diseño traía «Autogestión» y se sacó.
+- **Los clics**, en Google Analytics, en Informes › Interacción › Eventos (en Tiempo real se ven en un minuto):
+  `landing_ir_a_telepase` (sale hacia telepase.com.ar: es el que importa), `landing_adherite_encabezado`,
+  `landing_quiero_mi_telepase` y `landing_ver_paso_a_paso`. Privacidad ya dice que se registran.
+- **Para los anuncios de Google**: `https://www.covicen.com.ar/telepase-box/` con `#pasos`, `#adherirme`, `#estaciones` y
+  `#preguntas-frecuentes`. Esos nombres no se cambian.
+- **En el celular**: el encabezado queda fijo, con las cuatro secciones en una fila que se desliza con el dedo.
+- **Preguntas frecuentes**: se abren y se cierran despacio, y el «+» pasa a «–».
+
 ## Horario y correo de atención al usuario (29 de octubre) — mirá esto primero
 
 Pedido de Covicen: «Horario de atención: de Lunes a Viernes de 08 a 18 horas. Correo electrónico:
