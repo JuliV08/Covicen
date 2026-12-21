@@ -1,23 +1,24 @@
 ---
-// TelePASE y Autogestión: los dos accesos que salen del sitio, destacados (pedido del 01/10/2026; estilos en
+// TelePASE y Autogestión, los dos accesos destacados (pedido del 01/10/2026; estilos en
 // global.css, «Accesos destacados»). Los usa la barra de arriba en escritorio y el menú en celular, así se ven igual.
 // «Autogestión» es la oficina virtual (la web de autogestión de Telepeaje Plus, definida el 25/09/2026) y aparece solo
 // si está cargado `contacto.enlaces.oficinaVirtual`. Los nombres accesibles empiezan con la palabra visible (WCAG
-// 2.5.3) y dicen que se abren en otra pestaña; el de Autogestión, además, a qué sitio lleva.
-import { ArrowUpRight, CircleUserRound, Tag } from '@lucide/astro';
+// 2.5.3); el de Autogestión, además, dice a qué sitio lleva y que se abre en otra pestaña.
+import { ArrowRight, ArrowUpRight, CircleUserRound, Tag } from '@lucide/astro';
 import type { Contacto } from '@/lib/datos/esquemas';
+import { ruta } from '@/lib/rutas';
 interface Props { contacto: Contacto; /** Clases de más para cada enlace (en el menú, la altura táctil de 44 px). */ clase?: string }
 const { contacto, clase } = Astro.props;
 const oficina = contacto.enlaces.oficinaVirtual;
-// El botón de TelePASE lleva al sitio oficial de TelePASE, como los demás enlaces a TelePASE del sitio. Del 08/10 al
-// 04/12/2026 llevó a la adhesión de Telepeaje Plus; se sacó por pedido de la gerencia, tras un reclamo de Seguridad
-// Vial. No volver a apuntarlo a `adhesionTelepase` sin que lo pida la gerencia.
-const telepase = contacto.enlaces.telepase;
+// Desde el 21/12/2026 el botón de TelePASE lleva a la landing /telepase-box/ (pedido de marketing y la gerencia), que
+// explica la adhesión y manda al sitio oficial de TelePASE. Es una página de la web: sin pestaña nueva y con la flecha
+// a la derecha. Del 08/10 al 04/12/2026 llevó a la adhesión de Telepeaje Plus; se sacó por pedido de la gerencia, tras
+// un reclamo de Seguridad Vial. No volver a apuntarlo ahí sin que lo pida la gerencia.
 ---
-<a href={telepase} class:list={['acceso-destacado acceso-telepase', clase]} rel="noopener noreferrer" target="_blank" aria-label="TelePASE (se abre en otra pestaña)">
+<a href={ruta('/telepase-box')} class:list={['acceso-destacado acceso-telepase', clase]} aria-label="TelePASE, cómo adherirte">
   <span class="ficha" aria-hidden="true"><Tag size={14} /></span>
   <span class="etiqueta"><span class="marca-tele">Tele</span><span class="marca-pase">PASE</span></span>
-  <ArrowUpRight size={14} class="flecha" aria-hidden="true" />
+  <ArrowRight size={14} class="flecha" aria-hidden="true" />
 </a>
 {oficina && (
   <a href={oficina} class:list={['acceso-destacado acceso-autogestion', clase]} rel="noopener noreferrer" target="_blank" aria-label="Autogestión de Telepeaje Plus (se abre en otra pestaña)">

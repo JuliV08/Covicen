@@ -47,8 +47,10 @@ const pagina = async (Pagina: unknown, url: string) =>
 const conTitulo = (tag: string) => /\bclass="[^"]*\btitulo\b/.test(tag);
 
 describe('el degradé llega a todos los títulos', () => {
+  // Menos la landing de TelePASE (21/12/2026): es una pieza de campaña con su propio diseño y su título va con los colores
+  // de marketing, sin el degradé de la web.
   it('todo <h1> escrito a mano lleva .titulo', () => {
-    const sin = fuentes('src', /\.astro$/).flatMap((f) =>
+    const sin = fuentes('src', /\.astro$/).filter((f) => !f.endsWith('telepase-box.astro')).flatMap((f) =>
       [...readFileSync(f, 'utf8').matchAll(/<h1\s[^>]*>/g)].filter((m) => !conTitulo(m[0])).map((m) => `${f}: ${m[0]}`));
     expect(sin).toEqual([]);
   });

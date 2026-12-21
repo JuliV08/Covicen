@@ -24,6 +24,16 @@ Este es el vault del proyecto (vive en el repo, viaja con el código). El punter
 - Manual de marca: `docs/marca/Logo Covicen 2.pdf` · Prompts de imágenes: `docs/marca/prompts-imagenes.md`
 
 ## Estado
+- **2026-12-21, la landing de TelePASE en producción (rama `landing-telepase-2026-12-21`)** — `/telepase-box/`, del diseño
+  de marketing (Figma «COVICEN · Landing TelePASE BOX»), aprobada por la gerencia. El botón «TelePASE» de la web lleva ahí.
+  - Vive fuera de `Base.astro`, con encabezado, pie y colores propios (`--tpb-*` en `tokens.css`), igual en los dos temas.
+  - Formulario escondido: se cuentan los clics (`data-evento` → `src/scripts/telepase-box.ts` → evento de Analytics por botón).
+    Para ponerlo falta definir a dónde llegan los datos.
+  - Sale solo hacia telepase.com.ar; **nada en la página lleva a Telepeaje Plus** (hay prueba). El QR del folleto
+    (`/telepase/`) es otra página y no se tocó.
+  - Textos adaptados: los que prometían el formulario y los dos que ofrecían pagar con billetes (regla de `verificar.ts`).
+  - **Sin resolver**: la landing dice «Evitá pagar el doble» y Medios de pago dice que con TelePASE se paga lo mismo que en
+    la vía; el tarifario publicado tiene un solo precio. Avisado el 14/12 y de nuevo al publicarla.
 - **2026-10-29, horario y correo de atención al usuario (rama `atencion-usuario-2026-10-29`)**
   - Pedido de Covicen: «Horario de atención: de Lunes a Viernes de 08 a 18 horas. Correo electrónico: atencionalusuario@covicen.com.ar». Se cargó `contacto.atencionUsuario` (en null desde septiembre, esperando que la casilla funcionara) y un dato nuevo, `contacto.horarioAtencion` («Lunes a viernes, de 8 a 18 h», escrito como el resto del sitio; **el 13/11/2026 el gerente lo cambió a «Lunes a viernes, de 6 a 18 h, excepto feriados»**, para el público y el 0800). Salen en el pie (columna Contacto), en la tarjeta «Atención al usuario» de Contacto y en la sección de contacto de la home; la tabla de canales de Emergencias dice el mismo horario para el 0800 y el correo.
   - **Cargar `atencionUsuario` no es solo mostrarlo**: también es adonde mandan los formularios propios. Asistencia en ruta quedó sin correo a propósito (ninguna casilla de oficina sirve para un auxilio de sábado a la noche): solo WhatsApp, y solo si se atiende las 24 h. Su aviso decía que el envío «se habilita con la toma de posesión», vencido desde el 7/10.

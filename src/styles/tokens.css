@@ -261,3 +261,20 @@ html[data-tema="claro"] {
     color-scheme: dark;
   }
 }
+
+/* Landing TelePASE BOX (/telepase-box/, 21/12/2026). Es una pieza de campaña con su propio diseño, aprobado por marketing
+   y la gerencia: colores fijos, medidos del diseño, que no cambian con el tema. Solo los usa src/pages/telepase-box.astro. */
+:root {
+  --tpb-tinta: #0B1526;
+  --tpb-texto: #4A5A70;
+  --tpb-blanco: #FFFFFF;
+  --tpb-fondo: #F4F7FA;
+  --tpb-borde: #DCE3EA;
+  --tpb-ficha: #EEF2F6;
+  --tpb-marino: #1F3F6B;
+  --tpb-cuadro: #2C5580;
+  --tpb-celeste: #78CDE6;
+  --tpb-verde: #13705F;
+  --tpb-verde-hover: #0E5A4C;
+  --tpb-rojo: #D2435A;
+}
