@@ -24,7 +24,7 @@ lugar aproximado de la traza, con lo que carga Operaciones en el sistema. El map
   Los de corte y precaución laten suave; con «reducir movimiento», quedan quietos.
 - **Lugar:** se interpola entre puntos de km conocido: los extremos de la ruta y las estaciones. Un tramo va en su punto
   medio. Si cae encima de una estación, el ícono se aparta hacia un costado de la ruta, con una línea fina a su punto.
-- **Agrupar:** se juntan los de la misma ruta que quedarían encimados. El grupo toma la gravedad más alta y el tipo del
+- **Agrupar:** se juntan los que quedarían encimados, también donde se cruzan dos rutas. El grupo toma la gravedad más alta y el tipo del
   aviso más grave; el número dice cuántos son. Los avisos no se borran ni se dan por repetidos: eso lo decide
   Operaciones en el panel.
 - **Detalle:** el ícono es un botón (toque, clic o teclado) que abre un cartel al lado del mapa: ruta, km, sentido, desde
