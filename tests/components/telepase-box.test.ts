@@ -42,8 +42,10 @@ describe('/telepase-box/, la landing de TelePASE', () => {
     for (const e of eventos) expect(e).toMatch(/^[a-z][a-z0-9_]{0,39}$/);
   });
 
-  it('carga Google Analytics una vez, sin anuncios, y deja gtag a mano para contar los clics', () => {
+  it('carga Google Analytics y Tag Manager una vez cada uno, con un solo arranque, sin anuncios, y deja gtag a mano para contar los clics', () => {
     expect(html.match(/googletagmanager\.com\/gtag\/js/g)?.length).toBe(1);
+    expect(html.match(/googletagmanager\.com\/gtm\.js\?id=GTM-[A-Z0-9]+"/g)?.length).toBe(1);
+    expect(html.match(/gtag\('js'/g)?.length).toBe(1);
     expect(html).toContain('window.gtag = function');
     expect(html).toContain("window.gtag('config', ga, { allow_google_signals: false, allow_ad_personalization_signals: false })");
   });

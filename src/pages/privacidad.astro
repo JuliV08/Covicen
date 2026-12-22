@@ -1,7 +1,7 @@
 ---
 import Base from '@/layouts/Base.astro';
 import Seccion from '@/components/ui/Seccion.astro';
-import { ID_GOOGLE_ANALYTICS, idAnalyticsActivo } from '@/lib/analitica';
+import { ID_GOOGLE_ANALYTICS, ID_TAG_MANAGER, idAnalyticsActivo, idTagManagerActivo } from '@/lib/analitica';
 import { config } from '@/lib/config';
 import { datos } from '@/lib/datos';
 import { ruta } from '@/lib/rutas';
@@ -32,6 +32,10 @@ const porCorreo = contacto.whatsapp.numero ? 'por WhatsApp o por correo' : 'por 
 // en el build de producción y con el ID cargado (lib/analitica.ts). Donde no se carga (Pages, la máquina de uno) la
 // política no lo nombra: diría algo que esa copia del sitio no hace.
 const analytics = idAnalyticsActivo(ID_GOOGLE_ANALYTICS, config.enProduccion) !== null;
+// Tag Manager (22/12/2026), el contenedor de las etiquetas de marketing. Por sí solo no guarda nada en el navegador, pero
+// lo que se publique adentro sí puede: una herramienta que guarde datos (un píxel de Meta, una etiqueta de Google Ads)
+// se nombra acá ANTES de publicarla en el contenedor. La política lo promete.
+const tagManager = idTagManagerActivo(ID_TAG_MANAGER, config.enProduccion) !== null;
 ---
 <Base titulo="Política de privacidad" descripcion="Cómo trata Covicen los datos personales que recibe por sus canales de contacto, según la Ley 25.326 de Protección de Datos Personales." migas={[{ nombre: 'Privacidad', href: '/privacidad' }]}>
   <Seccion nivel="h1" eyebrow="Privacidad" titulo="Qué datos recibimos y qué hacemos con ellos" class="pt-10">
@@ -53,7 +57,7 @@ const analytics = idAnalyticsActivo(ID_GOOGLE_ANALYTICS, config.enProduccion) !=
       {analytics && (
         <>
           <h2>Estadísticas de visitas</h2>
-          <p>Usamos Google Analytics para saber cuánta gente visita el sitio, qué páginas mira y desde dónde llega: un buscador, una red social, otro sitio o el código QR del folleto de TelePASE. Para eso guarda en tu navegador dos cookies con un número al azar, que duran dos años si no las borrás, y registra la página, los botones que tocás en la de TelePASE, el día y la hora, el tipo de dispositivo y de navegador, la ciudad aproximada y el sitio desde el que llegaste. Google conserva ese registro como máximo 14 meses. Covicen no ve tu nombre ni datos que te identifiquen, y no se usa para publicidad. Si no querés que se cuente tu visita, usá un bloqueador de rastreadores o, en la computadora, el <a href="https://tools.google.com/dlpage/gaoptout?hl=es" rel="noopener noreferrer" target="_blank" aria-label="Complemento de inhabilitación de Google Analytics (se abre en otra pestaña)">complemento de inhabilitación de Google Analytics</a>.</p>
+          <p>Usamos Google Analytics para saber cuánta gente visita el sitio, qué páginas mira y desde dónde llega: un buscador, una red social, otro sitio o el código QR del folleto de TelePASE. Para eso guarda en tu navegador dos cookies con un número al azar, que duran dos años si no las borrás, y registra la página, los botones que tocás en la de TelePASE, el día y la hora, el tipo de dispositivo y de navegador, la ciudad aproximada y el sitio desde el que llegaste. Google conserva ese registro como máximo 14 meses. Covicen no ve tu nombre ni datos que te identifiquen, y no se usa para publicidad. Si no querés que se cuente tu visita, usá un bloqueador de rastreadores o, en la computadora, el <a href="https://tools.google.com/dlpage/gaoptout?hl=es" rel="noopener noreferrer" target="_blank" aria-label="Complemento de inhabilitación de Google Analytics (se abre en otra pestaña)">complemento de inhabilitación de Google Analytics</a>.{tagManager && ' El sitio también carga Google Tag Manager, otro servicio de Google, que sirve para sumar herramientas de medición y por sí solo no guarda nada en tu navegador. Si se suma alguna, la vas a ver nombrada en esta página.'}</p>
         </>
       )}
       <h2>Ubicación</h2>
@@ -63,7 +67,7 @@ const analytics = idAnalyticsActivo(ID_GOOGLE_ANALYTICS, config.enProduccion) !=
       <h2>Canales de terceros</h2>
       {/* Bitrix24 con comillas invertidas (14/10/2026): con comillas simples, la variable de los formularios salía tal
           cual en la página publicada, con las llaves. */}
-      <p>{contacto.whatsapp.numero && 'WhatsApp es un servicio de Meta Platforms, con sus propias condiciones y política de privacidad. '}{crm && `Bitrix24, el sistema ${deFormularios}, tiene sus propias condiciones y política de privacidad. `}{analytics && 'Google Analytics es un servicio de Google, con sus propias condiciones y política de privacidad. '}El correo electrónico viaja por el proveedor que uses.</p>
+      <p>{contacto.whatsapp.numero && 'WhatsApp es un servicio de Meta Platforms, con sus propias condiciones y política de privacidad. '}{crm && `Bitrix24, el sistema ${deFormularios}, tiene sus propias condiciones y política de privacidad. `}{analytics && (tagManager ? 'Google Analytics y Google Tag Manager son servicios de Google, con sus propias condiciones y política de privacidad. ' : 'Google Analytics es un servicio de Google, con sus propias condiciones y política de privacidad. ')}El correo electrónico viaja por el proveedor que uses.</p>
       <h2>Tus derechos</h2>
       <p>Según la Ley 25.326 podés acceder, rectificar y suprimir tus datos. Escribinos por el canal de contacto{contacto.email.general ? ` o a ${contacto.email.general}` : ''}{contacto.lineaGratuita ? `, o llamá gratis al ${contacto.lineaGratuita}` : ''}. La Agencia de Acceso a la Información Pública, órgano de control de la ley, atiende denuncias por incumplimiento.</p>
       <h2>Conservación</h2>

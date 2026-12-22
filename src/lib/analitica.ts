@@ -15,3 +15,19 @@ export const esIdAnalytics = (id: string | null): id is string => id !== null &&
  *  página las lea de sus propios imports (y los tests puedan cambiarlas). */
 export const idAnalyticsActivo = (id: string | null, enProduccion: boolean): string | null =>
   enProduccion && esIdAnalytics(id) ? id : null;
+
+// Google Tag Manager (22/12/2026): el contenedor de marketing. Lo creó Juli y marketing arma ahí sus etiquetas. Va AL
+// LADO de Google Analytics y no en su lugar: Analytics sigue cargado directo desde el HTML, así las visitas y los clics
+// de la landing de TelePASE se cuentan aunque alguien rompa el contenedor. Por eso, adentro de Tag Manager no tiene que
+// haber una etiqueta de Google con el ID de Analytics: contaría todo dos veces. Mismas reglas que Analytics: solo en
+// producción, y un ID con otro formato no se publica. No va en /telepase/ (la del QR), que pasa enseguida a otra web.
+// Ojo: quien publica en el contenedor puede correr cualquier código en el sitio sin pasar por los tests ni por CI.
+export const ID_TAG_MANAGER: string | null = 'GTM-NZFL3F9R';
+
+/** Un ID de contenedor de Tag Manager: «GTM-» y de 4 a 10 letras mayúsculas o dígitos. Va adentro de la URL de un
+ *  <script>, como el de Analytics. */
+export const esIdTagManager = (id: string | null): id is string => id !== null && /^GTM-[A-Z0-9]{4,10}$/.test(id);
+
+/** El contenedor que de verdad se carga: uno válido y en producción. */
+export const idTagManagerActivo = (id: string | null, enProduccion: boolean): string | null =>
+  enProduccion && esIdTagManager(id) ? id : null;

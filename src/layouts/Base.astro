@@ -8,7 +8,7 @@ import Header from '@/components/Header.astro';
 import HiloRuta from '@/components/HiloRuta.astro';
 import Marquesina from '@/components/Marquesina.astro';
 import Seo from '@/components/Seo.astro';
-import { ID_GOOGLE_ANALYTICS, idAnalyticsActivo } from '@/lib/analitica';
+import { ID_GOOGLE_ANALYTICS, ID_TAG_MANAGER, idAnalyticsActivo, idTagManagerActivo } from '@/lib/analitica';
 import { config } from '@/lib/config';
 import { datos } from '@/lib/datos';
 import { absoluta } from '@/lib/rutas';
@@ -40,6 +40,7 @@ const sitio = config.sitio.replace(/^https?:\/\//, '');
 const impreso = new Date().toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' });
 // Google Analytics en toda la web (14/10/2026), solo en producción y con el ID válido (lib/analitica.ts).
 const ga = idAnalyticsActivo(ID_GOOGLE_ANALYTICS, config.enProduccion);
+const gtm = idTagManagerActivo(ID_TAG_MANAGER, config.enProduccion);
 ---
 <!doctype html>
 <html lang="es-AR" data-tema={temaInicial()}>
@@ -63,14 +64,20 @@ const ga = idAnalyticsActivo(ID_GOOGLE_ANALYTICS, config.enProduccion);
     </script>
     {/* Google Analytics: el script de Google, asíncrono, y la configuración. Sin señales de Google ni personalización
         de anuncios: el número sirve para contar, no para publicidad (la política de privacidad lo dice así). Los dos
-        quedan iguales de página en página, así que el ClientRouter no los vuelve a correr al navegar. */}
+        quedan iguales de página en página, así que el ClientRouter no los vuelve a correr al navegar.
+        Tag Manager (22/12/2026), el contenedor de las etiquetas de marketing, comparte con Analytics la cola
+        (`dataLayer`) y el arranque (`gtag('js')`): uno solo para los dos, como pide Google. Por qué va al lado de
+        Analytics y no en su lugar: lib/analitica.ts. Como el ClientRouter cambia de página sin recargar, el contenedor
+        arranca una vez por visita: una etiqueta que tenga que correr en cada página necesita el activador «Cambio en el
+        historial» (docs/guia-de-revision.md). */}
     {ga && <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${ga}`}></script>}
-    {ga && (
+    {gtm && <script is:inline async src={`https://www.googletagmanager.com/gtm.js?id=${gtm}`}></script>}
+    {(ga || gtm) && (
       <script is:inline define:vars={{ ga }}>
         window.dataLayer = window.dataLayer || [];
         function gtag() { window.dataLayer.push(arguments); }
         gtag('js', new Date());
-        gtag('config', ga, { allow_google_signals: false, allow_ad_personalization_signals: false });
+        if (ga) gtag('config', ga, { allow_google_signals: false, allow_ad_personalization_signals: false });
       </script>
     )}
     <ClientRouter />
