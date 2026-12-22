@@ -1,4 +1,4 @@
-# Incidentes en el mapa
+# La traza viva: rediseño del mapa, con los incidentes
 
 **Pedido del gerente (22/12/2026):** que en el mapa de la web aparezca un ícono donde se reporta un incidente, en el
 lugar aproximado de la traza, con lo que carga Operaciones en el sistema. El mapa se puede agrandar.
@@ -35,6 +35,52 @@ lugar aproximado de la traza, con lo que carga Operaciones en el sistema. El map
   cinta comparten el mismo pedido.
 - **Si el sistema no responde:** no hay íconos y el mapa dice «No pudimos consultar los incidentes. Emergencias: 140».
   Nunca afirma que la ruta está libre. Un aviso sin km no va al mapa; sigue en la lista de «El tramo» y en la cinta.
+
+## La traza viva (22/12/2026, segunda vuelta)
+
+**Pedido de Juli:** «va a tener un rediseño importante, siguiendo el estilo original del auto que va y viene; más
+detalles, animaciones espectaculares y llamativo, sin opacar ni interrumpir a la vista rápida, comprensible para alguien
+de 18 y para un adulto de más de 60. Inventá vos todo, no te sientas limitado en creatividad». El diseño queda a criterio
+de quien construye; Juli lo mira antes de publicar. Los incidentes siguen como arriba, salvo lo que esto cambia.
+
+**Idea:** el auto se ve desde arriba, así que el mapa entero pasa a ser una maqueta vista desde arriba.
+
+**Tres planos, y el de atrás nunca compite con el de adelante:**
+1. *Paisaje* (contraste bajo, sin texto): campos en parcelas, río Paraná al este, sierras cerca de Córdoba, arboledas,
+   silos, manzanas de las ciudades. Decorativo, `aria-hidden`.
+2. *Ruta* (contraste medio): asfalto con banquina, línea central y bordes. Tránsito chico, autos y camiones, en los dos
+   sentidos.
+3. *Información* (contraste alto): escudos de ruta, ciudades, estaciones e incidentes. Letra de 14 px o más en pantalla.
+
+**Día y noche con el tema:** claro, de día, con sombras de nubes; oscuro, de noche, con faros y ventanas encendidas.
+Todos los colores salen de variables del tema.
+
+**Estaciones:** un peaje visto desde arriba, con techo y barrera. La barrera se levanta cuando pasa el auto de Covicen. Se
+mantiene el código de siempre: verde lleno, cobra hoy; amarillo hueco, próxima.
+
+**El auto:** viaja como hasta ahora al tocar una estación. Se suma «Recorrer» por ruta: va de punta a punta. Al elegir un
+incidente, va hasta ahí y frena antes.
+
+**Incidentes:** además del ícono con número, conos y una baliza sobre el asfalto. El ícono está siempre por encima de
+todo menos del cartel abierto.
+
+**Celular (hoy: 293 px de ancho, nombres ilegibles, estaciones imposibles de tocar):** mapa más alto y una cámara que
+sigue a lo elegido, con «Ver todo» para alejar. Los rótulos mantienen su tamaño en pantalla con cualquier acercamiento.
+Debajo, las estaciones como botones: nadie depende de acertarle a un punto.
+
+**Entrada, una sola vez:** se tiende el asfalto, aparecen las ciudades y las estaciones, y arranca el tránsito.
+
+**Reglas que no se negocian:**
+- Botón «Pausar animación» a la vista (WCAG 2.2.2); con «reducir movimiento», arranca quieto. Fuera de pantalla o con la
+  pestaña oculta, todo se detiene.
+- Solo se animan `transform` y `opacity`; la cámara es la única excepción.
+- Sin JavaScript se ve la maqueta completa y cada estación enlaza a su página.
+- Zona de toque de 44 px o más. Nada se comunica solo por color.
+- Sin bibliotecas nuevas. El dibujo sale de `tramo.json`: si Covicen suma una estación, aparece sola.
+
+**Orden de trabajo:** (1) posición por km y agrupación, con pruebas; (2) paisaje, ruta y estaciones; (3) tránsito, barrera,
+cámara, recorrido y pausa; (4) incidentes y cartel en los dos mapas; (5) controles, medición en 320, 375, 768, 1024,
+1280 y 1440 px en los dos temas, y revisión de Juli.
 
 ## Fuera de alcance
 
