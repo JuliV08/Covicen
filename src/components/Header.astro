@@ -5,7 +5,8 @@ import Atencion0800 from '@/components/Atencion0800.astro';
 import BarraSuperior from '@/components/BarraSuperior.astro';
 import InterruptorTema from '@/components/InterruptorTema.astro';
 import Logotipo from '@/components/marca/Logotipo.astro';
-import BotonInstagram from '@/components/ui/BotonInstagram.astro';
+import BotonRed from '@/components/ui/BotonRed.astro';
+import { redesConBoton } from '@/lib/redes';
 import type { Contacto } from '@/lib/datos/esquemas';
 import { paginaPublicada } from '@/lib/paginas';
 import { ruta } from '@/lib/rutas';
@@ -86,7 +87,7 @@ const telHref = `tel:${tel.replace(/[^\d+]/g, '')}`;
 
   <nav id="menu-mobile" popover class="menu-mobile" aria-label="Menú">
     <div class="flex items-center justify-between border-b border-borde p-5">
-      <div class="flex items-center gap-3"><span class="eyebrow">Menú</span>{contacto.redes.instagram && <BotonInstagram url={contacto.redes.instagram} class="inline-flex h-11 w-11" />}<InterruptorTema class="inline-flex h-11 w-11" /></div>
+      <div class="flex items-center gap-3"><span class="eyebrow">Menú</span><InterruptorTema class="inline-flex h-11 w-11" /></div>
       <button type="button" class="inline-flex h-11 w-11 items-center justify-center rounded-md border border-borde hover:bg-superficie" popovertarget="menu-mobile" popovertargetaction="hide" aria-label="Cerrar menú">
         <X size={22} aria-hidden="true" />
       </button>
@@ -96,6 +97,8 @@ const telHref = `tel:${tel.replace(/[^\d+]/g, '')}`;
     <div class="flex flex-wrap gap-3 border-b border-borde p-4">
       <Atencion0800 {contacto} clase="min-h-11 w-full justify-center" />
       <AccesosDestacados {contacto} clase="min-h-11" />
+      {/* Las redes, en su propia fila (22/12/2026): con tres, al lado de «Menú» no entraban en un celular angosto. */}
+      {redesConBoton(contacto.redes).length > 0 && <div class="flex w-full gap-3">{redesConBoton(contacto.redes).map((r) => <BotonRed {...r} class="inline-flex h-11 flex-1" />)}</div>}
     </div>
     <ul class="flex flex-col p-3">
       {[...items, ...nosotros, { nombre: 'Contacto', href: '/contacto' }, { nombre: 'Preguntas frecuentes', href: '/preguntas-frecuentes' }].map((i) => (

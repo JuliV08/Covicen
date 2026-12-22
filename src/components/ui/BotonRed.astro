@@ -1,0 +1,10 @@
+---
+// Una red oficial de Covicen como botón de ícono (Instagram, 18/12/2026; Facebook y LinkedIn, 22/12/2026): en la barra de
+// arriba, al lado del interruptor de tema, y en el menú del celular. En la fila principal del header no entra: a 1024 px
+// logo, menú y 140 dejan 21 px libres (BarraSuperior.astro). El display y el tamaño los pone quien lo usa.
+import GlifoRed from '@/components/ui/GlifoRed.astro';
+import type { RedConGlifo } from '@/lib/redes';
+interface Props { red: RedConGlifo; nombre: string; url: string; class?: string }
+const { red, nombre, url, class: clase = '' } = Astro.props;
+---
+<a href={url} class:list={['items-center justify-center rounded-md border border-borde text-texto no-underline transition-colors hover:border-borde-fuerte hover:bg-superficie', clase]} rel="noopener noreferrer" target="_blank" aria-label={`${nombre} de Covicen (se abre en otra pestaña)`}><GlifoRed {red} /></a>

@@ -1,9 +1,0 @@
----
-// El Instagram oficial de Covicen como botón de ícono (18/12/2026): en la barra de arriba, al lado del interruptor de
-// tema, y en el menú del celular. En la fila principal del header no entra: a 1024 px logo, menú y 140 dejan 21 px
-// libres (BarraSuperior.astro). Como InterruptorTema, el display y el tamaño los pone quien lo usa.
-import GlifoInstagram from '@/components/ui/GlifoInstagram.astro';
-interface Props { url: string; class?: string }
-const { url, class: clase = '' } = Astro.props;
----
-<a href={url} class:list={['items-center justify-center rounded-md border border-borde text-texto no-underline transition-colors hover:border-borde-fuerte hover:bg-superficie', clase]} rel="noopener noreferrer" target="_blank" aria-label="Instagram de Covicen (se abre en otra pestaña)"><GlifoInstagram /></a>
