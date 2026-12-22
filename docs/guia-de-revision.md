@@ -22,6 +22,26 @@ Todo lo de la rama `web-actualizacion-2026-09` (Fases 0 a 6 del plan `docs/super
 
 ---
 
+## Google Tag Manager de marketing (22 de diciembre) — mirá esto primero
+
+Marketing pidió instalar su contenedor de Tag Manager (`GTM-NZFL3F9R`) para armar sus propias etiquetas. Va en todas las
+páginas del sitio publicado y en la landing de TelePASE. No va en `/telepase/` (la del QR del folleto, que pasa enseguida
+a otra web), ni en Pages, ni en la máquina de uno.
+
+- **Google Analytics sigue igual, cargado directo**: las visitas y los clics de la landing se cuentan aunque se rompa el
+  contenedor. Por eso **adentro de Tag Manager no tiene que haber una etiqueta de Google con `G-MSL9JZ23H0`**: contaría
+  todo dos veces.
+- **El sitio cambia de página sin recargar** (menos la landing): una etiqueta que tenga que correr en cada página necesita
+  también el activador «Cambio en el historial».
+- **Para medir los botones de la landing en otra herramienta**: activador «Clic: solo enlaces», con «Click Element» que
+  coincida con el selector CSS `[data-evento="landing_ir_a_telepase"]` (o el nombre de cualquiera de los otros tres).
+- **Privacidad** nombra Tag Manager y promete nombrar cualquier herramienta que se sume por ahí. Hoy dice que la medición
+  no se usa para publicidad: un píxel de Meta o una etiqueta de Google Ads tiene que entrar en la política ANTES de
+  publicarse en el contenedor.
+- **Quien publica en el contenedor puede correr cualquier código en www.covicen.com.ar**, sin pasar por los tests ni por
+  CI. Conviene que el permiso de «Publicar» lo tenga una sola persona.
+- **Cómo probarlo**: en Tag Manager, «Vista previa» con `https://www.covicen.com.ar/` (con www).
+
 ## La landing de TelePASE (21 de diciembre) — mirá esto primero
 
 `/telepase-box/` es la landing que diseñó marketing para la campaña. **El botón «TelePASE» de la barra de arriba (y el del

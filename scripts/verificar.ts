@@ -40,7 +40,7 @@ import { numero } from '../src/lib/formato.ts';
 import { tramoDelArmado } from './lib/datos-del-armado.ts';
 import { baseDe, sitioDe } from '../src/lib/direcciones.ts';
 import { esIndexable, esProduccion } from '../src/lib/indexacion.ts';
-import { ID_GOOGLE_ANALYTICS, idAnalyticsActivo } from '../src/lib/analitica.ts';
+import { ID_GOOGLE_ANALYTICS, ID_TAG_MANAGER, idAnalyticsActivo, idTagManagerActivo } from '../src/lib/analitica.ts';
 
 const env = loadEnv(process.env.NODE_ENV ?? 'production', process.cwd(), '');
 // El sitio y la base, con la regla de src/lib/direcciones.ts: la misma que usa el armado.
@@ -54,6 +54,7 @@ const indexable = esIndexable({ sitioCompleto, sitio: env.PUBLIC_SITE_URL ?? '',
 // Google Analytics: en toda página del build de producción, y en ninguna fuera de él (14/10/2026). Misma regla que el sitio.
 const enProduccion = esProduccion({ sitioCompleto, sitio: env.PUBLIC_SITE_URL ?? '' });
 const gaActivo = idAnalyticsActivo(ID_GOOGLE_ANALYTICS, enProduccion);
+const gtmActivo = idTagManagerActivo(ID_TAG_MANAGER, enProduccion);
 // ¿Este build va a parar a un hosting, o es alguien compilando en su máquina? `CI` lo pone GitHub Actions;
 // `AWS_APP_ID`, el build de Amplify. Sirve para exigir cosas que en local serían molestas y afuera son errores.
 const hospedado = Boolean(process.env.CI || process.env.AWS_APP_ID);
@@ -92,6 +93,8 @@ const largoDelTramo = tramo ? numero(tramo.km) : null;
 const dichoElLargo = largoDelTramo ? new RegExp(`\\b${largoDelTramo.replace(/\./g, '\\.')}\\b`) : null;
 // La puerta del QR del folleto de TelePASE (14/10/2026): no se indexa nunca.
 const SIN_INDEXAR = ['telepase/index.html'];
+// /telepase/ tampoco lleva Tag Manager: pasa enseguida a otra web y no le da tiempo a nada (22/12/2026).
+const SIN_TAG_MANAGER = ['telepase/index.html'];
 // EXCEPCIÓN a PROHIBIDOS_USUARIO: /responsabilidad-civil/, donde la normativa ES el contenido (ver scripts/lib/reglas.ts).
 const SIN_PLIEGO = (nombre: string) => !nombre.startsWith('responsabilidad-civil');
 // 16d (abajo). Los avisos de muestra del estado de la traza, que no pueden llegar a ninguna página.
@@ -202,6 +205,14 @@ for (const ruta of paginas) {
   const cargasGa = (html.match(/googletagmanager\.com\/gtag\/js/g) ?? []).length;
   if (gaActivo && (cargasGa !== 1 || !html.includes(`gtag/js?id=${gaActivo}`))) fallo(`${nombre}: Google Analytics tiene que cargarse una vez, con ${gaActivo} (se carga ${cargasGa})`);
   if (!gaActivo && /googletagmanager\.com|google-analytics\.com/.test(html)) fallo(`${nombre}: carga Google Analytics fuera del build de producción`);
+  // 7b, Tag Manager (22/12/2026): en producción, una vez en cada página menos /telepase/; fuera de producción, en ninguna
+  // (además de la línea de arriba). Y un solo arranque (`gtag('js')`) aunque estén los dos: dos arranques dispararían dos
+  // veces las etiquetas del contenedor que van con cada página.
+  const cargasGtm = (html.match(/googletagmanager\.com\/gtm\.js/g) ?? []).length;
+  const gtmEsperado = gtmActivo !== null && !SIN_TAG_MANAGER.includes(nombre);
+  if (gtmEsperado && (cargasGtm !== 1 || !html.includes(`gtm.js?id=${gtmActivo}`))) fallo(`${nombre}: Tag Manager tiene que cargarse una vez, con ${gtmActivo} (se carga ${cargasGtm})`);
+  if (!gtmEsperado && cargasGtm > 0) fallo(`${nombre}: carga Tag Manager donde no va`);
+  if ((html.match(/gtag\(\s*['"]js['"]/g) ?? []).length > 1) fallo(`${nombre}: arranca Google más de una vez (gtag('js'))`);
   // 7c. Nada de variables sin reemplazar en lo que se lee (la historia, en scripts/lib/reglas.ts). La expresión va sin
   // `g` en el archivo de reglas; para recorrerlas todas con matchAll hace falta una copia con `g`.
   for (const m of plano.matchAll(new RegExp(VARIABLE_SIN_REEMPLAZAR, 'g'))) fallo(`${nombre}: muestra una variable sin reemplazar → ${m[0]}`);

@@ -24,6 +24,18 @@ Este es el vault del proyecto (vive en el repo, viaja con el código). El punter
 - Manual de marca: `docs/marca/Logo Covicen 2.pdf` · Prompts de imágenes: `docs/marca/prompts-imagenes.md`
 
 ## Estado
+- **2026-12-22, Google Tag Manager de marketing (rama `gtm-2026-12-22`)**: el contenedor `GTM-NZFL3F9R` (lo creó Juli;
+  marketing arma ahí sus etiquetas).
+  - **Al lado de Analytics, no en su lugar**: GA4 sigue cargado directo (`Base.astro` y la landing) y comparte con el
+    contenedor la cola (`dataLayer`) y un solo `gtag('js')`. Así las visitas y los clics de la landing no dependen de lo
+    que se haga en el contenedor. Regla para marketing: ninguna etiqueta de Google con `G-MSL9JZ23H0` adentro (contaría
+    doble).
+  - Solo en producción, una vez por página, menos `/telepase/` (el QR pasa enseguida a otra web). `verificar.ts` (7b) lo
+    controla, y también que haya un solo arranque. El ID, en `src/lib/analitica.ts`.
+  - **ClientRouter**: el contenedor arranca una vez por visita; las etiquetas que van con cada página necesitan el
+    activador «Cambio en el historial».
+  - **Riesgo**: quien publica en el contenedor corre cualquier código en www.covicen.com.ar sin tests ni CI. La política
+    de privacidad nombra Tag Manager y promete nombrar lo que se sume (un píxel de Meta, Google Ads) antes de publicarlo.
 - **2026-12-21, la landing de TelePASE en producción (rama `landing-telepase-2026-12-21`)** — `/telepase-box/`, del diseño
   de marketing (Figma «COVICEN · Landing TelePASE BOX»), aprobada por la gerencia. El botón «TelePASE» de la web lleva ahí.
   - Vive fuera de `Base.astro`, con encabezado, pie y colores propios (`--tpb-*` en `tokens.css`), igual en los dos temas.

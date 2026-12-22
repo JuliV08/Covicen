@@ -26,7 +26,7 @@ import logoColor from '@/assets/telepase-box/logo-covicen-color.png';
 import logoBox from '@/assets/telepase-box/logo-telepase-box.png';
 import fotoOficina from '@/assets/telepase-box/oficina-telepase.jpg';
 import Seo from '@/components/Seo.astro';
-import { ID_GOOGLE_ANALYTICS, idAnalyticsActivo } from '@/lib/analitica';
+import { ID_GOOGLE_ANALYTICS, ID_TAG_MANAGER, idAnalyticsActivo, idTagManagerActivo } from '@/lib/analitica';
 import { config } from '@/lib/config';
 import { datos } from '@/lib/datos';
 import { cabinaOperativa, type Cabina } from '@/lib/datos/esquemas';
@@ -36,6 +36,7 @@ import { cantidad, enumerar, horaSinCorte, sinCortes } from '@/lib/texto';
 
 const [empresa, contacto, tramo] = await Promise.all([datos.empresa(), datos.contacto(), datos.tramo()]);
 const ga = idAnalyticsActivo(ID_GOOGLE_ANALYTICS, config.enProduccion);
+const gtm = idTagManagerActivo(ID_TAG_MANAGER, config.enProduccion);
 const ahora = new Date();
 const sitio = config.sitio.replace(/^https?:\/\//, '');
 const impreso = ahora.toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' });
@@ -82,14 +83,16 @@ const preguntas = [
     <Seo titulo="Adherite a TelePASE" descripcion="Adherite a TelePASE en tres pasos y pasá por los peajes de Covicen sin frenar. Cómo se hace, qué necesitás y en qué estaciones funciona." jsonLd={[]} tipo="website" {empresa} {contacto} {tramo} />
     <link rel="preload" href={archivoItalica} as="font" type="font/woff2" crossorigin />
     {/* Google Analytics, con la misma configuración que Base.astro (sin señales de Google ni anuncios). Acá `gtag` queda
-        en `window`: lo usa scripts/telepase-box.ts para contar los clics. */}
+        en `window`: lo usa scripts/telepase-box.ts para contar los clics. Tag Manager, como en
+        Base.astro. */}
     {ga && <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${ga}`}></script>}
-    {ga && (
+    {gtm && <script is:inline async src={`https://www.googletagmanager.com/gtm.js?id=${gtm}`}></script>}
+    {(ga || gtm) && (
       <script is:inline define:vars={{ ga }}>
         window.dataLayer = window.dataLayer || [];
         window.gtag = function gtag() { window.dataLayer.push(arguments); };
         window.gtag('js', new Date());
-        window.gtag('config', ga, { allow_google_signals: false, allow_ad_personalization_signals: false });
+        if (ga) window.gtag('config', ga, { allow_google_signals: false, allow_ad_personalization_signals: false });
       </script>
     )}
     <noscript><style>.revelar, .escalonar > * { opacity: 1 !important; transform: none !important; }</style></noscript>

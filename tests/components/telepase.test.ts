@@ -12,10 +12,10 @@ import { fuenteLocalJson } from '@/lib/datos/fuentes/local-json';
 
 // El ID, la indexación y si el build es el de producción cambian por caso. Se leen con un getter porque las páginas los
 // leen al renderizar: así no hace falta volver a cargar los módulos (cargar el sitio entero por caso pasaba los 5 s).
-const caso = vi.hoisted(() => ({ id: null as string | null, indexable: undefined as boolean | undefined, enProduccion: true }));
+const caso = vi.hoisted(() => ({ id: null as string | null, gtm: null as string | null, indexable: undefined as boolean | undefined, enProduccion: true }));
 vi.mock('@/lib/analitica', async (original) => {
   const real = await original<typeof import('@/lib/analitica')>();
-  return { ...real, get ID_GOOGLE_ANALYTICS() { return caso.id; } };
+  return { ...real, get ID_GOOGLE_ANALYTICS() { return caso.id; }, get ID_TAG_MANAGER() { return caso.gtm; } };
 });
 vi.mock('@/lib/config', async (original) => {
   const { config } = await original<typeof import('@/lib/config')>();
@@ -27,7 +27,7 @@ vi.mock('@/lib/config', async (original) => {
     },
   };
 });
-afterEach(() => { caso.id = null; caso.indexable = undefined; caso.enProduccion = true; });
+afterEach(() => { caso.id = null; caso.gtm = null; caso.indexable = undefined; caso.enProduccion = true; });
 
 const render = async (Pagina: unknown, url: string) =>
   (await AstroContainer.create()).renderToString(Pagina as never, { request: new Request(`https://covicen.test${url}`) });
@@ -129,5 +129,57 @@ describe('Google Analytics en toda la web', () => {
     expect(politica).toContain('Google Analytics es un servicio de Google');
     // Un clic desde la política a la página del QR contaría como una visita del folleto.
     expect(politica).not.toContain('href="/telepase/"');
+  });
+});
+
+// 22/12/2026: el contenedor de Tag Manager de marketing, al lado de Analytics (por qué, en lib/analitica.ts).
+const cargasDeTagManager = (html: string) => (html.match(/googletagmanager\.com\/gtm\.js/g) ?? []).length;
+const arranques = (html: string) => (html.match(/gtag\('js'/g) ?? []).length;
+
+describe('Google Tag Manager, el contenedor de marketing', () => {
+  it('en producción, cada página lo carga una vez, al lado de Analytics y con un solo arranque', async () => {
+    caso.id = 'G-TEST12345';
+    caso.gtm = 'GTM-TEST123';
+    const html = await privacidad();
+    expect(cargasDeTagManager(html)).toBe(1);
+    expect(html).toContain('src="https://www.googletagmanager.com/gtm.js?id=GTM-TEST123"');
+    expect(cargasDeGoogle(html)).toBe(1);
+    // Dos arranques dispararían dos veces las etiquetas del contenedor que van con cada página.
+    expect(arranques(html)).toBe(1);
+  });
+
+  it('sin Analytics, el contenedor arranca igual: sin `gtag(\'js\')` no dispara nada', async () => {
+    caso.gtm = 'GTM-TEST123';
+    const html = await privacidad();
+    expect(cargasDeTagManager(html)).toBe(1);
+    expect(cargasDeGoogle(html)).toBe(0);
+    expect(arranques(html)).toBe(1);
+  });
+
+  it('no va en /telepase/, que pasa enseguida a la adhesión', async () => {
+    caso.id = 'G-TEST12345';
+    caso.gtm = 'GTM-TEST123';
+    expect(cargasDeTagManager(await telepase())).toBe(0);
+  });
+
+  it('en Pages o en la máquina de uno no se carga, y un ID con otro formato no se publica', async () => {
+    caso.gtm = 'GTM-TEST123';
+    caso.enProduccion = false;
+    expect(cargasDeTagManager(await privacidad())).toBe(0);
+    caso.enProduccion = true;
+    caso.gtm = 'GTM-abc"><script>';
+    const html = await privacidad();
+    expect(html).not.toContain('googletagmanager');
+    expect(html).not.toContain('GTM-abc');
+  });
+
+  it('la política de privacidad lo nombra y promete nombrar lo que se sume por ahí', async () => {
+    caso.id = 'G-TEST12345';
+    caso.gtm = 'GTM-TEST123';
+    const politica = await privacidad();
+    expect(politica).toContain('El sitio también carga Google Tag Manager, otro servicio de Google');
+    expect(politica).toContain('por sí solo no guarda nada en tu navegador. Si se suma alguna, la vas a ver nombrada en esta página.');
+    expect(politica).toContain('Google Analytics y Google Tag Manager son servicios de Google');
+    expect(politica).toContain('no se usa para publicidad');
   });
 });
