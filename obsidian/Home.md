@@ -24,6 +24,9 @@ Este es el vault del proyecto (vive en el repo, viaja con el código). El punter
 - Manual de marca: `docs/marca/Logo Covicen 2.pdf` · Prompts de imágenes: `docs/marca/prompts-imagenes.md`
 
 ## Estado
+- **2026-12-22, Facebook y LinkedIn oficiales (rama `redes-2026-12-22`)**: al lado de Instagram en la barra de arriba, en
+  el menú del celular (fila propia: con tres no entraban al lado de «Menú») y en el pie. Las cuentas viven en
+  `contacto.json`; el orden y qué redes llevan botón, en `src/lib/redes.ts`; los dibujos, en `GlifoRed.astro`.
 - **2026-12-22, Google Tag Manager de marketing (rama `gtm-2026-12-22`)**: el contenedor `GTM-NZFL3F9R` (lo creó Juli;
   marketing arma ahí sus etiquetas).
   - **Al lado de Analytics, no en su lugar**: GA4 sigue cargado directo (`Base.astro` y la landing) y comparte con el

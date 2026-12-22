@@ -136,4 +136,20 @@ describe('BarraSuperior: Instagram', () => {
     const html = await c.renderToString(BarraSuperior, { props: { contacto } });
     expect(html).not.toContain('instagram.com');
   });
+  // 22/12/2026: se suman Facebook y LinkedIn, en ese orden.
+  it('las tres redes oficiales, en orden y cada una con su nombre', async () => {
+    const html = await render();
+    const lugares = ['Instagram', 'Facebook', 'LinkedIn'].map((n) => html.indexOf(`aria-label="${n} de Covicen (se abre en otra pestaña)"`));
+    expect(lugares[0]).toBeGreaterThan(-1);
+    expect(lugares).toEqual([...lugares].sort((a, b) => a - b));
+    expect(html).toContain('href="https://www.facebook.com/profile.php?id=61596666342969"');
+    expect(html).toContain('href="https://www.linkedin.com/company/covicen-peajes/"');
+  });
+  it('con una sola cargada, sale esa sola', async () => {
+    const c = await AstroContainer.create();
+    const contacto = { ...(await fuenteLocalJson.contacto()), redes: { linkedin: 'https://www.linkedin.com/company/covicen-peajes/' } };
+    const html = await c.renderToString(BarraSuperior, { props: { contacto } });
+    expect(html).toContain('LinkedIn de Covicen');
+    expect(html).not.toContain('Facebook de Covicen');
+  });
 });

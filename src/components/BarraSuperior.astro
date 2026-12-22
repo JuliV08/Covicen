@@ -6,22 +6,25 @@
 // Desde el 01/10/2026 TelePASE y Autogestión van destacados (components/AccesosDestacados.astro).
 // Desde el 05/10 la línea 0800 va a la izquierda, espejando a los accesos de la derecha («que quede simétrico»). En la
 // fila principal no entra: a 1024 px logo, menú y 140 ya dejan 21 px libres entre bloques.
-// Desde el 18/12/2026, el Instagram oficial de Covicen va al lado del interruptor (components/ui/BotonInstagram.astro).
+// Desde el 18/12/2026, las redes oficiales van al lado del interruptor (components/ui/BotonRed.astro): primero Instagram
+// y, desde el 22/12, también Facebook y LinkedIn.
 import AccesosDestacados from '@/components/AccesosDestacados.astro';
 import Atencion0800 from '@/components/Atencion0800.astro';
 import InterruptorTema from '@/components/InterruptorTema.astro';
-import BotonInstagram from '@/components/ui/BotonInstagram.astro';
+import BotonRed from '@/components/ui/BotonRed.astro';
+import { redesConBoton } from '@/lib/redes';
 import type { Contacto } from '@/lib/datos/esquemas';
 interface Props { contacto: Contacto }
 const { contacto } = Astro.props;
+const redes = redesConBoton(contacto.redes);
 ---
 <div class="barra-superior hidden h-10 border-b border-borde bg-fondo-2 text-sm lg:block">
   <div class="contenedor flex h-full items-center justify-between gap-4">
     <div class="flex items-center"><Atencion0800 {contacto} /></div>
     <nav aria-label="Accesos" class="flex shrink-0 items-center gap-2">
       <AccesosDestacados {contacto} />
-      {contacto.redes.instagram && <BotonInstagram url={contacto.redes.instagram} class="ml-1 inline-flex h-8 w-8" />}
-      <InterruptorTema class:list={['inline-flex h-8 w-8', { 'ml-1': !contacto.redes.instagram }]} />
+      {redes.map((r, i) => <BotonRed {...r} class={i === 0 ? 'ml-1 inline-flex h-8 w-8' : 'inline-flex h-8 w-8'} />)}
+      <InterruptorTema class:list={['inline-flex h-8 w-8', { 'ml-1': redes.length === 0 }]} />
     </nav>
   </div>
 </div>

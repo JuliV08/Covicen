@@ -4,7 +4,8 @@ import { ArrowRight, Phone } from '@lucide/astro';
 import Atencion0800 from '@/components/Atencion0800.astro';
 import Correo from '@/components/ui/Correo.astro';
 import Logotipo from '@/components/marca/Logotipo.astro';
-import GlifoInstagram from '@/components/ui/GlifoInstagram.astro';
+import GlifoRed from '@/components/ui/GlifoRed.astro';
+import { tieneGlifo } from '@/lib/redes';
 import type { Contacto, Empresa, Tramo } from '@/lib/datos/esquemas';
 import { fechaHoraLarga } from '@/lib/formato';
 import { enlacesInstitucionales, logoInstitucional, redFederal } from '@/lib/institucional';
@@ -32,8 +33,8 @@ const urlPoliza = empresa.polizaRc?.url ?? null;
 // Se abre en otra pestaña: con el ClientRouter, un enlace sin target bajaría el PDF por fetch para recargar después.
 const poliza = urlPoliza ? (urlPoliza.startsWith('/') ? ruta(urlPoliza) : urlPoliza) : null;
 const sitios = enlacesInstitucionales.map((e) => ({ ...e, logo: logoInstitucional(e.id) }));
-// Lucide retiró los íconos de marcas: las redes van por nombre. Desde el 18/12/2026 (la cuenta oficial de Instagram),
-// Instagram suma su glifo, dibujado con el trazo de los demás íconos (components/ui/GlifoInstagram.astro).
+// Las redes van por nombre. Instagram (18/12/2026), Facebook y LinkedIn (22/12/2026) suman su glifo, dibujado con el trazo
+// de los demás íconos porque Lucide retiró los de marcas (components/ui/GlifoRed.astro).
 const redes = [['instagram', 'Instagram'], ['facebook', 'Facebook'], ['linkedin', 'LinkedIn'], ['youtube', 'YouTube'], ['x', 'X']] as const;
 const ahora = new Date();
 const actualizado = fechaHoraLarga(ahora);
@@ -50,7 +51,7 @@ const actualizado = fechaHoraLarga(ahora);
       {(Object.keys(contacto.redes).length > 0) && (
         <ul class="mt-5 flex flex-wrap gap-2" aria-label="Redes sociales">
           {redes.map(([clave, nombre]) => contacto.redes[clave] && (
-            <li><a href={contacto.redes[clave]} class="inline-flex h-9 items-center gap-2 rounded-md border border-borde px-3 text-sm font-semibold text-texto-2 no-underline hover:border-borde-fuerte hover:bg-superficie hover:text-texto" rel="noopener noreferrer" target="_blank" aria-label={`${nombre} (se abre en otra pestaña)`}>{clave === 'instagram' && <GlifoInstagram tamano={16} />}{nombre}</a></li>
+            <li><a href={contacto.redes[clave]} class="inline-flex h-9 items-center gap-2 rounded-md border border-borde px-3 text-sm font-semibold text-texto-2 no-underline hover:border-borde-fuerte hover:bg-superficie hover:text-texto" rel="noopener noreferrer" target="_blank" aria-label={`${nombre} (se abre en otra pestaña)`}>{tieneGlifo(clave) && <GlifoRed red={clave} tamano={16} />}{nombre}</a></li>
           ))}
         </ul>
       )}

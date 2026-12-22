@@ -1,0 +1,9 @@
+---
+// Los glifos de las redes oficiales (Instagram, 18/12/2026; Facebook y LinkedIn, 22/12/2026). Lucide retiró los íconos de
+// marcas: van dibujados acá con el mismo trazo que el resto de los íconos del sitio (24 px de lienzo, línea de 2, puntas
+// redondas), para que no desentonen al lado del sol, la luna o el teléfono. Son decorativos: el nombre lo lleva el enlace.
+import type { RedConGlifo } from '@/lib/redes';
+interface Props { red: RedConGlifo; tamano?: number; class?: string }
+const { red, tamano = 20, class: clase } = Astro.props;
+---
+<svg xmlns="http://www.w3.org/2000/svg" width={tamano} height={tamano} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class={clase}>{red === 'instagram' && <><rect width="20" height="20" x="2" y="2" rx="5" ry="5" /><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" /><line x1="17.5" x2="17.51" y1="6.5" y2="6.5" /></>}{red === 'facebook' && <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />}{red === 'linkedin' && <><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" /><rect width="4" height="12" x="2" y="9" /><circle cx="4" cy="4" r="2" /></>}</svg>
