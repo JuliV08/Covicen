@@ -54,3 +54,10 @@ lo decida. Antes de pasar a 7.4, mirar:
   aviso se arregla en **un PR propio, solo para subir la dependencia**, sin mezclarlo con otros cambios, con las
   compuertas completas y la comparación de `dist` de arriba. Pasos en `docs/deploy-produccion.md`, «La protección de
   rama en GitHub».
+
+## 22/12/2026: `domutils`, dos avisos altos
+
+Llega por `astro > svgo > css-select > domutils` y solo corre al armar el sitio, con nuestros propios SVG. El arreglo está
+desde la 4.1.0 y `svgo` 4.1.0 todavía pide `css-select` 6 (que trae `domutils` 3). Va con dos reemplazos en `package.json`
+(`pnpm.overrides`): `svgo>css-select` a `^7.0.0` y `domutils@^4.0.0` a `^4.1.0`. Comparado el `dist` de antes y después:
+idéntico salvo la hora de armado. **Sacarlos** cuando `svgo` pida `css-select` 7 por su cuenta.
