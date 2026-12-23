@@ -3,6 +3,7 @@
 @import "@fontsource-variable/archivo";
 @import "./movimiento.css";
 @import "./tarjetas.css";
+@import "./iconos.css";
 @import "./impresion.css";
 
 @layer base {
@@ -18,6 +19,14 @@
     font-size: 1rem;
     line-height: 1.6;
     font-variant-numeric: tabular-nums;
+  }
+  /* Las luces de atrás, fijas: no se corren al bajar, y cada tarjeta de vidrio las muestra distinto según por dónde pasa. */
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(60rem 44rem at 6% 4%, var(--color-aurora-1), transparent 70%),
+      radial-gradient(46rem 38rem at 100% 92%, var(--color-aurora-2), transparent 70%),
+      radial-gradient(56rem 42rem at 66% 46%, var(--color-aurora-3), transparent 72%);
   }
   ::selection { background: var(--color-acento); color: var(--color-fondo); }
 
@@ -70,9 +79,11 @@ html[data-tema="claro"] .solo-oscuro, html:not([data-tema="claro"]) .solo-claro 
      + marca vial centrada) une los bloques. Hasta el 05/10/2026 llevaba además la grilla animada que seguía al
      puntero; se sacó a pedido («saquen el background grid animado que sigue al mouse») y en tema claro las líneas
      pasaban por detrás de las bajadas. */
+  /* `overflow-x: clip` y no `hidden`: recortado también a lo alto, el resplandor de la costura se veía por la mitad, con un
+     borde recto justo en la línea (Juli, 22/12/2026: «la luz de los separadores se corta de golpe»). */
   .seccion-tono {
-    overflow: hidden;
-    background: linear-gradient(180deg, var(--color-fondo) 0%, var(--color-fondo-2) 16%, var(--color-fondo-2) 84%, var(--color-fondo) 100%);
+    overflow-x: clip;
+    background: linear-gradient(180deg, transparent 0%, var(--color-tono) 16%, var(--color-tono) 84%, transparent 100%);
   }
   .costura { position: absolute; left: 0; right: 0; height: 1px; z-index: 5; pointer-events: none;
     background: linear-gradient(90deg, transparent, var(--color-borde-fuerte) 25%, color-mix(in srgb, var(--color-acento) 55%, transparent) 50%, var(--color-borde-fuerte) 75%, transparent); }
@@ -80,9 +91,10 @@ html[data-tema="claro"] .solo-oscuro, html:not([data-tema="claro"]) .solo-claro 
   .costura-abajo { bottom: 0; }
   .costura::before { content: ""; position: absolute; left: 50%; top: 50%; width: 2.5rem; height: 3px; border-radius: 2px; transform: translate(-50%, -50%);
     background: var(--color-acento); box-shadow: 0 0 14px var(--color-glow), 0 0 2px var(--color-acento); }
-  /* resplandor que "derrama" el tono hacia la sección vecina */
-  .costura::after { content: ""; position: absolute; left: 20%; right: 20%; top: 50%; height: 120px; transform: translateY(-50%); pointer-events: none;
-    background: radial-gradient(60% 100% at 50% 50%, var(--color-luz), transparent 70%); }
+  /* Resplandor que "derrama" el tono hacia la sección vecina. La elipse termina en el borde de la caja y se apaga de a
+     poco (cuatro paradas): con el radio más grande que la caja, llegaba al borde todavía prendida y se veía el corte. */
+  .costura::after { content: ""; position: absolute; left: 12%; right: 12%; top: 50%; height: 200px; transform: translateY(-50%); pointer-events: none;
+    background: radial-gradient(50% 50% at 50% 50%, var(--color-luz), color-mix(in srgb, var(--color-luz) 72%, transparent) 30%, color-mix(in srgb, var(--color-luz) 24%, transparent) 62%, transparent); }
   /* Volanta. 12 px a propósito y declarada acá como anotación del pliego (61.7, spec §11): una volanta nunca es cuerpo
      de texto, es el rótulo que encabeza otra cosa —la etiqueta de una sección, el título de columna del footer, la
      ruta y el km de una estación—. Junto con .anotacion es la única excepción a los 14 px, y lo guarda
@@ -251,15 +263,9 @@ html[data-tema="claro"] .solo-oscuro, html:not([data-tema="claro"]) .solo-claro 
      por debajo (que es un corte seco, y encima el canvas del parallax se vuelve a montar) y recién ahí reaparece.
      scripts/tema.ts levanta el velo ANTES de aplicar el tema y lo baja después; sin JS no hay cambio de tema que
      disolver, y con "menos movimiento" el cambio es instantáneo, como era antes. */
-  /* Una tarjeta pinta su interior sola (tarjetas.css, ::after). Los paneles y las tablas no traen fondo propio: en el
-     tema oscuro se apoyan directo sobre el fondo de la página, y al volverse zona oscura dentro del tema claro se
-     habrían quedado transparentes, con el texto claro sobre el gris de la página. Se pintan con el mismo fondo que
-     tienen debajo en el tema oscuro. Un componente que ya tiene su propio fondo lo dice con --fondo-bloque, y así el
-     color le queda igual en los dos temas.
-     En el tema oscuro también se pinta (01/10/2026): sobre una sección con la grilla cinética, la tabla de canales
-     dejaba ver las líneas de la grilla entre las filas y «se veía transparente». */
-  .bloque-oscuro,
-  html[data-tema="claro"] .bloque-oscuro { background-color: var(--fondo-bloque, var(--color-fondo)); }
+  /* Tablas y paneles que no son tarjeta: no traen fondo propio, así que llevan el del interior de las tarjetas. Sin él,
+     lo que pasa por detrás de la página se vería entre las filas. */
+  .bloque { background-color: var(--color-tarjeta-interior-3); }
 
   /* El velo NO depende de que el JS lo baje. Va y vuelve en una sola animación de CSS: si el script se cuelga, si la
      pestaña se va a segundo plano o si pasa cualquier cosa rara, igual termina transparente. Lo peor que puede pasar

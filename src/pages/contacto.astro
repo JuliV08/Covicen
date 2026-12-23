@@ -1,6 +1,7 @@
 ---
 import { Clock, Mail, Phone } from '@lucide/astro';
 import Base from '@/layouts/Base.astro';
+import DibujoPaso from '@/components/ilustraciones/DibujoPaso.astro';
 import Canales from '@/components/Canales.astro';
 import Formulario from '@/components/Formulario.astro';
 import FormularioCrm from '@/components/FormularioCrm.astro';
@@ -88,7 +89,7 @@ const pasosReclamo = [
 
   <Seccion eyebrow="Cómo hacer un reclamo" titulo="Cuatro pasos" fondo={fReclamo}>
     <ol class="escalonar grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-      {pasosReclamo.map(([t, d], i) => <li class="tarjeta p-6" style={`--i: ${i}`}><span class="eyebrow tabular-nums">0{i + 1}</span><h3 class="mt-3 text-xl">{t}</h3><p class="mt-2 text-texto-2">{d}</p></li>)}
+      {pasosReclamo.map(([t, d], i) => <li class="tarjeta p-6" style={`--i: ${i}`}><DibujoPaso titulo={t} /><span class="eyebrow tabular-nums">0{i + 1}</span><h3 class="mt-3 text-xl">{t}</h3><p class="mt-2 text-texto-2">{d}</p></li>)}
     </ol>
   </Seccion>
 </Base>

@@ -1,0 +1,22 @@
+---
+// De lo que cuelga cada novedad (23/12/2026): el carrito con sus ruedas, el cable, la pasteca con el gancho, las eslingas,
+// el balancín y las dos cadenas que llegan a la tarjeta. Mide siempre lo mismo: no se estira con la tarjeta.
+---
+<svg class="aparejo" viewBox="0 0 220 76" width="220" height="76" aria-hidden="true">
+  <path class="cable" d="M105 15V27M115 15V27" />
+  <circle class="rueda" cx="92" cy="4" r="5.5" /><circle class="rueda" cx="128" cy="4" r="5.5" /><circle class="eje" cx="92" cy="4" r="1.8" /><circle class="eje" cx="128" cy="4" r="1.8" />
+  <path class="carro" d="M83 5h54a3 3 0 0 1 3 3v6a4 4 0 0 1-4 4H84a4 4 0 0 1-4-4V8a3 3 0 0 1 3-3z" /><path class="carro-sombra" d="M80 13h60v1a4 4 0 0 1-4 4H84a4 4 0 0 1-4-4z" /><path class="franja" d="M100 13l5-8h5l-5 8zM111 13l5-8h5l-5 8z" />
+  <rect class="pasteca" x="101" y="26" width="18" height="11" rx="3.5" /><circle class="eje" cx="110" cy="31.500" r="2.200" />
+  <path class="gancho" d="M110 37v3a3.600 3.600 0 1 1-3.600 3.600" />
+  <path class="eslinga" d="M110 46L38 56M110 46L182 56" />
+  <rect class="balancin" x="26" y="55" width="168" height="7" rx="2.500" /><path class="balancin-luz" d="M29 57h162" /><rect class="tope" x="24" y="54" width="9" height="9" rx="2" /><rect class="tope" x="187" y="54" width="9" height="9" rx="2" />
+  <path class="cadena" d="M38 63V76M182 63V76" />
+</svg>
+<style>
+  .aparejo { display: block; flex: none; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; --acero: var(--color-texto-3); --acero-luz: color-mix(in srgb, var(--color-texto-3) 45%, var(--color-sobre-marca)); --acero-sombra: color-mix(in srgb, var(--color-texto-3) 50%, var(--color-marca-900)); }
+  .cable, .eslinga { stroke: var(--acero); stroke-width: 1.6; } .gancho { stroke: var(--acero-luz); stroke-width: 2.4; }
+  .rueda { fill: var(--acero-sombra); stroke: var(--acero-luz); stroke-width: 1.6; } .eje { fill: var(--acero-luz); }
+  .carro, .pasteca, .tope { fill: var(--color-vial); } .carro-sombra { fill: color-mix(in srgb, var(--color-vial) 68%, var(--color-sobre-vial)); } .franja { fill: var(--color-sobre-vial); opacity: 0.85; }
+  .balancin { fill: var(--acero); } .balancin-luz { stroke: var(--acero-luz); stroke-width: 1.4; }
+  .cadena { stroke: var(--acero-luz); stroke-width: 2.6; stroke-dasharray: 2.4 3.6; }
+</style>

@@ -102,7 +102,7 @@ const descripcion = `Covicen, concesionaria del Tramo Centro de la Red Federal d
         {/* Fondo OPACO, no `bg-fondo-2/80` con desenfoque: translúcido sobre la foto, el contraste de lo que va adentro
             depende de la foto y deja de estar cubierto por los pares de scripts/lib/pares.ts. Se ve algo menos lindo y
             se lee siempre. */}
-        <div class="mt-12 max-w-md rounded-lg border border-borde bg-fondo-2 p-5 bloque-oscuro">
+        <div class="mt-12 max-w-md rounded-lg border border-borde bg-fondo-2 p-5 bloque">
           <p class="eyebrow">{contacto.emergencias.etiqueta} en ruta</p>
           <a href={`tel:${soloDigitos(tel)}`} class="btn-vial mt-3 inline-flex items-center gap-2 px-4 py-2 text-2xl font-extrabold tabular-nums" aria-label={`Llamar a emergencias, ${tel}`}><Phone size={20} aria-hidden="true" class="telefono" /> {tel}</a>
           <p class="mt-3 text-sm text-texto-2">Las 24 horas, los 365 días del año.</p>

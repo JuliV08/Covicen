@@ -74,6 +74,7 @@ const montar = (raiz: HTMLElement) => {
   const [ex = 0, ey = 0, ew = 1, eh = 1] = numeros(svg.getAttribute('viewBox'));
   const region = numeros(paisaje?.dataset.region);
   let lejos = false;
+  let libre: Punto | null = null;            // adonde la persona llevó el mapa con el dedo (solo a pantalla completa)
   let foco: Punto = posicion ?? { x: ex + ew / 2, y: ey + eh / 2 };
   let vista: Vista = { x: ex + ew / 2, y: ey + eh / 2, ancho: ew };
   // El tamaño del marco se guarda: preguntarlo en cada cuadro, después de mover algo, obliga al navegador a recalcular todo.
@@ -85,7 +86,7 @@ const montar = (raiz: HTMLElement) => {
     const razon = marco.h / marco.w;
     if (!angosto() || lejos) return { x: ex + ew / 2, y: ey + eh / 2, ancho: angosto() ? ew + 10 : Math.max(ew, eh / razon) };
     const alto = ANCHO_CERCA * razon;
-    const centro = viaje && posicion ? posicion : foco;
+    const centro = libre ?? (viaje && posicion ? posicion : foco);
     // Con la ficha abierta, que en el celular ocupa la parte de abajo, lo elegido sube a la parte libre.
     const y = centro.y + (ficha && !ficha.hidden ? alto * 0.22 : 0);
     return { x: Math.min(Math.max(centro.x, ex + ANCHO_CERCA / 2 - 30), ex + ew - ANCHO_CERCA / 2 + 60), y, ancho: ANCHO_CERCA };
@@ -287,6 +288,7 @@ const montar = (raiz: HTMLElement) => {
   // --- Lo que toca la gente -----------------------------------------------------------------------------------------
   const ir = (slug: string) => {
     cerrar();
+    libre = null;
     foco = puntoDe(slug) ?? foco;
     elegir(slug);
     viajar(slug);
@@ -297,6 +299,7 @@ const montar = (raiz: HTMLElement) => {
     const nodos = red.trazados[Number(b.dataset.recorrer)]?.ciudades;
     if (!nodos || !auto || !posicion) return;
     cerrar();
+    libre = null;
     const largo = (camino: string[]) => { const m = recorrido(puntosDe(red, camino)); return m[m.length - 1]?.d ?? 0; };
     // Arranca por la punta que le queda más cerca.
     const [ida, vuelta] = [caminoA(nodos[0]!), caminoA(nodos[nodos.length - 1]!)];
@@ -309,6 +312,7 @@ const montar = (raiz: HTMLElement) => {
   botonPausa?.addEventListener('click', () => animar(!animado));
   botonTodo?.addEventListener('click', () => {
     lejos = !lejos;
+    libre = null;
     botonTodo.querySelector('[data-ver-todo-texto]')!.textContent = lejos ? 'Acercar' : 'Ver todo';
     if (!animado) mirar(objetivo());
     pintar();
@@ -316,6 +320,50 @@ const montar = (raiz: HTMLElement) => {
   ficha?.querySelector('[data-ficha-cerrar]')?.addEventListener('click', () => cerrar(true));
   raiz.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrar(true); });
   maqueta.addEventListener('click', (e) => { if (!(e.target as Element).closest('.pin, [data-ficha-incidente], [data-estacion]')) cerrar(); });
+
+  // --- A pantalla completa, en el celular ---------------------------------------------------------------------------
+  // El mismo mapa se muda al diálogo y vuelve: conserva el auto, el viaje y los incidentes. El hueco guarda el alto para
+  // que la página no salte. <dialog> y no la pantalla completa del navegador, que el iPhone solo permite en videos.
+  const dialogo = raiz.querySelector<HTMLDialogElement>('[data-mapa-dialogo]');
+  const abrir = raiz.querySelector<HTMLButtonElement>('[data-abrir-mapa]');
+  const figura = maqueta.closest<HTMLElement>('figure');
+  if (dialogo && abrir && figura) {
+    const hueco = figura.parentElement!;
+    abrir.hidden = false;
+    abrir.addEventListener('click', () => {
+      hueco.style.height = `${hueco.offsetHeight}px`;
+      raiz.toggleAttribute('data-ampliado');
+      dialogo.append(figura);
+      dialogo.showModal();
+    });
+    dialogo.querySelector('[data-cerrar-mapa]')?.addEventListener('click', () => dialogo.close());
+    // Escape (o «atrás» en Android) cierra primero la ficha del incidente, si está abierta.
+    dialogo.addEventListener('cancel', (e) => { if (ficha && !ficha.hidden) { e.preventDefault(); cerrar(true); } });
+    dialogo.addEventListener('close', () => {
+      cerrar();
+      libre = null;
+      hueco.append(figura);
+      hueco.style.height = '';
+      raiz.toggleAttribute('data-ampliado');
+      abrir.focus({ preventScroll: true });
+    });
+    ficha?.querySelector('a')?.addEventListener('click', () => dialogo.close());
+    // Mover el mapa con el dedo. Un toque quieto sigue siendo un toque: recién desde 8 px es un arrastre.
+    // Sin dedo ni botón apretado no hay arrastre: por eso no hace falta escuchar el final.
+    let toque: { x: number; y: number; c: Vista; movio: boolean } | null = null;
+    maqueta.addEventListener('pointerdown', (e) => {
+      toque = dialogo.open && !lejos && !(e.target as Element).closest('[data-ficha-incidente]') ? { x: e.clientX, y: e.clientY, c: vista, movio: false } : null;
+    });
+    maqueta.addEventListener('pointermove', (e) => {
+      if (!toque || !e.buttons) return;
+      const dx = e.clientX - toque.x, dy = e.clientY - toque.y, u = vista.ancho / marco.w;
+      if (!toque.movio && Math.hypot(dx, dy) < 8) return;
+      toque.movio = true;
+      libre = { x: toque.c.x - dx * u, y: Math.min(Math.max(toque.c.y - dy * u, ey), ey + eh) };
+      mirar(objetivo());
+      pintar();
+    });
+  }
 
   // --- Arranque -----------------------------------------------------------------------------------------------------
   const inicial = balizas.find((b) => b.dataset.estacion === estacion) ?? balizas.find((b) => b.dataset.estadoOperativo === 'operativa') ?? balizas[0]!;

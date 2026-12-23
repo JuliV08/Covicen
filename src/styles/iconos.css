@@ -1,0 +1,77 @@
+/* Los íconos se mueven al pasar el mouse (22/12/2026, pedido de Juli: «lo animado es lo que separa algo profesional de
+   algo amateur»). Una sola regla para todo el sitio: cada ícono trae en --mov su movimiento, según lo que dibuja, y se
+   prende cuando el puntero o el teclado están sobre el enlace, el botón, la tarjeta o el renglón donde vive. Dura menos
+   de un segundo y no se repite. Con «reducir movimiento», global.css lo apaga. Va con las propiedades sueltas (rotate,
+   translate, scale) para no pisar el `transform` que algunos ya tienen. */
+@layer components {
+  :is(.lucide, .glifo-red, .icono-vehiculo, .escudo-ruta, .icono-nav) { --mov: none; --trazo: icono-trazar; overflow: visible; }
+  .lucide-phone { --mov: icono-sonar; --trazo: none; }
+  :is(.lucide-arrow-right, .lucide-chevron-right) { --mov: icono-avanzar; --trazo: none; }
+  :is(.lucide-arrow-up-right, .lucide-external-link) { --mov: icono-diagonal; --trazo: none; }
+  :is(.lucide-chevron-down, .lucide-download) { --mov: icono-bajar; --trazo: none; }
+  :is(.lucide-map-pin, .lucide-map-pinned) { --mov: icono-caer; --trazo: none; }
+  :is(.lucide-truck, .lucide-car, .lucide-tractor, .icono-vehiculo) { --mov: icono-rodar; --trazo: none; }
+  :is(.lucide-sun, .lucide-locate-fixed, .lucide-target, .lucide-x, .lucide-life-buoy) { --mov: icono-girar; --trazo: none; }
+  :is(.lucide-moon, .lucide-hand, .lucide-leaf, .lucide-tag, .lucide-scale, .lucide-coffee, .lucide-bath, .lucide-circle-help, .lucide-circle-question-mark, .escudo-ruta) { --mov: icono-mecer; --trazo: none; }
+  :is(.lucide-triangle-alert, .lucide-construction, .lucide-lightbulb, .lucide-expand, .lucide-maximize-2, .lucide-play, .lucide-pause, .glifo-red, .lucide-menu) { --mov: icono-latir; --trazo: none; }
+  :is(.lucide-mail, .lucide-message-circle, .lucide-gem) { --mov: icono-saltar; --trazo: none; }
+  .icono-nav { --trazo: none; }
+
+  :is(a, button, summary, li, tr, th, td, dt, p):is(:hover, :focus-visible) > :is(svg, span > svg):is(.lucide, .glifo-red, .icono-vehiculo, .escudo-ruta),
+  :is(a, button, summary):is(:hover, :focus-visible) :is(.lucide, .glifo-red, .icono-vehiculo, .escudo-ruta),
+  :is(li, tr):hover > :is(span, td, th) > :is(.lucide, .icono-vehiculo, .escudo-ruta),
+  :is(.tarjeta, .tarjeta-luz):hover .tarjeta-icono > .lucide,
+  :is(.lucide, .glifo-red, .icono-vehiculo, .escudo-ruta):hover {
+    animation: var(--mov) 0.65s var(--ease-suave) 1;
+    & > :is(path, line, polyline, circle, rect, polygon, ellipse) { animation: var(--trazo) 0.8s var(--ease-suave) 1; }
+  }
+
+  /* Las redes: el lente enfoca y salta el flash, la efe pega un salto, el punto de la «i» cae y la «n» se asoma. */
+  .red-instagram { border-radius: 24%; background: radial-gradient(circle at 28% 106%, var(--color-red-instagram-1) 6%, var(--color-red-instagram-2) 28%, var(--color-red-instagram-3) 54%, var(--color-red-instagram-4) 78%, var(--color-red-instagram-5)); }
+  .glifo-red { --trazo: none; }
+  .glifo-red :is(.lente, .flash, .efe, .punto-i, .ene) { transform-box: fill-box; transform-origin: center; }
+  a:is(:hover, :focus-visible) {
+    & .lente { animation: red-enfocar 0.7s var(--ease-suave) 1; }
+    & .flash { animation: red-flash 0.7s var(--ease-suave) 1; }
+    & .efe { animation: red-efe 0.6s var(--ease-suave) 1; }
+    & .punto-i { animation: red-punto 0.7s var(--ease-suave) 1; }
+    & .ene { transform-origin: 50% 100%; animation: red-ene 0.6s var(--ease-suave) 1; }
+  }
+  @keyframes red-enfocar { 30% { scale: 0.55; } 65% { scale: 1.15; } }
+  @keyframes red-flash { 0%, 45% { scale: 1; } 60% { scale: 2.6; } }
+  @keyframes red-efe { 35% { translate: 0 -3px; } 65% { translate: 0 1px; } }
+  @keyframes red-punto { 35% { translate: 0 -6px; } 65% { translate: 0 1px; } 80% { translate: 0 -1px; } }
+  @keyframes red-ene { 30% { scale: 1 0.55; } 65% { scale: 1 1.08; } }
+
+  @keyframes icono-trazar { from { stroke-dasharray: 100; stroke-dashoffset: 100; } to { stroke-dasharray: 100; stroke-dashoffset: 0; } }
+  @keyframes icono-sonar { 15% { rotate: -16deg; } 30% { rotate: 14deg; } 45% { rotate: -11deg; } 60% { rotate: 8deg; } 80% { rotate: -4deg; } }
+  @keyframes icono-avanzar { 45% { translate: 5px 0; } 70% { translate: -1px 0; } }
+  @keyframes icono-diagonal { 45% { translate: 3px -3px; } 70% { translate: -1px 1px; } }
+  @keyframes icono-bajar { 45% { translate: 0 4px; } 70% { translate: 0 -1px; } }
+  @keyframes icono-caer { 30% { translate: 0 -5px; } 60% { translate: 0 1px; scale: 1.08 0.9; } 80% { translate: 0 -1px; } }
+  @keyframes icono-rodar { 25% { translate: -2px 0; rotate: -3deg; } 60% { translate: 5px 0; rotate: 2deg; } }
+  @keyframes icono-girar { to { rotate: 180deg; } }
+  @keyframes icono-mecer { 25% { rotate: -14deg; } 60% { rotate: 10deg; } 80% { rotate: -4deg; } }
+  @keyframes icono-latir { 35% { scale: 1.22; } 60% { scale: 0.94; } }
+  @keyframes icono-saltar { 35% { translate: 0 -4px; rotate: -8deg; } 65% { translate: 0 1px; rotate: 4deg; } }
+
+  /* Los del menú: se mueve la parte que los hace de Covicen. La barrera queda arriba mientras el puntero esté encima. */
+  .icono-nav .mueve { transform-box: view-box; transition: rotate var(--dur-ui) var(--ease-salida); }
+  .nav-tarifas .mueve { transform-origin: 14px 14.5px; }
+  .nav-nosotros .mueve { transform-origin: 12px 18px; }
+  .nav-servicios .gancho { transform-box: view-box; transform-origin: 10px 6px; }
+  .nav-contacto .mueve { transform-origin: 12px 14.5px; }
+  :is(a, summary):is(:hover, :focus-visible) {
+    & .nav-tarifas .mueve { rotate: -62deg; }
+    & .nav-el-tramo .mueve { animation: nav-marcas 0.6s linear 2; }
+    & .nav-servicios .mueve { animation: icono-rodar 0.8s var(--ease-suave) 1; }
+    & .nav-servicios .gancho { animation: icono-mecer 0.8s var(--ease-suave) 1; }
+    & .nav-servicios .baliza-luz { color: var(--color-vial-texto); stroke: currentColor; animation: nav-baliza 0.4s steps(2) 4; }
+    & .nav-novedades .mueve { animation: icono-trazar 1.8s var(--ease-salida) 1; }
+    & .nav-nosotros .mueve { animation: icono-mecer 0.7s var(--ease-suave) 1; }
+    & .nav-contacto .mueve { animation: nav-voz 0.45s var(--ease-suave) 3; }
+  }
+  @keyframes nav-marcas { to { stroke-dashoffset: -7; } }
+  @keyframes nav-baliza { 50% { opacity: 0.2; } }
+  @keyframes nav-voz { 50% { scale: 1 0.35; } }
+}

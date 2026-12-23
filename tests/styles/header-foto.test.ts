@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
-import { bloqueClaro, bloqueRoot, bloqueTheme, declaracionesDe } from '../../scripts/lib/contraste.ts';
+import { bloqueAzul, bloqueClaro, bloqueRoot, bloqueTheme, declaracionesDe } from '../../scripts/lib/contraste.ts';
 
 // El texto del header cae sobre la foto del hero mientras el fondo de la barra se va opacando con el scroll. El
 // gerente lo vio a ojo el 20/09/2026 y la medición le dio la razón: en tema claro el peor momento daba 2,22:1, y NO
@@ -74,7 +74,9 @@ const leerFoto = async (archivo: string, brillo: number) => {
 };
 
 const oscuro = { ...declaracionesDe(bloqueTheme(css.tokens)), ...declaracionesDe(bloqueRoot(css.tokens)) };
-const claro = { ...oscuro, ...declaracionesDe(bloqueClaro(css.tokens)) };
+// En el tema claro el encabezado es azul marino (.zona-azul): sus colores son los de esa zona; la foto, la del tema.
+const delClaro = declaracionesDe(bloqueClaro(css.tokens));
+const claro: Record<string, string> = { ...oscuro, ...delClaro, ...declaracionesDe(bloqueAzul(css.tokens)), 'brillo-foto': delClaro['brillo-foto']! };
 
 const PANTALLAS: Array<[string, number, number]> = [
   ['celular chico 360x740', 360, 740], ['celular 390x844', 390, 844], ['celular grande 414x896', 414, 896],
@@ -95,7 +97,7 @@ describe('contraste del header sobre la foto del hero (pliego 61.7)', () => {
   // acá y este test quedaría verde con el texto otra vez apoyado en la foto.
   it('la pill del logotipo existe, el logotipo la usa y la hamburguesa también tiene fondo', () => {
     expect(tokenPillLogo(), 'el logotipo no declara fondo: vuelve a apoyarse en lo que pase por detrás').toBe('superficie');
-    expect(css.header).toContain('<Logotipo class="logo-pill" />');
+    expect(css.header).toContain('<Logotipo class="logo-pill ');
     expect(css.header).toMatch(/aria-label="Abrir menú"/);
     expect(/<button[^>]*bg-superficie[^>]*popovertarget="menu-mobile" aria-label="Abrir menú"/.test(css.header), 'la hamburguesa perdió su fondo').toBe(true);
   });

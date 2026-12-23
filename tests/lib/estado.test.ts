@@ -22,14 +22,15 @@ describe('estadoPorRuta', () => {
 
 describe('metaDeAviso', () => {
   const base = { ruta: 'RN 9', km: 340, descripcion: 'x', severidad: 'precaucion', tipo: 'mantenimiento' } as const;
+  const hoy = new Date('2026-11-26T20:00:00-03:00');
   it('km, sentido y franja en una línea', () => {
-    expect(metaDeAviso({ ...base, sentido: 'ambos', desde: '2026-11-26T08:00:00-03:00', hasta: '2026-11-26T17:00:00-03:00' })).toBe('km 340 · ambos sentidos · de 08:00 a 17:00');
+    expect(metaDeAviso({ ...base, sentido: 'ambos', desde: '2026-11-26T08:00:00-03:00', hasta: '2026-11-26T17:00:00-03:00' }, hoy)).toBe('km 340 · ambos sentidos · de 08:00 a 17:00');
   });
   it('un tramo dice «km A a B»', () => {
     expect(metaDeAviso({ ...base, kmHasta: 352.5 })).toBe('km 340 a 352,50');
   });
   it('un imprevisto abierto dice desde qué hora; sin hora no se inventa ninguna', () => {
-    expect(metaDeAviso({ ...base, desde: '2026-11-26T06:30:00-03:00' })).toBe('km 340 · desde las 06:30');
+    expect(metaDeAviso({ ...base, desde: '2026-11-26T06:30:00-03:00' }, hoy)).toBe('km 340 · desde las 06:30');
     expect(metaDeAviso({ ...base, km: null })).toBe('');
   });
   it('la hora es la de Argentina aunque el proceso corra en otra zona', () => {
@@ -40,6 +41,15 @@ describe('metaDeAviso', () => {
     } finally {
       process.env.TZ = antes;
     }
+  });
+  it('si no empezó hoy, dice también el día', () => {
+    const otro = new Date('2026-11-29T09:00:00-03:00');
+    expect(metaDeAviso({ ...base, desde: '2026-11-26T08:51:00-03:00' }, otro)).toBe('km 340 · desde el 26/11 a las 08:51');
+    expect(metaDeAviso({ ...base, desde: '2026-11-26T08:00:00-03:00', hasta: '2026-11-26T17:00:00-03:00' }, otro)).toBe('km 340 · el 26/11 de 08:00 a 17:00');
+    expect(metaDeAviso({ ...base, desde: '2026-11-26T08:00:00-03:00', hasta: '2026-12-02T17:00:00-03:00' }, otro)).toBe('km 340 · del 26/11 a las 08:00 al 02/12 a las 17:00');
+  });
+  it('«hoy» es el día de Argentina, no el de Greenwich', () => {
+    expect(metaDeAviso({ ...base, desde: '2026-11-26T08:00:00-03:00' }, new Date('2026-11-26T23:30:00-03:00'))).toBe('km 340 · desde las 08:00');
   });
   it('cada severidad tiene nombre y forma propia (no se comunica solo por color)', () => {
     expect(SEVERIDAD).toEqual({ corte: 'Corte', precaucion: 'Precaución', info: 'Información' });

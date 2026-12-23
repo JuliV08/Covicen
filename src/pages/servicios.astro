@@ -1,5 +1,6 @@
 ---
 import Base from '@/layouts/Base.astro';
+import DibujoPaso from '@/components/ilustraciones/DibujoPaso.astro';
 import Canales from '@/components/Canales.astro';
 import Seccion from '@/components/ui/Seccion.astro';
 import Senal from '@/components/ui/Senal.astro';
@@ -25,6 +26,7 @@ const descripcion = `Servicios de Covicen en el Tramo Centro: emergencias 140, g
     <ul class="escalonar grid gap-4 md:grid-cols-2">
       {gratuitos.map((s, i) => (
         <li class="tarjeta p-6" style={`--i: ${i}`}>
+          <DibujoPaso titulo={s.nombre} />
           <div class="flex items-start justify-between gap-3"><h3 class="text-xl">{s.nombre}</h3><Senal variante="ok">Gratis</Senal></div>
           <p class="mt-2 text-texto-2">{s.descripcion}</p>
           {s.alcance && <p class="mt-2 text-texto-2"><span class="text-texto">Alcance:</span> {s.alcance}</p>}

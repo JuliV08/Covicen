@@ -1,68 +1,52 @@
-/* Tarjetas con halo en el borde (adaptación propia a la paleta de Covicen).
-   Capas, de atrás hacia adelante:
-     ::before (z -2)  gradiente cónico de azules desenfocado  → halo SOLO alrededor del borde
-     fondo del elemento  el mismo cónico, nítido               → anillo de 1,5 px (el borde)
-     ::after (z -1)   interior opaco (tokens tarjeta-interior)  → tapa el interior: nada de brillo sobre el texto
-     contenido        en flujo, por encima de todo
-   El cónico gira con @property --angulo. Variantes: .tarjeta-vial (amarillo), .tarjeta-hueco, .tarjeta-panel.
-   Los halos usan los tokens de MARCA (fijos en los dos temas); el interior y la sombra, semánticos (cambian con el tema). */
-@property --angulo { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
-
+/* Tarjetas de vidrio (22/12/2026, como las del panel). Hasta ese día tenían un halo cónico que giraba siempre.
+     fondo      degradé translúcido: deja ver las luces fijas de atrás (body::before, global.css)
+     ::before   el filo: un anillo de 1 px, más claro arriba a la izquierda, como el canto de un vidrio
+     ::after    el reflejo: una franja de luz que cruza la tarjeta una vez al pasar el mouse
+   Variantes: .tarjeta-vial (amarillo), .tarjeta-hueco, .tarjeta-panel. */
 @layer components {
   .tarjeta {
-    --halo-1: var(--color-marca-300);
-    --halo-2: var(--color-marca-700);
-    --halo-3: var(--color-acento-hover);
-    --halo-4: var(--color-marca-900);
-    --halo-5: var(--color-marca-500);
-    --halo-opacidad: 0.5;
-    --halo-conico: conic-gradient(from var(--angulo), var(--halo-1), var(--halo-2), var(--halo-3), var(--halo-4), var(--halo-5), var(--halo-1));
-    --tarjeta-radio: 16px;
-    --tarjeta-interior: linear-gradient(180deg, var(--color-tarjeta-interior-1) 0%, var(--color-tarjeta-interior-2) 55%, var(--color-tarjeta-interior-3) 100%);
+    --filo: var(--color-filo);
+    --filo-2: var(--color-filo-2);
+    --resplandor: var(--color-glow);
+    --tarjeta-radio: 18px;
+    --tarjeta-interior: linear-gradient(165deg, var(--color-vidrio-1) 0%, var(--color-vidrio-2) 45%, var(--color-vidrio-3) 100%);
     position: relative;
     isolation: isolate;
-    border: 1.5px solid transparent;
     border-radius: var(--tarjeta-radio);
-    background: var(--halo-conico) border-box;
-    box-shadow: 0 20px 30px -18px var(--color-sombra);
-    animation: halo-girar 9s linear infinite;
+    background: var(--tarjeta-interior);
+    box-shadow: inset 0 10px 18px -14px var(--color-filo), 0 24px 50px -30px var(--color-sombra);
     transition: transform var(--dur-ui) var(--ease-salida), box-shadow var(--dur-ui) var(--ease-salida);
   }
-  .tarjeta::after {
-    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-    border-radius: calc(var(--tarjeta-radio) - 1.5px);
-    background: var(--tarjeta-interior);
-  }
   .tarjeta::before {
-    content: ""; position: absolute; inset: -4px; z-index: -2; pointer-events: none;
-    border-radius: calc(var(--tarjeta-radio) + 4px);
-    background: var(--halo-conico);
-    filter: blur(12px);
-    opacity: var(--halo-opacidad);
-    animation: halo-girar 9s linear infinite;
-    transition: opacity var(--dur-ui) var(--ease-salida);
+    content: ""; position: absolute; inset: 0; z-index: 1; padding: 1px; pointer-events: none; border-radius: inherit;
+    background: linear-gradient(160deg, var(--filo), var(--filo-2) 26%, var(--filo-2) 68%, color-mix(in srgb, var(--filo) 70%, transparent));
+    -webkit-mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(black 0 0) content-box exclude, linear-gradient(black 0 0);
   }
-  .tarjeta:hover, .tarjeta:focus-visible, .tarjeta:focus-within { animation-duration: 4s; }
-  .tarjeta:hover::before, .tarjeta:focus-visible::before, .tarjeta:focus-within::before { animation-duration: 4s; opacity: calc(var(--halo-opacidad) * 1.6); }
-  a.tarjeta:hover, a.tarjeta:focus-visible { transform: translateY(-3px); }
+  a.tarjeta::after {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
+    background: linear-gradient(110deg, transparent 38%, var(--color-filo-2) 50%, transparent 62%) no-repeat 180% 0 / 220% 100%;
+  }
+  a.tarjeta:hover, a.tarjeta:focus-visible { transform: translateY(-4px); box-shadow: inset 0 10px 18px -14px var(--color-filo), 0 0 34px -4px var(--resplandor), 0 30px 60px -30px var(--color-sombra); }
+  a.tarjeta:hover::after, a.tarjeta:focus-visible::after { background-position: -80% 0; transition: background-position 0.9s var(--ease-salida); }
 
   /* Halo amarillo: el vial y sus variantes oscura/clara derivadas con color-mix. Interior levemente cálido. */
   .tarjeta-vial {
-    --halo-1: var(--color-vial);
-    --halo-2: color-mix(in srgb, var(--color-vial) 75%, black);
-    --halo-3: color-mix(in srgb, var(--color-vial) 80%, white);
-    --halo-4: color-mix(in srgb, var(--color-vial) 62%, black);
-    --halo-5: color-mix(in srgb, var(--color-vial) 92%, black);
-    --tarjeta-interior: linear-gradient(180deg, color-mix(in srgb, var(--color-tarjeta-interior-1) 88%, var(--color-vial)) 0%, var(--color-tarjeta-interior-2) 50%, var(--color-tarjeta-interior-3) 100%);
+    --filo: color-mix(in srgb, var(--color-vial) 85%, transparent);
+    --filo-2: color-mix(in srgb, var(--color-vial) 30%, transparent);
+    --resplandor: color-mix(in srgb, var(--color-vial) 40%, transparent);
+    --tarjeta-interior: linear-gradient(165deg, color-mix(in srgb, var(--color-vidrio-1) 84%, var(--color-vial)) 0%, var(--color-vidrio-2) 50%, var(--color-vidrio-3) 100%);
   }
 
-  /* Hueco de capacidad: mismo lenguaje, más apagado y lento. */
-  .tarjeta-hueco { --halo-opacidad: 0.28; animation-duration: 16s; }
-  .tarjeta-hueco::before { animation-duration: 16s; }
+  /* De día el amarillo se mezcla con blanco y no con azul: va más cargado en la esquina y se apaga antes. */
+  html[data-tema="claro"] .tarjeta-vial { --tarjeta-interior: linear-gradient(165deg, color-mix(in srgb, var(--color-vidrio-1) 55%, var(--color-vial)), var(--color-vidrio-2) 70%); }
 
-  /* Panel grande para contener secciones enteras: halo más suave y giro más lento. */
-  .tarjeta-panel { --halo-opacidad: 0.35; --tarjeta-radio: 24px; padding: clamp(1.25rem, 3vw, 2.5rem); animation-duration: 18s; }
-  .tarjeta-panel::before { animation-duration: 18s; filter: blur(18px); }
+  /* Hueco de capacidad: mismo lenguaje, más apagado. */
+  .tarjeta-hueco { --filo: var(--color-borde-fuerte); }
+
+  /* Panel grande para contener secciones enteras. */
+  .tarjeta-panel { --tarjeta-radio: 26px; padding: clamp(1.25rem, 3vw, 2.5rem); }
 
   /* Caja de ícono */
   .tarjeta-icono { display: inline-flex; align-items: center; justify-content: center; width: 3.25rem; height: 3.25rem; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--color-acento) 30%, transparent); background: color-mix(in srgb, var(--color-superficie-2) 50%, transparent); color: var(--color-acento); }
@@ -100,9 +84,4 @@
   .tarjeta-luz:hover::before, .tarjeta-luz:hover::after { opacity: 1; }
   @media (hover: none) { .tarjeta-luz::before, .tarjeta-luz::after { content: none; } }
 
-  @keyframes halo-girar { to { --angulo: 360deg; } }
-
-  /* En táctil el halo queda quieto (sin repintado constante); con reduced-motion, todo quieto. */
-  @media (hover: none) { .tarjeta::before { animation: none; } }
-  @media (prefers-reduced-motion: reduce) { .tarjeta, .tarjeta::before { animation: none; } }
 }

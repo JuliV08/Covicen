@@ -1,6 +1,7 @@
 ---
 import { ExternalLink } from '@lucide/astro';
 import Base from '@/layouts/Base.astro';
+import DibujoPaso from '@/components/ilustraciones/DibujoPaso.astro';
 import Boton from '@/components/ui/Boton.astro';
 import Card from '@/components/ui/Card.astro';
 import Seccion from '@/components/ui/Seccion.astro';
@@ -38,7 +39,7 @@ const modalidades = [
 ---
 <Base titulo="Medios de pago" descripcion={descripcion} migas={[{ nombre: 'Servicios', href: '/servicios' }, { nombre: 'Medios de pago', href: '/medios-de-pago' }]}>
   <Seccion nivel="h1" eyebrow="Medios de pago" titulo="Cómo pagar el peaje" intro={gratis ? 'Con TelePASE se paga lo mismo que en la vía. El dispositivo es gratis y sirve en toda la red nacional.' : 'Con TelePASE se paga lo mismo que en la vía, y el dispositivo sirve en toda la red nacional.'} class="pt-10">
-    <ul class="escalonar grid gap-4 md:grid-cols-3">{modalidades.map((m, i) => <li style={`--i: ${i}`}><Card><h2 class="text-xl">{m.titulo}</h2><p class="mt-2 text-texto-2">{m.texto}</p></Card></li>)}</ul>
+    <ul class="escalonar grid gap-4 md:grid-cols-3">{modalidades.map((m, i) => <li style={`--i: ${i}`}><Card><DibujoPaso titulo={m.titulo} /><h2 class="text-xl">{m.titulo}</h2><p class="mt-2 text-texto-2">{m.texto}</p></Card></li>)}</ul>
   </Seccion>
 
   <Seccion id="telepase" eyebrow="TelePASE" titulo={gratis ? 'Gratis, y en todas las estaciones.' : 'En todas las estaciones.'} intro={gratis ? 'La adhesión, el primer dispositivo por vehículo, su colocación, la renovación, la cancelación y la reposición no tienen costo para el usuario. Las exenciones de peaje también se gestionan con TelePASE.' : 'El dispositivo sirve en toda la red nacional, y con él también se gestionan las exenciones de peaje.'} fondo={fTelepase}>

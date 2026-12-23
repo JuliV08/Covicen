@@ -1,26 +1,108 @@
 ---
+import { ArrowLeft, ArrowRight, Pause, Play } from '@lucide/astro';
+import Aparejo from '@/components/novedades/Aparejo.astro';
+import Grua from '@/components/novedades/Grua.astro';
 import PortadaNovedad from '@/components/novedades/PortadaNovedad.astro';
 import Card from '@/components/ui/Card.astro';
 import Seccion from '@/components/ui/Seccion.astro';
 import type { Novedad } from '@/lib/datos/esquemas';
 import { fechaLarga } from '@/lib/formato';
+import { ruta } from '@/lib/rutas';
 interface Props { novedades: Novedad[] }
 const { novedades } = Astro.props;
+// Las tres últimas se leen siempre; de la cuarta a la octava dan la vuelta por el riel (scripts/cartelera.ts). El resto
+// está en la página de Novedades.
+const colgadas = novedades.slice(0, 8);
+const gira = colgadas.length > 3;
 // Lo que ocupa la foto en la grilla de tres columnas (gap de 1rem) de un contenedor de 100vw − 2,5rem, hasta 80rem.
 const TAMANO_FOTO = '(min-width: 82.5rem) 26rem, (min-width: 48rem) calc(33.33vw - 1.5rem), calc(100vw - 2.5rem)';
 ---
 {novedades.length > 0 && (
-  <Seccion id="novedades" titulo="Novedades">
-    <ul class="escalonar grid gap-4 md:grid-cols-3">
-      {novedades.slice(0, 3).map((n, i) => (
-        <li style={`--i: ${i}`}>
-          <Card href={`/novedades/${n.slug}`} etiqueta={fechaLarga(n.fecha)}>
-            {n.portada && <PortadaNovedad slot="medio" portada={n.portada} variante="tarjeta" sizes={TAMANO_FOTO} />}
-            <h3 class="text-xl">{n.titulo}</h3>
-            <p class="mt-2 text-texto-2">{n.resumen}</p>
-          </Card>
-        </li>
-      ))}
-    </ul>
+  <Seccion id="novedades" titulo="Novedades" class="overflow-x-clip">
+    {/* Las novedades cuelgan de una grúa (22/12/2026). Con hasta tres, de una viga recta; con más, el riel da la vuelta en
+        3D y los carteles giran. El dibujo está en components/novedades/Grua.astro y Aparejo.astro. */}
+    <div class="puesto" data-cartelera>
+      <div class="escena">
+        {gira && <Grua parte="fondo" />}
+        <Grua parte="recta" />
+        <div class="mundo">
+          {gira && <Grua parte="torre" />}
+          <ul class="cartelera grid gap-x-4 gap-y-8 md:grid-cols-3">
+            {colgadas.map((n, i) => (
+              <li class:list={['cartel', i > 2 && 'cartel-extra']}>
+                <div class="colgante">
+                  <Aparejo />
+                  <span class="cadenas" aria-hidden="true"></span>
+                  <Card href={`/novedades/${n.slug}`} etiqueta={fechaLarga(n.fecha)}>
+                    {n.portada && <PortadaNovedad slot="medio" portada={n.portada} variante="tarjeta" sizes={TAMANO_FOTO} />}
+                    <h3 class="text-xl">{n.titulo}</h3>
+                    <p class="mt-2 text-texto-2">{n.resumen}</p>
+                  </Card>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+        {gira && <Grua parte="frente" />}
+      </div>
+      <div class="mt-10 flex flex-wrap items-center justify-center gap-3">
+        {gira && (
+          <div class="mando">
+            <button type="button" data-mover="antes" aria-label="Novedad anterior"><ArrowLeft size={20} aria-hidden="true" /></button>
+            <button type="button" data-mover="pausa" aria-label="Detener el giro"><Pause size={18} aria-hidden="true" class="detener" /><Play size={18} aria-hidden="true" class="seguir" /></button>
+            <button type="button" data-mover="despues" aria-label="Novedad siguiente"><ArrowRight size={20} aria-hidden="true" /></button>
+          </div>
+        )}
+        <a href={ruta('/novedades')} class="inline-flex min-h-11 items-center gap-2 font-semibold">Todas las novedades <ArrowRight size={16} aria-hidden="true" /></a>
+      </div>
+    </div>
   </Seccion>
 )}
+<script src="../../scripts/cartelera.ts"></script>
+
+<style>
+  /* --paso es la distancia entre dos carteles de frente. La cámara (perspective y perspective-origin) y la curva del riel
+     son las de lib/grua.ts y scripts/cartelera.ts: 3,24 pasos de distancia, 0,9 de altura y 0,42 de radio. */
+  .puesto { container-type: inline-size; }
+  /* En celular la grúa se ve más grande que la pantalla: la viga sigue de largo por los dos costados. */
+  .escena { --paso: 70cqi; position: relative; padding-top: calc(var(--paso) * 0.52); }
+  .mundo { position: relative; z-index: 1; }
+  .escena > :global(.grua) { position: absolute; top: 0; left: calc(50% - var(--paso) * 1.5); width: calc(var(--paso) * 3); max-width: none; height: auto; }
+  .cartel { position: relative; }
+  /* Aparejo y tarjeta son una sola pieza que gira sobre el carrito: por eso nada se despega. La tarjeta no se levanta al
+     pasar el mouse, como las demás, porque dejaría las cadenas en el aire. */
+  .colgante { position: relative; display: flex; flex-direction: column; align-items: center; height: 100%; transform-origin: 50% 0; }
+  .colgante > :global(.tarjeta) { flex: 1; width: 100%; height: auto; background: var(--tarjeta-interior), var(--color-fondo); }
+  .colgante > :global(a.tarjeta:is(:hover, :focus-visible)) { transform: none; }
+  .cadenas { display: none; }
+  /* En celular cuelgan una de la otra: de la segunda en adelante, dos cadenas desde la tarjeta de arriba. */
+  @media (width < 48rem) {
+    .cartelera { row-gap: 0; }
+    .cartel + .cartel .colgante > :global(.aparejo) { display: none; }
+    .cartel + .cartel .cadenas { display: block; width: 144px; height: 2rem; border-inline: 3px dotted var(--color-texto-3); }
+  }
+  @media (width >= 48rem) { .escena { --paso: calc((100cqi + 1rem) / 3); } }
+  /* El reflector que alumbra el cartel al pasar el mouse. */
+  .colgante::after { content: ""; position: absolute; z-index: 2; left: 8%; right: 8%; top: 76px; height: 60%; pointer-events: none; opacity: 0; clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); background: linear-gradient(180deg, var(--color-glow), transparent); transition: opacity var(--dur-entrada) var(--ease-salida); }
+  .cartel:is(:hover, :focus-within) .colgante::after { opacity: 0.35; }
+  .cartel-extra, .mando, .escena > :global(:is(.grua-fondo, .grua-frente)), .mundo > :global(.grua-torre) { display: none; }
+
+  /* El circuito. Las tres tarjetas de adelante están en z = 0: quedan planas y nítidas. */
+  .puesto[data-gira] {
+    & .escena { perspective: calc(var(--paso) * 3.24); perspective-origin: 50% calc(var(--paso) * -0.38); }
+    & .escena > :global(.grua-recta) { display: none; }
+    & .escena > :global(:is(.grua-fondo, .grua-frente)) { display: block; }
+    & .escena > :global(.grua-frente) { z-index: 2; }
+    & .mundo, & .cartelera { transform-style: preserve-3d; }
+    & .mundo > :global(.grua-torre) { display: block; position: absolute; top: calc(var(--paso) * -0.52); left: calc(50% - var(--paso) * 1.5); width: calc(var(--paso) * 3); max-width: none; height: auto; transform: translateZ(calc(var(--paso) * -0.42)); }
+    & .cartelera { grid-template-columns: 100%; }
+    & .cartel { display: block; grid-area: 1 / 1; justify-self: center; width: calc(var(--paso) - 1rem); opacity: calc(1 - 0.45 * var(--lejos, 0)); }
+    /* Atrás van en blanco: el texto se pierde en la curva y no se mezcla con el de las tarjetas de adelante. */
+    & .colgante > :global(.tarjeta > *) { opacity: calc(1 - 2.5 * var(--lejos, 0)); }
+    & .mando { display: flex; gap: 0.5rem; }
+  }
+  .mando button { display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; border: 1px solid var(--color-borde-fuerte); border-radius: 999px; background: var(--color-superficie); color: var(--color-texto); transition: border-color var(--dur-micro) var(--ease-salida), color var(--dur-micro) var(--ease-salida); }
+  .mando button:hover { border-color: var(--color-acento); color: var(--color-acento); }
+  .mando button:not([data-detenida]) .seguir, .mando [data-detenida] .detener { display: none; }
+  @media print { .escena { padding-top: 0; } .escena :global(:is(.grua, .aparejo)), .cadenas, .mando { display: none; } }
+</style>

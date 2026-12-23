@@ -44,11 +44,16 @@
 @keyframes acercar { from { transform: scale(1); } to { transform: scale(1.08); } }
 .ken-burns { animation: acercar 28s var(--ease-suave) infinite alternate; }
 
-/* --- Transiciones de página (ClientRouter): fade + 8px, header excluido con transition:animate="none" --- */
-::view-transition-old(root) { animation: salir var(--dur-ui) var(--ease-suave) both; }
-::view-transition-new(root) { animation: llegar var(--dur-ui) var(--ease-salida) both; }
-@keyframes salir { to { opacity: 0; transform: translateY(-8px); } }
-@keyframes llegar { from { opacity: 0; transform: translateY(8px); } }
+/* --- Transiciones de página (22/12/2026): lo que estaba se retira y lo nuevo llega, siempre sobre el color de fondo del
+   sitio, así no hay destello. El encabezado queda quieto (transition:animate="none") y la lámpara del menú viaja a la
+   página nueva (Header.astro). Vale para el ClientRouter y, con @view-transition, para las páginas que se cargan enteras
+   (lib/recarga.ts: Contacto y Proveedores). --- */
+@view-transition { navigation: auto; }
+::view-transition { background: var(--color-fondo); pointer-events: none; }
+::view-transition-old(root) { animation: salir 200ms ease-out both; }
+::view-transition-new(root) { animation: llegar 520ms var(--ease-salida) 160ms both; }
+@keyframes salir { to { opacity: 0; transform: translateY(-10px); } }
+@keyframes llegar { from { opacity: 0; transform: translateY(18px); } }
 
 @media (prefers-reduced-motion: reduce) {
   .revelar, .escalonar > *, .entrada > *, .parallax, .ken-burns, .faro, .aparece {
@@ -57,5 +62,6 @@
   .faro { opacity: 0 !important; }
   .baliza.llegada .baliza-halo { animation: none !important; }
   .dibujar { stroke-dashoffset: 0 !important; animation: none !important; }
+  @view-transition { navigation: none; }
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 }
