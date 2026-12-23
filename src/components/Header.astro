@@ -134,6 +134,10 @@ const telHref = `tel:${tel.replace(/[^\d+]/g, '')}`;
 
   // La lámpara del menú (la LimelightNav de 21st.dev, como en CardioSarmiento, sin React): se para sobre la página actual
   // y sigue al mouse y al teclado. Sin este script queda la marca de la página actual, que es de CSS.
+  // Al cambiar de página sale desde donde estaba, y un destello cruza el borde del encabezado.
+  let ultima = '';
+  document.addEventListener('astro:before-swap', () => { ultima = document.querySelector<HTMLElement>('[data-con-luz] .lampara')?.style.transform ?? ''; });
+  document.addEventListener('astro:after-swap', () => document.querySelector('.cabecera')?.setAttribute('data-llegando', ''));
   document.addEventListener('astro:page-load', () => document.querySelectorAll<HTMLElement>('[data-lampara]:not([data-listo])').forEach((nav) => {
     nav.setAttribute('data-listo', '');
     const luz = nav.querySelector<HTMLElement>('.lampara')!;
@@ -147,6 +151,7 @@ const telHref = `tel:${tel.replace(/[^\d+]/g, '')}`;
       }
       nav.toggleAttribute('data-con-luz', !!item);
     };
+    if (ultima && actual) { luz.style.transition = 'none'; luz.style.transform = ultima; nav.setAttribute('data-con-luz', ''); void luz.offsetWidth; luz.style.transition = ''; }
     mover(actual);
     nav.querySelectorAll<HTMLElement>('.nav-item').forEach((item) => ['mouseenter', 'focus'].forEach((e) => item.addEventListener(e, () => mover(item))));
     nav.addEventListener('mouseleave', () => mover(actual));
@@ -165,6 +170,10 @@ const telHref = `tel:${tel.replace(/[^\d+]/g, '')}`;
   }
   /* En el tema claro el encabezado es azul marino desde el principio, sin transparencia. */
   :global(html[data-tema="claro"]) .cabecera { background: var(--color-fondo); border-color: var(--color-borde); animation: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .cabecera[data-llegando]::after { content: ""; position: absolute; left: 0; bottom: -1px; width: 32%; height: 2px; pointer-events: none; background: linear-gradient(90deg, transparent, var(--color-acento) 80%, var(--color-titulo-brillo)); animation: cabecera-destello 0.9s var(--ease-suave) both; }
+  }
+  @keyframes cabecera-destello { from { transform: translateX(-100%); opacity: 1; } 75% { opacity: 1; } to { transform: translateX(313%); opacity: 0; } }
   @keyframes cabecera-fondo {
     from { background: transparent; border-color: transparent; }
     to { background: var(--color-cabecera); border-color: var(--color-borde); }
