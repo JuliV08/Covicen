@@ -53,7 +53,15 @@ const lugar = (c: Cabina) => [c.ruta, km(c), c.provincia].filter(Boolean).join('
 const enServicio = tramo.cabinas.filter(cabinaOperativa);
 const proximas = tramo.cabinas.filter((c) => !cabinaOperativa(c));
 const nombres = enumerar(enServicio.map((c) => c.nombre));
-const conUbicacion = enumerar(enServicio.map((c) => `${c.nombre} (${[c.ruta, km(c)].filter(Boolean).join(', ')})`));
+const enRuta = (c: Cabina) => [c.ruta, km(c)].filter(Boolean).join(', ');
+const conUbicacion = enumerar(enServicio.map((c) => `${c.nombre} (${enRuta(c)})`));
+// San Vicente ya no cobra peaje, así que no está en tramo.json, pero sigue como centro de adhesión. Van todas las
+// oficinas por pedido de la gerencia general (23/12/2026): con James Craik sola parecía la única estación vigente.
+const sanVicente = { ruta: 'RN 34', km: 160 };
+const oficinas = [
+  ...enServicio.map((c) => ({ nombre: c.nombre, donde: enRuta(c) })),
+  { nombre: 'Ex estación de peaje San\u00a0Vicente', donde: `${sanVicente.ruta}, km ${kmTexto(sanVicente.km)}` },
+];
 
 const secciones = [
   { id: 'pasos', nombre: 'Pasos para alta' },
@@ -70,7 +78,7 @@ const pasos = [
 const aMano = ['Los datos de tu vehículo', 'Un medio de pago: tarjeta de crédito, tarjeta de débito o Mercado Pago'];
 // En la vía y en el pospago no se ofrece pagar con billetes (aviso del equipo del 01/10/2026; lo cuida verificar.ts).
 const preguntas = [
-  { p: '¿Dónde retiro el dispositivo?', r: `En las estaciones de peaje de COVICEN: ${conUbicacion}, y en el centro de adhesión de San Vicente (RN 34).` },
+  { p: '¿Dónde retiro el dispositivo?', r: `En las estaciones de peaje de COVICEN: ${conUbicacion}, y en el centro de adhesión de la ex estación de peaje San Vicente (${sanVicente.ruta}, km ${kmTexto(sanVicente.km)}).` },
   { p: '¿Cómo me adhiero al TelePASE?', r: 'En tres pasos: te adherís desde el sitio oficial de TelePASE o en un punto de colocación, elegís si querés prepago o pospago, y retirás y colocás el dispositivo.' },
   { p: '¿Qué necesito para adherirme?', r: 'Los datos de tu vehículo y un medio de pago: tarjeta de crédito, tarjeta de débito o Mercado Pago. También podés adherirte sin débito automático.' },
   { p: '¿Qué diferencia hay entre prepago y pospago?', r: 'Con el prepago cargás saldo por adelantado y cada pasada se descuenta a la tarifa vigente de tu categoría. Con el pospago pagás a mes vencido, con tarjeta de crédito o débito. La factura detalla las pasadas, las estaciones y los importes.' },
@@ -155,7 +163,10 @@ const preguntas = [
           </div>
           <figure class="oficina">
             <Image src={fotoOficina} alt="Entrada de la oficina de TelePASE de Covicen, en el peaje James Craik" widths={[480, 800, 1100]} sizes="(min-width: 60rem) 33rem, 100vw" />
-            <figcaption><MapPin size={20} aria-hidden="true" /><span><strong>Oficinas TelePASE</strong>Peaje James Craik · RN 9, km 588</span></figcaption>
+            <figcaption>
+              <p>Oficinas TelePASE</p>
+              <ul>{oficinas.map((o) => <li><MapPin size={18} aria-hidden="true" /><span><strong>{o.nombre}</strong>{o.donde}</span></li>)}</ul>
+            </figcaption>
           </figure>
         </div>
       </section>
@@ -321,8 +332,11 @@ const preguntas = [
   .adherirme-bajada { margin-top: 1.25rem; line-height: 1.55; color: color-mix(in srgb, var(--tpb-blanco) 86%, transparent); }
   .oficina { position: relative; overflow: hidden; border-radius: 1rem; }
   .oficina img { display: block; width: 100%; height: auto; aspect-ratio: 524 / 280; object-fit: cover; }
-  .oficina figcaption { position: absolute; left: 1rem; bottom: 1rem; display: flex; align-items: center; gap: 0.85rem; max-width: calc(100% - 2rem); padding: 0.55rem 1rem; border-radius: 0.625rem; background: var(--tpb-tinta); color: var(--tpb-blanco); font-size: 0.875rem; line-height: 1.3; }
-  .oficina figcaption :global(svg) { flex: none; color: var(--tpb-celeste); }
+  .oficina figcaption { padding: 1.1rem 1.25rem 1.25rem; background: var(--tpb-tinta); color: var(--tpb-blanco); font-size: 0.875rem; line-height: 1.35; }
+  .oficina figcaption p { font-size: 1rem; font-weight: 700; }
+  .oficina ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr)); gap: 0.8rem 1.25rem; margin-top: 0.8rem; }
+  .oficina li { display: flex; align-items: flex-start; gap: 0.6rem; }
+  .oficina li :global(svg) { flex: none; margin-top: 0.05rem; color: var(--tpb-celeste); }
   .oficina strong { display: block; }
   .tarjeta-adhesion { padding: 1.75rem 1.5rem; border-radius: 1.25rem; background: var(--tpb-blanco); color: var(--tpb-texto); box-shadow: 0 30px 60px -20px color-mix(in srgb, var(--tpb-tinta) 75%, transparent); }
   .tarjeta-adhesion h3 { font-size: 1.5rem; line-height: 1.2; }
