@@ -1,0 +1,75 @@
+---
+// Un dibujo chico que explica el texto de la tarjeta donde va (22/12/2026): los pasos de una emergencia, los servicios,
+// las formas de pago y los pasos de un reclamo. Para entender de un vistazo, sin leer. Se mueven despacio y con pausa:
+// acompañan la lectura, no la interrumpen. Con «reducir movimiento» quedan quietos en la posición que se entiende.
+// Decorativos: el texto de la tarjeta dice lo mismo. El dato manda: lo que venga del sistema con un título que no está
+// en DIBUJOS sale sin dibujo, nunca con uno equivocado.
+const DIBUJOS: Array<[RegExp, string]> = [
+  [/calzada$|banquina/i, 'calzada'], [/^protegete/i, 'resguardo'], [/^llam[aá]|^emergencias/i, 'llamar'], [/^esper[aá]|^gr[uú]a/i, 'grua'],
+  [/ubicaci[oó]n/i, 'ubicacion'], [/^m[oó]viles/i, 'movil'], [/^atenci[oó]n al usuario/i, 'atencion'], [/^prepago/i, 'prepago'], [/^pospago/i, 'pospago'],
+  [/en la v[ií]a/i, 'via'], [/^eleg[ií]s/i, 'canal'], [/^recib[ií]s/i, 'numero'], [/^te respondemos/i, 'respuesta'], [/no est[aá]s conforme/i, 'vialidad'],
+];
+interface Props { titulo: string }
+// La grúa va antes que «calzada»: «Grúa y remolque para despejar la calzada» termina igual que «Salí de la calzada».
+const t = Astro.props.titulo;
+const cual = /^gr[uú]a/i.test(t) ? 'grua' : DIBUJOS.find(([r]) => r.test(t))?.[1];
+const enRuta = ['resguardo', 'grua', 'movil'].includes(cual ?? '');
+---
+{cual && (
+  <svg class="dibujo" viewBox="0 0 200 92" aria-hidden="true">
+    {enRuta && <><path class="asfalto" d="M-200 62h600v18h-600z" /><path class="raya" d="M-196 71h600" /></>}
+    {/* Dos franjas: el carril arriba y, pasando la línea blanca, la banquina, donde el auto termina. */}
+    {cual === 'calzada' && <><path class="asfalto" d="M-200 36h600v20h-600z" /><path class="raya" d="M-196 38h600" /><path class="asfalto banquina" d="M-200 56h600v30h-600z" /><path class="borde" d="M-200 56h600" /><path class="triangulo" d="M34 82l9-15 9 15z" /><g class="a-banquina"><path class="auto" d="M76 73q-2-9 5-10l7-1 6-8h13l8 9q5 1 5 10z" /><path class="cristal" d="M91 62l5-6h4v6zM102 56h4l5 6h-9z" /><circle class="rueda" cx="86" cy="73" r="4" /><circle class="rueda" cx="109" cy="73" r="4" /><path class="guino" d="M74 66v.01M122 66v.01" /></g></>}
+    {cual === 'resguardo' && <><g class="persona"><circle cx="118" cy="24" r="7" /><path d="M106 60V44q0-9 12-9t12 9v16" /><path class="chaleco" d="M112 37v21M124 37v21M107 49h22" /></g><path class="riel" d="M-200 54h600M20 54v12M70 54v12M120 54v12M170 54v12" /></>}
+    {(cual === 'llamar' || cual === 'ubicacion') && <rect class="equipo" x="78" y="6" width="44" height="80" rx="8" />}
+    {cual === 'llamar' && <><text class="cifra" x="100" y="43">140</text><circle class="llamada" cx="100" cy="66" r="8" /><path class="ondas" d="M66 32q-9 14 0 28M134 32q9 14 0 28" /><path class="ondas dos" d="M54 24q-15 22 0 44M146 24q15 22 0 44" /></>}
+    {cual === 'ubicacion' && <><path class="tenue" d="M84 30l32 14M84 62l32-22M96 12v66" /><ellipse class="eco" cx="100" cy="62" rx="12" ry="5" /><path class="pin" d="M100 60q-13-15-13-24a13 13 0 0 1 26 0q0 9-13 24z" /><circle class="hueco" cx="100" cy="36" r="5" /></>}
+    {cual === 'grua' && <g class="llega"><path class="chapa" d="M76 66V52h36l22-22v10" /><path class="cuerpo" d="M76 68H56V54l9-15h13v29zM76 68h52v-8H76z" /><path class="amarillo" d="M61 53l6-10h7v10z" /><rect class="luz" x="65" y="33" width="9" height="5" rx="2" /><circle class="rueda" cx="68" cy="70" r="6" /><circle class="rueda" cx="114" cy="70" r="6" /></g>}
+    {cual === 'movil' && <g class="llega"><path class="cuerpo" d="M58 68V54l14-3 9-13h23v14h34v16z" /><path class="cristal" d="M79 51l6-9h7v9zM95 42h6v9h-6z" /><path class="amarillo" d="M58 58h80v4H58z" /><rect class="luz" x="88" y="32" width="12" height="5" rx="2" /><circle class="rueda" cx="76" cy="70" r="6" /><circle class="rueda" cx="122" cy="70" r="6" /></g>}
+    {cual === 'atencion' && <><path class="trazo" d="M62 50v-6a24 24 0 0 1 48 0v6M110 66c0 8-7 12-16 12" /><rect class="cuerpo" x="56" y="48" width="12" height="20" rx="5" /><rect class="cuerpo" x="104" y="48" width="12" height="20" rx="5" /><g class="aparece"><path class="cuerpo" d="M130 14h32a7 7 0 0 1 7 7v14a7 7 0 0 1-7 7h-20l-9 8v-8h-3a7 7 0 0 1-7-7V21a7 7 0 0 1 7-7z" /><path class="verde" d="M138 28l5 5 10-10" /></g></>}
+    {cual === 'prepago' && <><rect class="cuerpo" x="56" y="30" width="88" height="50" rx="9" /><path class="tenue" d="M68 62h64" /><path class="saldo" d="M68 62h64" /><g class="cae"><circle class="moneda" cx="100" cy="28" r="12" /><path class="signo" d="M104 23q-8-4-8 1t8 5-8 5" /></g></>}
+    {cual === 'pospago' && <><rect class="cuerpo" x="42" y="18" width="52" height="58" rx="7" /><path class="trazo" d="M42 34h52M56 12v11M80 12v11" /><path class="verde" d="M57 54l8 8 15-16" /><path class="cuerpo" d="M110 14h48v64l-8-5-8 5-8-5-8 5-8-5-8 5z" /><path class="renglones" d="M120 30h28M120 42h28M120 54h18" /></>}
+    {cual === 'via' && <><rect class="cuerpo" x="104" y="12" width="46" height="70" rx="8" /><rect class="pantalla" x="111" y="19" width="32" height="20" rx="3" /><path class="verde marca" d="M120 29l5 5 9-10" /><path class="puntos" d="M116 50h22M116 60h22M116 70h22" /><g class="acerca"><rect class="tarjetita" x="42" y="32" width="48" height="32" rx="5" /><path class="franja-oscura" d="M42 42h48" /></g></>}
+    {cual === 'canal' && <>{['M-15-9h30v20h-30zM-15-8l15 11 15-11', 'M-11-13q3-4 7 0l3 6-4 4q3 7 9 9l4-4 6 4q3 4-1 7-9 5-19-6t-5-20z', 'M-11-15h22v30h-22zM-5-7h10M-5 0h10M-5 7h6'].map((d, k) => <g class="turno" style={`--k: ${k}`}><circle class="cuerpo" cx={48 + k * 52} cy="46" r="23" /><path class="trazo" transform={`translate(${48 + k * 52} 46) scale(0.8)`} d={d} /></g>)}</>}
+    {cual === 'numero' && <><path class="cuerpo" d="M44 22h112v14a10 10 0 0 0 0 20v14H44V56a10 10 0 0 0 0-20z" /><path class="tenue" d="M78 28v36" /><path class="trazo" d="M63 38l-3 16M71 38l-3 16M57 43h16M55 49h16" /><path class="renglones" d="M90 40h50M90 53h32" /></>}
+    {cual === 'respuesta' && <><rect class="cuerpo" x="58" y="24" width="84" height="54" rx="7" /><path class="trazo" d="M59 28l41 28 41-28" /><g class="aparece"><circle class="cuerpo" cx="142" cy="26" r="15" /><path class="verde" d="M135 26l5 5 9-10" /></g></>}
+    {cual === 'vialidad' && <><path class="cuerpo" d="M100 8l34 11v23q0 28-34 42-34-14-34-42V19z" /><path class="trazo" d="M92 72l5-46M108 72l-5-46" /><path class="raya" d="M100 28v42" /></>}
+  </svg>
+)}
+<style>
+  .dibujo { --t: 7s; display: block; width: 100%; height: 6rem; margin-bottom: 1rem; overflow: hidden; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .asfalto { fill: color-mix(in srgb, var(--color-fondo) 82%, var(--color-texto)); } .banquina { opacity: 0.55; } .borde { stroke: var(--color-texto); stroke-width: 2.2; } .raya { stroke: var(--color-vial); stroke-width: 1.8; stroke-dasharray: 10 9; }
+  .cuerpo { fill: var(--color-superficie-2); stroke: var(--color-acento); stroke-width: 2; } .trazo, .tenue { stroke: var(--color-acento); stroke-width: 2.6; } .tenue { opacity: 0.35; }
+  .auto, .tarjetita { fill: var(--color-texto); } .cristal { fill: var(--color-marca); } .rueda { fill: var(--color-fondo); stroke: var(--color-texto-2); stroke-width: 2; }
+  .amarillo, .luz, .moneda { fill: var(--color-vial); } .chapa, .triangulo, .guino, .chaleco { stroke: var(--color-vial); stroke-width: 3; } .guino { stroke-width: 5; }
+  .persona { stroke: var(--color-texto); stroke-width: 3; } .riel { stroke: var(--color-texto-3); stroke-width: 4; }
+  .equipo { fill: var(--color-superficie-2); stroke: var(--color-texto-2); stroke-width: 2.5; } .cifra { fill: var(--color-vial-texto); font-size: 19px; font-weight: 800; text-anchor: middle; }
+  .llamada { fill: var(--color-ok); } .ondas { stroke: var(--color-vial); stroke-width: 2.6; } .pin { fill: var(--color-vial); } .hueco { fill: var(--color-superficie-2); } .eco { stroke: var(--color-vial); stroke-width: 2; }
+  .verde, .saldo { stroke: var(--color-ok); stroke-width: 3.4; } .saldo { stroke-width: 6; stroke-dasharray: 64; } .signo { stroke: var(--color-sobre-vial); stroke-width: 2; }
+  .renglones, .puntos { stroke: var(--color-texto-2); stroke-width: 3; } .puntos { stroke-dasharray: 0.1 11; stroke-width: 5; } .pantalla { fill: var(--color-fondo); } .franja-oscura { stroke: var(--color-fondo); stroke-width: 6; stroke-linecap: butt; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .a-banquina { animation: dib-banquina var(--t) var(--ease-suave) infinite; } .guino, .luz { animation: dib-guino 1.2s steps(2, jump-none) infinite; }
+    .chaleco { animation: dib-guino 3s ease-in-out infinite alternate; } .llega { animation: dib-llega var(--t) var(--ease-salida) infinite; }
+    .ondas { animation: dib-ondas 2.4s ease-in-out infinite; } .ondas.dos { animation-delay: 0.3s; }
+    .pin, .hueco { animation: dib-pin 5s var(--ease-suave) infinite; } .eco { transform-origin: 100px 62px; animation: dib-eco 2.5s ease-out infinite; }
+    .aparece { transform-box: fill-box; transform-origin: 0 100%; animation: dib-aparece var(--t) var(--ease-salida) infinite; }
+    .cae { animation: dib-cae var(--t) ease-in infinite; } .saldo { animation: dib-saldo var(--t) var(--ease-salida) infinite; }
+    .renglones { stroke-dasharray: 90; animation: dib-escribir var(--t) var(--ease-salida) infinite; } .acerca { animation: dib-acerca var(--t) var(--ease-suave) infinite; }
+    .marca { stroke-dasharray: 24; animation: dib-marca var(--t) linear infinite; } .turno { animation: dib-turno var(--t) linear calc(var(--k) * var(--t) / 3) infinite; }
+  }
+  @keyframes dib-banquina { 0%, 15% { transform: translate(-46px, -25px); } 45%, 90% { transform: none; } 100% { transform: translate(-46px, -25px); } }
+  @keyframes dib-guino { from { opacity: 0.35; } to { opacity: 1; } }
+  @keyframes dib-llega { 0% { transform: translateX(150px); } 35%, 85% { transform: none; } 100% { transform: translateX(-180px); } }
+  @keyframes dib-ondas { 0%, 100% { opacity: 0.15; } 45% { opacity: 1; } }
+  @keyframes dib-pin { 0%, 60%, 100% { transform: none; } 75% { transform: translateY(-9px); } }
+  @keyframes dib-eco { from { transform: scale(0.4); opacity: 0.9; } to { transform: scale(1.7); opacity: 0; } }
+  @keyframes dib-aparece { 0%, 10% { transform: scale(0); } 22%, 94% { transform: none; } 100% { transform: scale(0); } }
+  @keyframes dib-cae { 0% { transform: translateY(-30px); opacity: 0; } 12% { opacity: 1; } 24% { transform: none; opacity: 1; } 30%, 100% { transform: translateY(20px); opacity: 0; } }
+  @keyframes dib-saldo { 0%, 26% { stroke-dashoffset: 44; } 40%, 60% { stroke-dashoffset: 0; } 75%, 85% { stroke-dashoffset: 22; } 100% { stroke-dashoffset: 44; } }
+  @keyframes dib-escribir { 0%, 8% { stroke-dashoffset: 90; } 45%, 95% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 90; } }
+  @keyframes dib-acerca { 0%, 12% { transform: translateX(-22px); } 32%, 60% { transform: translateX(8px); } 85%, 100% { transform: translateX(-22px); } }
+  @keyframes dib-marca { 0%, 32% { stroke-dashoffset: 24; } 40%, 80% { stroke-dashoffset: 0; } 84%, 100% { stroke-dashoffset: 24; } }
+  @keyframes dib-turno { 0%, 33% { opacity: 1; } 40%, 93% { opacity: 0.45; } }
+  @media print { .dibujo { display: none; } }
+</style>

@@ -3,6 +3,7 @@
 @import "@fontsource-variable/archivo";
 @import "./movimiento.css";
 @import "./tarjetas.css";
+@import "./iconos.css";
 @import "./impresion.css";
 
 @layer base {
@@ -18,6 +19,14 @@
     font-size: 1rem;
     line-height: 1.6;
     font-variant-numeric: tabular-nums;
+  }
+  /* Las luces de atrás, fijas: no se corren al bajar, y cada tarjeta de vidrio las muestra distinto según por dónde pasa. */
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(60rem 44rem at 6% 4%, var(--color-aurora-1), transparent 70%),
+      radial-gradient(46rem 38rem at 100% 92%, var(--color-aurora-2), transparent 70%),
+      radial-gradient(56rem 42rem at 66% 46%, var(--color-aurora-3), transparent 72%);
   }
   ::selection { background: var(--color-acento); color: var(--color-fondo); }
 
@@ -72,7 +81,7 @@ html[data-tema="claro"] .solo-oscuro, html:not([data-tema="claro"]) .solo-claro 
      pasaban por detrás de las bajadas. */
   .seccion-tono {
     overflow: hidden;
-    background: linear-gradient(180deg, var(--color-fondo) 0%, var(--color-fondo-2) 16%, var(--color-fondo-2) 84%, var(--color-fondo) 100%);
+    background: linear-gradient(180deg, transparent 0%, var(--color-tono) 16%, var(--color-tono) 84%, transparent 100%);
   }
   .costura { position: absolute; left: 0; right: 0; height: 1px; z-index: 5; pointer-events: none;
     background: linear-gradient(90deg, transparent, var(--color-borde-fuerte) 25%, color-mix(in srgb, var(--color-acento) 55%, transparent) 50%, var(--color-borde-fuerte) 75%, transparent); }

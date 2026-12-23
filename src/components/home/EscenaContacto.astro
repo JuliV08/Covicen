@@ -1,0 +1,32 @@
+---
+// El camino de una consulta (22/12/2026): sale de quien escribe, viaja por la ruta hasta la cabina de Covicen y vuelve
+// con la respuesta. Decorativo: el texto de la sección dice lo mismo con palabras.
+---
+<svg class="camino" viewBox="0 0 640 170" aria-hidden="true">
+  <path class="via" d="M70 122C190 122 200 62 320 62S450 122 570 122" /><path class="linea" d="M70 122C190 122 200 62 320 62S450 122 570 122" />
+  <g class="persona"><circle cx="70" cy="92" r="13" /><path d="M46 134q2-24 24-24t24 24" /></g>
+  <g class="persona"><circle cx="570" cy="92" r="13" /><path d="M546 134q2-24 24-24t24 24" /><path class="sonrisa" d="M564 95q6 6 12 0" /></g>
+  {['M0-15h34a7 7 0 0 1 7 7V4a7 7 0 0 1-7 7H4l-9 8v-8h-1a7 7 0 0 1-7-7V-8a7 7 0 0 1 7-7z'].flatMap((d) => [0, 1, 2].map((k) => (
+    <g class="globo" style={`--k: ${k}`}><g transform="translate(-14 0)"><path class="cuerpo-globo" d={d} /><path class="signo" d={['M9-9q5-5 9 0t-4 7M14 3.5v.01', 'M14-10V-1M14 3.5v.01', 'M4-6h20M4 1h13'][k]} /></g></g>
+  )))}
+  <g class="respuesta"><circle r="14" /><path d="M-6 0l4.5 4.5 8-9" /></g>
+  <circle class="pulso" cx="320" cy="62" r="36" /><circle class="central" cx="320" cy="62" r="36" />
+  <g class="auricular" transform="translate(320 62)"><path d="M-17 4v-3a17 17 0 0 1 34 0v3M17 11c0 6-5 9-12 9" /><rect x="-21" y="2" width="8" height="13" rx="3.5" /><rect x="13" y="2" width="8" height="13" rx="3.5" /></g>
+</svg>
+<style>
+  .camino { --t: 9s; width: min(100%, 40rem); height: auto; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .via { stroke: color-mix(in srgb, var(--color-fondo) 80%, var(--color-texto)); stroke-width: 17; } .linea { stroke: var(--color-vial); stroke-width: 2; stroke-dasharray: 11 10; animation: cam-linea 1.4s linear infinite; }
+  .persona { stroke: var(--color-texto-2); stroke-width: 3; } .sonrisa { stroke-width: 2; }
+  .globo, .respuesta { offset-path: path("M70 122C190 122 200 62 320 62S450 122 570 122"); offset-rotate: 0deg; }
+  .globo { animation: cam-ida var(--t) ease-in-out calc(var(--k) * var(--t) / 3) infinite both; }
+  .cuerpo-globo { fill: var(--color-superficie-2); stroke: var(--color-acento); stroke-width: 2; } .signo { stroke: var(--color-texto); stroke-width: 2.6; }
+  .respuesta { stroke: var(--color-ok); stroke-width: 3; animation: cam-vuelta calc(var(--t) / 3) ease-in-out infinite both; } .respuesta circle { fill: var(--color-superficie-2); stroke-width: 2; }
+  .central { fill: var(--color-superficie-2); stroke: var(--color-acento); stroke-width: 2.5; } .pulso { stroke: var(--color-acento); stroke-width: 2; transform-origin: 320px 62px; animation: cam-pulso 3s ease-out infinite; }
+  .auricular { stroke: var(--color-acento); stroke-width: 3.2; }
+  @keyframes cam-ida { 0% { offset-distance: 6%; opacity: 0; } 6% { opacity: 1; } 30% { offset-distance: 48%; opacity: 1; } 34%, 100% { offset-distance: 50%; opacity: 0; } }
+  @keyframes cam-vuelta { 0% { offset-distance: 52%; opacity: 0; } 14% { opacity: 1; } 84% { opacity: 1; } 100% { offset-distance: 94%; opacity: 0; } }
+  @keyframes cam-linea { to { stroke-dashoffset: -21; } }
+  @keyframes cam-pulso { from { transform: none; opacity: 0.6; } to { transform: scale(1.5); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .camino * { animation: none !important; } .globo { offset-distance: calc(16% + var(--k) * 9%); } .respuesta { offset-distance: 76%; } }
+  @media print { .camino { display: none; } }
+</style>

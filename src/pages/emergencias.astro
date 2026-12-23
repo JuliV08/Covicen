@@ -1,6 +1,7 @@
 ---
 import { MessageCircle, Phone } from '@lucide/astro';
 import Base from '@/layouts/Base.astro';
+import DibujoPaso from '@/components/ilustraciones/DibujoPaso.astro';
 import Canales from '@/components/Canales.astro';
 import Boton from '@/components/ui/Boton.astro';
 import Seccion from '@/components/ui/Seccion.astro';
@@ -24,7 +25,7 @@ const pasos = consejos.filter((c) => c.categoria === 'emergencia');
     </div>
     <div class="revelar mt-6 flex justify-center"><Boton href="/asistencia" variante="vial">Pedir asistencia con mi ubicación</Boton></div>
     <ol class="escalonar mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-5">
-      {pasos.map((p, i) => <li class="rounded-md border border-borde bg-superficie/40 p-6" style={`--i: ${i}`}><span class="eyebrow tabular-nums">0{i + 1}</span><h2 class="mt-3 text-xl">{p.titulo}</h2><p class="mt-2 text-texto-2">{p.texto}</p></li>)}
+      {pasos.map((p, i) => <li class="tarjeta p-6" style={`--i: ${i}`}><DibujoPaso titulo={p.titulo} /><span class="eyebrow tabular-nums">0{i + 1}</span><h2 class="mt-3 text-xl">{p.titulo}</h2><p class="mt-2 text-texto-2">{p.texto}</p></li>)}
     </ol>
     {/* La tarjeta «Grúa y remolque para despejar la calzada: gratis y con tiempos comprometidos» se escondió el
         05/10/2026 («Comentar»): publicado.gruaEnEmergencias. */}

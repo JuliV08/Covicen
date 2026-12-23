@@ -11,9 +11,11 @@ const TAMANO_FOTO = '(min-width: 82.5rem) 26rem, (min-width: 48rem) calc(33.33vw
 ---
 {novedades.length > 0 && (
   <Seccion id="novedades" titulo="Novedades">
-    <ul class="escalonar grid gap-4 md:grid-cols-3">
+    {/* Las novedades cuelgan de un pórtico de la ruta, como sus carteles (22/12/2026). */}
+    <div class="portico" aria-hidden="true"></div>
+    <ul class="escalonar cartelera grid gap-x-4 gap-y-10 md:grid-cols-3">
       {novedades.slice(0, 3).map((n, i) => (
-        <li style={`--i: ${i}`}>
+        <li class="cartel" style={`--i: ${i}`}>
           <Card href={`/novedades/${n.slug}`} etiqueta={fechaLarga(n.fecha)}>
             {n.portada && <PortadaNovedad slot="medio" portada={n.portada} variante="tarjeta" sizes={TAMANO_FOTO} />}
             <h3 class="text-xl">{n.titulo}</h3>
@@ -24,3 +26,21 @@ const TAMANO_FOTO = '(min-width: 82.5rem) 26rem, (min-width: 48rem) calc(33.33vw
     </ul>
   </Seccion>
 )}
+
+<style>
+  .portico {
+    position: relative; height: 1.5rem; margin-inline: -0.75rem; border-block: 3px solid var(--color-texto-3); border-radius: 3px;
+    background: repeating-linear-gradient(60deg, transparent 0 0.8rem, var(--color-borde-fuerte) 0.8rem 0.95rem), repeating-linear-gradient(-60deg, transparent 0 0.8rem, var(--color-borde-fuerte) 0.8rem 0.95rem);
+  }
+  .cartelera { padding-top: 2rem; }
+  .cartel { position: relative; transform-origin: 50% -2rem; }
+  .cartel > :global(*) { height: 100%; }
+  /* Los dos tensores de cada cartel y, entre ellos, el reflector que lo alumbra al pasar el mouse. */
+  .cartel::before { content: ""; position: absolute; left: 18%; right: 18%; top: -2rem; height: 2rem; border-inline: 3px solid var(--color-texto-3); }
+  .cartel::after { content: ""; position: absolute; z-index: 2; left: 8%; right: 8%; top: 0; height: 60%; pointer-events: none; opacity: 0; clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); background: linear-gradient(180deg, var(--color-glow), transparent); transition: opacity var(--dur-entrada) var(--ease-salida); }
+  .cartel:is(:hover, :focus-within)::after { opacity: 0.55; }
+  @media (width < 48rem) { .cartel + .cartel::before { top: -2.5rem; height: 2.5rem; } }
+  @media (prefers-reduced-motion: no-preference) { .cartel:hover { animation: cartel-hamaca 1.1s var(--ease-suave) 1; } }
+  @keyframes cartel-hamaca { 25% { rotate: 0.9deg; } 55% { rotate: -0.6deg; } 80% { rotate: 0.25deg; } }
+  @media print { .portico, .cartel::before, .cartel::after { display: none; } }
+</style>

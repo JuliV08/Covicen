@@ -23,7 +23,7 @@
   --color-superficie-2: #1E4870;
   --color-texto: #E8EEF5;
   --color-texto-2: #A9C4D8;
-  --color-texto-3: #8593A0; /* ≥ 4.5:1 sobre fondo y fondo-2; NUNCA sobre superficie ni superficie-2 */
+  --color-texto-3: #94A2B0; /* ≥ 4.5:1 sobre fondo y fondo-2; NUNCA sobre superficie ni superficie-2 */
   --color-acento: #68BCE1;
   --color-titulo-brillo: #FFFFFF; /* la franja del título sobre la foto: hacia MÁS contraste (05/10/2026) */
   /* El logotipo (manual de marca, septiembre de 2026): COVICEN, SA y «CORREDOR VIAL CENTRO». En oscuro, el negativo. */
@@ -47,6 +47,26 @@
   --color-tarjeta-interior-1: #17334F;         /* degradé interior de .tarjeta, de arriba a abajo */
   --color-tarjeta-interior-2: #10203A;
   --color-tarjeta-interior-3: #0B1526;
+  /* El vidrio (22/12/2026, como el del panel): tres luces fijas detrás de todo y las tarjetas translúcidas encima. En el
+     tema claro van apagadas: ese tema se define aparte. */
+  /* Los colores de marca de las redes (components/ui/GlifoRed.astro): iguales en los dos temas. */
+  --color-red-blanco: #FFFFFF;
+  --color-red-facebook: #0866FF;
+  --color-red-linkedin: #0A66C2;
+  --color-red-instagram-1: #FEDA75;
+  --color-red-instagram-2: #FA7E1E;
+  --color-red-instagram-3: #D62976;
+  --color-red-instagram-4: #962FBF;
+  --color-red-instagram-5: #4F5BD5;
+  --color-aurora-1: rgb(9 79 170 / 0.42);
+  --color-aurora-2: rgb(62 182 234 / 0.13);
+  --color-aurora-3: rgb(48 62 170 / 0.36);
+  --color-vidrio-1: rgb(48 98 148 / 0.36);
+  --color-vidrio-2: rgb(24 52 90 / 0.40);
+  --color-vidrio-3: rgb(14 32 60 / 0.46);
+  --color-filo: rgb(206 238 252 / 0.46);
+  --color-filo-2: rgb(143 213 240 / 0.13);
+  --color-tono: rgb(20 48 88 / 0.30);         /* la sección con tono, sobre las luces */
   --color-borde: rgb(255 255 255 / 0.10);
   --color-borde-fuerte: rgb(255 255 255 / 0.18);
   --color-glow: rgb(104 188 225 / 0.35);
@@ -132,6 +152,15 @@ html[data-tema="claro"] {
   --color-tarjeta-interior-1: #FFFFFF;
   --color-tarjeta-interior-2: #F7F9FB;
   --color-tarjeta-interior-3: #EEF1F4;
+  --color-aurora-1: transparent;
+  --color-aurora-2: transparent;
+  --color-aurora-3: transparent;
+  --color-vidrio-1: #FFFFFF;
+  --color-vidrio-2: #F7F9FB;
+  --color-vidrio-3: #EEF1F4;
+  --color-filo: rgb(44 104 143 / 0.5);
+  --color-filo-2: rgb(44 104 143 / 0.2);
+  --color-tono: #F7F9FB;
   --color-borde: rgb(30 72 112 / 0.14);
   --color-borde-fuerte: rgb(30 72 112 / 0.28);
   --color-glow: rgb(44 104 143 / 0.25);
@@ -169,7 +198,7 @@ html[data-tema="claro"] {
     --color-superficie-2: #1E4870;
     --color-texto: #E8EEF5;
     --color-texto-2: #A9C4D8;
-    --color-texto-3: #8593A0;
+    --color-texto-3: #94A2B0;
     --color-acento: #68BCE1;
     --color-titulo-brillo: #FFFFFF;
     --color-logo-palabra: #FFFFFF;
@@ -200,6 +229,15 @@ html[data-tema="claro"] {
     --velo-portada-arriba: 45%;
     --velo-portada-abajo: 60%;
     color-scheme: dark;
+    --color-aurora-1: rgb(9 79 170 / 0.42);
+    --color-aurora-2: rgb(62 182 234 / 0.13);
+    --color-aurora-3: rgb(48 62 170 / 0.36);
+    --color-vidrio-1: rgb(48 98 148 / 0.36);
+    --color-vidrio-2: rgb(24 52 90 / 0.40);
+    --color-vidrio-3: rgb(14 32 60 / 0.46);
+    --color-filo: rgb(206 238 252 / 0.46);
+    --color-filo-2: rgb(143 213 240 / 0.13);
+    --color-tono: rgb(20 48 88 / 0.30);
   }
 }
 
@@ -247,6 +285,15 @@ html[data-tema="claro"] {
     --color-tarjeta-interior-1: #152132;
     --color-tarjeta-interior-2: #0F1A29;
     --color-tarjeta-interior-3: #0B1522;
+    --color-aurora-1: transparent;
+    --color-aurora-2: transparent;
+    --color-aurora-3: transparent;
+    --color-vidrio-1: #152132;
+    --color-vidrio-2: #0F1A29;
+    --color-vidrio-3: #0B1522;
+    --color-filo: rgb(143 213 240 / 0.6);
+    --color-filo-2: rgb(104 188 225 / 0.25);
+    --color-tono: #0B1522;
     --color-borde: rgb(255 255 255 / 0.10);
     --color-borde-fuerte: rgb(255 255 255 / 0.18);
     --color-glow: rgb(104 188 225 / 0.35);

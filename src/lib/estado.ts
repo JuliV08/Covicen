@@ -1,6 +1,6 @@
 // Estado "tipo subte": una fila por ruta con el peor nivel de sus incidentes.
 import type { EstadoRuta, Incidente, NombreRuta } from '@/lib/datos/esquemas';
-import { hora, kmTexto } from '@/lib/formato';
+import { diaMes, hora, kmTexto } from '@/lib/formato';
 
 export type Nivel = 'normal' | 'precaucion' | 'corte';
 export type FilaEstado = { ruta: NombreRuta; nivel: Nivel; etiqueta: string; incidentes: Incidente[] };
@@ -28,12 +28,18 @@ export const FORMA: Record<Incidente['severidad'], string> = {
 
 const SENTIDOS = { ambos: 'ambos sentidos', ascendente: 'sentido ascendente', descendente: 'sentido descendente' } as const;
 // `desde`/`hasta` son opcionales: sin ellos no se inventa ninguna hora. La hora es siempre la de Argentina (formato.ts).
-const franja = (i: Incidente): string | null =>
-  i.desde ? (i.hasta ? `de ${hora(new Date(i.desde))} a ${hora(new Date(i.hasta))}` : `desde las ${hora(new Date(i.desde))}`) : null;
+// Si no empezó hoy (o termina otro día) va también el día: «desde las 08:51» de un aviso de hace cinco días parecía de hoy.
+const franja = (i: Incidente, ahora: Date): string | null => {
+  if (!i.desde) return null;
+  const desde = new Date(i.desde), hasta = i.hasta ? new Date(i.hasta) : null, hoy = diaMes(ahora);
+  if (!hasta) return diaMes(desde) === hoy ? `desde las ${hora(desde)}` : `desde el ${diaMes(desde)} a las ${hora(desde)}`;
+  if (diaMes(desde) === diaMes(hasta)) return `${diaMes(desde) === hoy ? '' : `el ${diaMes(desde)} `}de ${hora(desde)} a ${hora(hasta)}`;
+  return `del ${diaMes(desde)} a las ${hora(desde)} al ${diaMes(hasta)} a las ${hora(hasta)}`;
+};
 /** «km 340», o «km 340 a 352» si es un tramo; `null` sin km. */
 export const kmDeAviso = (i: Incidente): string | null =>
   i.km === null ? null : i.kmHasta != null && i.kmHasta !== i.km ? `km ${kmTexto(i.km)} a ${kmTexto(i.kmHasta)}` : `km ${kmTexto(i.km)}`;
 
 /** Spec §10.1: km (o tramo), sentido y hora en una sola línea. «km 340 a 352 · ambos sentidos · de 08:00 a 17:00». */
-export const metaDeAviso = (i: Incidente): string => [kmDeAviso(i), i.sentido ? SENTIDOS[i.sentido] : null, franja(i)].filter(Boolean).join(' · ');
+export const metaDeAviso = (i: Incidente, ahora = new Date()): string => [kmDeAviso(i), i.sentido ? SENTIDOS[i.sentido] : null, franja(i, ahora)].filter(Boolean).join(' · ');
 

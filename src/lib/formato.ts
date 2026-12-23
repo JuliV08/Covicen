@@ -30,3 +30,6 @@ export const fechaHoraLarga = (d: Date): string => fmtFechaHora.format(d).replac
 const fmtHora = new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Argentina/Buenos_Aires' });
 /** "07:40" (hora Argentina, reloj de 24 h). Para la hora de un incidente del estado de la traza. */
 export const hora = (d: Date): string => fmtHora.format(d);
+const fmtDiaMes = new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'America/Argentina/Buenos_Aires' });
+/** "18/12" (hora Argentina). Para un aviso que no empezó hoy. */
+export const diaMes = (d: Date): string => fmtDiaMes.format(d).slice(0, 5);
