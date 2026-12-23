@@ -124,23 +124,26 @@
   :root { --alto-header: 4.5rem; }
 }
 
-/* Tema claro: mismos nombres, valores del manual (gris-fondo, gris-texto, marca-900 en títulos, marca-700 en links).
+/* Tema claro, «azul Covicen» (lo eligió Juli el 22/12/2026 entre tres propuestas). Hasta ese día las tarjetas del modo
+   claro eran casi negras y el celeste de la marca quedaba sobre blanco puro: se veía «sucio». Ahora la página es de un
+   gris azulado, las tarjetas son claras, los enlaces van en un azul más profundo y el marco (encabezado, cinta y pie) es
+   azul marino: esa parte vive más abajo, en `.zona-azul`.
    Sin @layer a propósito: lo no-layered le gana a la capa `theme` de Tailwind, y html[...] es más específico que :root. */
 html[data-tema="claro"] {
-  --color-fondo: #EEF1F4;
-  --color-fondo-2: #F7F9FB;
-  --color-superficie: #FFFFFF;
-  --color-superficie-2: #DDE6EE;
-  --color-texto: #16304E;
-  --color-texto-2: #5A6472;
-  --color-texto-3: #546070;
-  --color-acento: #2C688F;
+  --color-fondo: #E9EDF1;
+  --color-fondo-2: #DFE5EB;
+  --color-superficie: #F4F8FB;
+  --color-superficie-2: #E6EEF5;
+  --color-texto: #0F2740;
+  --color-texto-2: #3B5166;
+  --color-texto-3: #4E6173;
+  --color-acento: #1D5C87;
   --color-titulo-brillo: #0B1526;
-  --color-logo-palabra: #27496F;
-  --color-logo-sa: #4A91B9;
-  --color-logo-lema: #999999;
-  --color-acento-hover: #1E4870;
-  --color-vial-texto: #6E5A00;
+  --color-logo-palabra: #0F2740;
+  --color-logo-sa: #1D5C87;
+  --color-logo-lema: #43586C;
+  --color-acento-hover: #123F60;
+  --color-vial-texto: #7A5A00;
   --color-sobre-acento: #FFFFFF;
   --color-sobre-marca: #FFFFFF;
   --color-ok: #1B6B35;
@@ -148,25 +151,25 @@ html[data-tema="claro"] {
   --color-telepase: #185B2E;
   --color-sobre-telepase: #FFFFFF;
   --color-error: #B3261E;
-  --color-cabecera: rgb(238 241 244 / 0.85);
-  --color-tarjeta-interior-1: #FFFFFF;
-  --color-tarjeta-interior-2: #F7F9FB;
-  --color-tarjeta-interior-3: #EEF1F4;
-  --color-aurora-1: transparent;
-  --color-aurora-2: transparent;
-  --color-aurora-3: transparent;
-  --color-vidrio-1: #FFFFFF;
-  --color-vidrio-2: #F7F9FB;
-  --color-vidrio-3: #EEF1F4;
-  --color-filo: rgb(44 104 143 / 0.5);
-  --color-filo-2: rgb(44 104 143 / 0.2);
-  --color-tono: #F7F9FB;
-  --color-borde: rgb(30 72 112 / 0.14);
-  --color-borde-fuerte: rgb(30 72 112 / 0.28);
-  --color-glow: rgb(44 104 143 / 0.25);
-  --color-sombra: rgb(30 72 112 / 0.18);
-  --color-plano: rgb(30 72 112 / 0.06);
-  --color-luz: rgb(44 104 143 / 0.08);
+  --color-cabecera: rgb(233 237 241 / 0.88);
+  --color-tarjeta-interior-1: #FBFCFD;
+  --color-tarjeta-interior-2: #F6F8FA;
+  --color-tarjeta-interior-3: #F1F4F7;
+  --color-aurora-1: rgb(150 180 206 / 0.30);
+  --color-aurora-2: rgb(150 190 206 / 0.20);
+  --color-aurora-3: rgb(160 170 206 / 0.18);
+  --color-vidrio-1: #FBFCFD;
+  --color-vidrio-2: #F6F8FA;
+  --color-vidrio-3: #F1F4F7;
+  --color-filo: rgb(255 255 255 / 1);
+  --color-filo-2: rgb(29 92 135 / 0.22);
+  --color-tono: rgb(255 255 255 / 0.30);
+  --color-borde: rgb(15 39 64 / 0.14);
+  --color-borde-fuerte: rgb(15 39 64 / 0.26);
+  --color-glow: rgb(29 92 135 / 0.28);
+  --color-sombra: rgb(15 39 64 / 0.35);
+  --color-plano: rgb(15 39 64 / 0.06);
+  --color-luz: rgb(29 92 135 / 0.10);
   --brillo-foto: 1;
   --velo-hero-abajo: 68%;
   /* Portada de «Próximamente» (.velo-portada): la foto de día es clara y el velo aclara poco; pide bastante más. */
@@ -184,7 +187,7 @@ html[data-tema="claro"] {
       celular había que tapar la foto casi entera. Hoy la lleva el panel del Consorcio; el hero salió de acá cuando
       llegó la foto de día (ahora cada tema usa la suya y el contraste lo mide tests/styles/hero-foto.test.ts).
 
-   2. La zona de tinta, abajo: las tarjetas y los paneles en el tema claro. Esa NO usa estos valores (ver ahí por qué).
+   2. `.zona-azul`, abajo: el marco del sitio en el tema claro. Esa NO usa estos valores (ver ahí por qué).
 
    Adentro se ve exactamente como en el tema oscuro, así que el contraste es el que ya verifican pares.ts y
    verificar.ts, y ningún componente escribe un color a mano.
@@ -241,70 +244,61 @@ html[data-tema="claro"] {
   }
 }
 
-/* Zona de tinta: las tarjetas y los paneles de contenido cuando el sitio está en tema claro.
-
-   El pedido de Juli (15/09/2026) fue "el mismo negro que tiene el sidebar del backoffice". La primera versión reusó los
-   semánticos del tema oscuro y quedó mal: el interior de la tarjeta arranca en `--color-tarjeta-interior-1: #17334F`,
-   que al lado del papel se lee **azul navy**, no negro. Esta escala es la del marco del panel de Covicen
-   (`covicen-sistemas/panel/src/index.css`, tema "Papel con marco de tinta"), traducida de HSL a hex:
-     --background     216 55%  6%  → #070E18      --foreground         0 0% 98%  → #FAFAFA
-     --surface        216 50%  9%  → #0B1522      --foreground-muted   0 0% 64%  → #A3A3A3
-     --card           216 45% 11%  → #0F1A29      --foreground-subtle  0 0% 54%  → #8A8A8A
-     --surface-raised 216 40% 14%  → #152132
-   Más oscura y mucho menos saturada que la del tema oscuro: se lee como negro y sigue siendo el matiz de la marca.
-   El interior de la tarjeta ya no va de un azul claro a un navy, va de #152132 a #0B1522: casi plano, como el panel.
+/* El marco azul marino del tema claro: encabezado con su menú, cinta de avisos, barra del 140 en celular y pie. Es la
+   otra mitad de «azul Covicen»: el azul de la marca enmarca la página y el contenido queda claro. Reemplaza a la zona de
+   tinta (15/09 a 22/12/2026), que oscurecía las tarjetas.
 
    Redefine EXACTAMENTE los mismos tokens que el bloque claro (guarda en tokens.test.ts): si redefiniera solo algunos,
-   adentro quedaría mitad tinta y mitad papel. Los pares de contraste de esta zona los verifica `pares.ts` como un tema
-   más ("tinta"), igual que el oscuro y el claro; el más justo es texto-3 sobre la tarjeta, en 5,07:1.
+   adentro quedaría mitad noche y mitad día. Sus pares de contraste los verifica `pares.ts` como un ambiente más («azul»).
+   `color` va acá porque el texto que no lo declara hereda el del <body>, que en el tema claro es azul oscuro.
    En @media screen por lo mismo que la zona noche: en papel manda impresion.css. */
 @media screen {
-  html[data-tema="claro"] :is(.tarjeta, .bloque-oscuro) {
-    --color-fondo: #070E18;
-    --color-fondo-2: #0B1522;
-    --color-superficie: #0F1A29;
-    --color-superficie-2: #152132;
-    --color-texto: #FAFAFA;
-    --color-texto-2: #A3A3A3;
-    --color-texto-3: #8A8A8A;
-    --color-acento: #68BCE1;
+  html[data-tema="claro"] :is(.zona-azul) {
+    --color-tarjeta-interior-1: #17334F;
+    --color-fondo: #0B1D31;
+    --color-fondo-2: #0F2540;
+    --color-superficie: #16304E;
+    --color-superficie-2: #1B3A5C;
+    --color-texto: #F4F8FB;
+    --color-texto-2: #B9C8D6;
+    --color-texto-3: #94A2B0;
+    --color-acento: #7CC6E8;
     --color-titulo-brillo: #FFFFFF;
     --color-logo-palabra: #FFFFFF;
     --color-logo-sa: #68B6DC;
-    --color-logo-lema: #A3A3A3;
-    --color-acento-hover: #8FCDE8;
+    --color-logo-lema: #B9C8D6;
+    --color-acento-hover: #A5DAF2;
     --color-vial-texto: #F0C419;
-    --color-sobre-acento: #070E18;
+    --color-sobre-acento: #0B1D31;
     --color-sobre-marca: #FFFFFF;
     --color-telepase: #7CC35B;
-    --color-sobre-telepase: #070E18;
+    --color-sobre-telepase: #0B1D31;
     --color-ok: #7BD389;
-    --color-sobre-ok: #070E18;
+    --color-sobre-ok: #0B1D31;
     --color-error: #FF8A80;
-    --color-cabecera: rgb(11 21 34 / 0.85);
-    --color-tarjeta-interior-1: #152132;
-    --color-tarjeta-interior-2: #0F1A29;
-    --color-tarjeta-interior-3: #0B1522;
+    --color-cabecera: rgb(11 29 49 / 0.94);
+    --color-tarjeta-interior-2: #122A45;
+    --color-tarjeta-interior-3: #0B1D31;
     --color-aurora-1: transparent;
     --color-aurora-2: transparent;
     --color-aurora-3: transparent;
-    --color-vidrio-1: #152132;
-    --color-vidrio-2: #0F1A29;
-    --color-vidrio-3: #0B1522;
-    --color-filo: rgb(143 213 240 / 0.6);
-    --color-filo-2: rgb(104 188 225 / 0.25);
-    --color-tono: #0B1522;
-    --color-borde: rgb(255 255 255 / 0.10);
-    --color-borde-fuerte: rgb(255 255 255 / 0.18);
+    --color-vidrio-1: rgb(48 98 148 / 0.36);
+    --color-vidrio-2: rgb(24 52 90 / 0.40);
+    --color-vidrio-3: rgb(14 32 60 / 0.46);
+    --color-filo: rgb(206 238 252 / 0.46);
+    --color-filo-2: rgb(143 213 240 / 0.13);
+    --color-tono: #0B1D31;
+    --color-borde: rgb(255 255 255 / 0.12);
+    --color-borde-fuerte: rgb(255 255 255 / 0.22);
     --color-glow: rgb(104 188 225 / 0.35);
     --color-sombra: rgb(0 0 0 / 0.6);
     --color-plano: rgb(255 255 255 / 0.04);
     --color-luz: rgb(104 188 225 / 0.09);
     --brillo-foto: 0.62;
     --velo-hero-abajo: 28%;
-    /* Portada de «Próximamente» (.velo-portada): otra caja, otro recorte de la foto; sus valores los mide el mismo test. */
     --velo-portada-arriba: 45%;
     --velo-portada-abajo: 60%;
+    color: var(--color-texto);
     color-scheme: dark;
   }
 }
@@ -327,8 +321,8 @@ html[data-tema="claro"] {
 }
 
 /* La maqueta del mapa («La traza viva», 22/12/2026): de noche en el tema oscuro y de día en el claro. Va aparte de los
-   semánticos porque el mapa vive dentro de un panel, que es de tinta en los dos temas: si saliera de ellos, en el tema
-   claro también sería de noche. Solo la usan los componentes del mapa. Lo de atrás (campos, agua, sierras) queda a
+   semánticos porque es un paisaje: pasto, agua y sierras no tienen un color equivalente en la interfaz. Solo la usan los
+   componentes del mapa. Lo de atrás (campos, agua, sierras) queda a
    propósito cerca en luz, para que rutas, estaciones e incidentes se lean de un vistazo. */
 .maqueta {
   --mapa-noche: 1;

@@ -39,6 +39,9 @@
     --tarjeta-interior: linear-gradient(165deg, color-mix(in srgb, var(--color-vidrio-1) 84%, var(--color-vial)) 0%, var(--color-vidrio-2) 50%, var(--color-vidrio-3) 100%);
   }
 
+  /* De día el amarillo se mezcla con blanco y no con azul: va más cargado en la esquina y se apaga antes. */
+  html[data-tema="claro"] .tarjeta-vial { --tarjeta-interior: linear-gradient(165deg, color-mix(in srgb, var(--color-vidrio-1) 55%, var(--color-vial)), var(--color-vidrio-2) 70%); }
+
   /* Hueco de capacidad: mismo lenguaje, más apagado. */
   .tarjeta-hueco { --filo: var(--color-borde-fuerte); }
 

@@ -51,13 +51,13 @@ const { cual } = Astro.props;
   .escudo path { fill: var(--color-superficie-2); stroke: var(--color-acento); stroke-width: 1.6; animation-name: esc-escudo; animation-delay: calc(var(--d) + var(--k) * 0.75s); } .escudo text { fill: var(--color-texto); font-size: 14px; }
   .senal { stroke: var(--color-ok); stroke-width: 2.4; animation-name: esc-senal; } .senal.dos { animation-delay: calc(var(--d) + 0.25s); } .senal.tres { animation-delay: calc(var(--d) + 0.5s); }
   .disco-ok { fill: var(--color-superficie-2); stroke: var(--color-ok); stroke-width: 2; animation-name: esc-ok; } .tilde { stroke: var(--color-ok); stroke-width: 3; stroke-dasharray: 22; animation-name: esc-tilde; }
-  .carroceria { fill: var(--color-texto); } .vidrio-auto { fill: var(--color-marca); } .haz-auto { fill: var(--color-vial); fill-opacity: 0.22; }
+  .carroceria { fill: var(--color-texto); } .vidrio-auto { fill: var(--color-marca-700); } .haz-auto { fill: var(--color-vial); fill-opacity: 0.22; }
   .auto-escena { animation-name: esc-auto; }
   /* Quieto (o antes de arrancar) el auto se ve en la primera ventana y no hay ninguno repetido en las otras. */
   @keyframes esc-auto { 0% { transform: translateX(-92px); } 26%, 100% { transform: translateX(262px); } }
   @keyframes esc-barrera { 0%, 4% { transform: none; } 7%, 17% { transform: rotate(72deg); } 21%, 100% { transform: none; } }
   @keyframes esc-luz { 0%, 5% { fill: var(--color-vial); } 6%, 18% { fill: var(--color-ok); } 20%, 100% { fill: var(--color-vial); } }
-  @keyframes esc-escudo { 0%, 7% { fill: var(--color-superficie-2); } 10%, 17% { fill: var(--color-marca); } 25%, 100% { fill: var(--color-superficie-2); } }
+  @keyframes esc-escudo { 0%, 7% { fill: var(--color-superficie-2); } 10%, 17% { fill: var(--color-marca-700); } 25%, 100% { fill: var(--color-superficie-2); } }
   @keyframes esc-senal { 0%, 6% { opacity: 0.2; } 9%, 14% { opacity: 1; } 18%, 100% { opacity: 0.2; } }
   @keyframes esc-ok { 0%, 12% { transform: none; } 14% { transform: scale(1.12); } 17%, 100% { transform: none; } }
   .disco-ok { transform-origin: 190px 50px; }

@@ -5,7 +5,7 @@ export type PreferenciaTema = Tema | 'sistema';
 
 export const TEMA_POR_DEFECTO: PreferenciaTema = 'oscuro';
 export const CLAVE_TEMA = 'covicen:tema';
-export const COLOR_TEMA: Record<Tema, string> = { oscuro: '#0B1526', claro: '#EEF1F4' };
+export const COLOR_TEMA: Record<Tema, string> = { oscuro: '#0B1526', claro: '#E9EDF1' };
 
 export const esTema = (v: unknown): v is Tema => v === 'oscuro' || v === 'claro';
 

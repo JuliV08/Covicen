@@ -1,32 +1,87 @@
 ---
-// El camino de una consulta (22/12/2026): sale de quien escribe, viaja por la ruta hasta la cabina de Covicen y vuelve
-// con la respuesta. Decorativo: el texto de la sección dice lo mismo con palabras.
+// El camino de una consulta (22/12/2026, rehecha el mismo día a pedido de Juli): alguien escribe desde el celular, el
+// mensaje viaja por la ruta hasta el centro de atención, una persona lo lee y responde, y la respuesta vuelve al mismo
+// celular. Todo cuelga de un solo reloj (--t) y empieza y termina en calma: la vuelta no se nota.
+// Decorativo: el texto de la sección dice lo mismo con palabras.
+const RUTA = 'M95 178C190 178 208 104 290 104S400 178 500 178';
 ---
-<svg class="camino" viewBox="0 0 640 170" aria-hidden="true">
-  <path class="via" d="M70 122C190 122 200 62 320 62S450 122 570 122" /><path class="linea" d="M70 122C190 122 200 62 320 62S450 122 570 122" />
-  <g class="persona"><circle cx="70" cy="92" r="13" /><path d="M46 134q2-24 24-24t24 24" /></g>
-  <g class="persona"><circle cx="570" cy="92" r="13" /><path d="M546 134q2-24 24-24t24 24" /><path class="sonrisa" d="M564 95q6 6 12 0" /></g>
-  {['M0-15h34a7 7 0 0 1 7 7V4a7 7 0 0 1-7 7H4l-9 8v-8h-1a7 7 0 0 1-7-7V-8a7 7 0 0 1 7-7z'].flatMap((d) => [0, 1, 2].map((k) => (
-    <g class="globo" style={`--k: ${k}`}><g transform="translate(-14 0)"><path class="cuerpo-globo" d={d} /><path class="signo" d={['M9-9q5-5 9 0t-4 7M14 3.5v.01', 'M14-10V-1M14 3.5v.01', 'M4-6h20M4 1h13'][k]} /></g></g>
-  )))}
-  <g class="respuesta"><circle r="14" /><path d="M-6 0l4.5 4.5 8-9" /></g>
-  <circle class="pulso" cx="320" cy="62" r="36" /><circle class="central" cx="320" cy="62" r="36" />
-  <g class="auricular" transform="translate(320 62)"><path d="M-17 4v-3a17 17 0 0 1 34 0v3M17 11c0 6-5 9-12 9" /><rect x="-21" y="2" width="8" height="13" rx="3.5" /><rect x="13" y="2" width="8" height="13" rx="3.5" /></g>
+<svg class="camino" viewBox="0 0 640 232" aria-hidden="true">
+  <defs>
+    <clipPath id="cam-ventana"><rect x="410" y="16" width="206" height="200" rx="18" /></clipPath>
+    <linearGradient id="cam-cielo" x2="0" y2="1"><stop class="cielo-a" /><stop class="cielo-b" offset="1" /></linearGradient>
+    <linearGradient id="cam-loma" x2="0" y2="1"><stop class="loma-a" /><stop class="loma-b" offset="1" /></linearGradient>
+  </defs>
+  <path class="loma" d="M0 206C70 206 120 112 214 112S340 164 410 150 560 206 640 206z" /><path class="loma" d="M90 210C170 210 230 150 316 150S450 210 560 210z" />
+  <path class="via" d={RUTA} /><path class="borde" d={RUTA} /><path class="asfalto" d={RUTA} /><path class="linea" d={RUTA} />
+  <path class="estela ida" pathLength="100" d={RUTA} /><path class="estela vuelta" pathLength="100" d={RUTA} />
+  <g class="viaja sobre"><circle class="halo" r="24" /><rect x="-17" y="-12" width="34" height="24" rx="4" /><path d="M-16-10L0 3 16-10" /></g>
+  <g class="viaja contesta"><circle class="halo" r="24" /><circle r="15" /><path d="M-6 0l4.5 4.5 8-9" /></g>
+
+  <g class="celu">
+    <rect class="equipo" x="38" y="14" width="114" height="204" rx="18" /><rect class="pantalla" x="45" y="21" width="100" height="190" rx="12" />
+    <path class="barra" d="M45 33a12 12 0 0 1 12-12h76a12 12 0 0 1 12 12v18H45z" /><circle class="avatar" cx="61" cy="36" r="8" /><path class="nombre" d="M76 33h34M76 41h20" />
+    <g class="m-mia"><path class="burbuja mia" d="M73 62h52a8 8 0 0 1 8 8v28l-9-6H73a8 8 0 0 1-8-8V70a8 8 0 0 1 8-8z" /><path class="letra" d="M75 72h46M75 82h28" /></g>
+    <g class="m-puntos"><rect class="burbuja suya" x="55" y="110" width="44" height="22" rx="9" />{[0, 1, 2].map((k) => <circle class="punto" cx={67 + k * 10} cy="121" r="2.8" style={`--k: ${k}`} />)}</g>
+    <g class="m-suya"><path class="burbuja suya" d="M63 110h58a8 8 0 0 1 8 8v26a8 8 0 0 1-8 8H64l-9 6v-40a8 8 0 0 1 8-8z" /><circle class="listo" cx="70" cy="131" r="8" /><path class="tilde" d="M66 131l3 3 5-6" /><path class="letra osc" d="M85 124h34M85 133h34M85 142h20" /></g>
+    <rect class="campo" x="54" y="188" width="82" height="14" rx="7" /><path class="nombre" d="M62 195h22" />
+  </g>
+
+  <g clip-path="url(#cam-ventana)">
+    <rect class="pared" x="410" y="16" width="206" height="200" />
+    <rect class="mural" x="426" y="32" width="84" height="58" rx="6" /><path class="traza" d="M436 56L500 80L472 40M436 56L504 46" />
+    {[[436, 56], [500, 80], [472, 40], [504, 46]].map(([x, y], k) => <circle class="faro" cx={x} cy={y} r="3" style={`--k: ${k}`} />)}
+    <path class="estante" d="M532 40h70M532 40v-8M546 40v-14M556 40v-14M566 40v-10" />
+    <g class="quien">
+      <path class="cuerpo" d="M508 190q0-52 28-59l14-4h14l14 4q28 7 28 59z" /><path class="chaleco" d="M541 131q-3 28-2 59M573 131q3 28 2 59" /><path class="cuello" d="M548 127l9 13 9-13" />
+      <path class="piel" d="M550 112h14v17q-7 8-14 0z" />
+      <g class="cabeza"><path class="pelo" d="M533 92q-2-31 24-31t24 31v10h-48z" /><path class="piel" d="M539 88q0-14 18-14t18 14v10q0 20-18 20t-18-20z" /><path class="pelo" d="M538 90q0-20 19-20t19 20q-9-2-15-9-7 8-23 9z" />
+        <path class="cara" d="M550 96v.01M564 96v.01" /><path class="boca" d="M551 106q6 5 12 0" />
+        <path class="vincha" d="M535 95q-2-37 22-37t22 37" /><rect class="copa" x="530" y="90" width="9" height="17" rx="4" /><rect class="copa" x="575" y="90" width="9" height="17" rx="4" /><path class="micro" d="M535 107q2 10 13 9" /></g>
+    </g>
+    <rect class="monitor" x="428" y="112" width="88" height="60" rx="6" /><rect class="pantalla" x="434" y="118" width="76" height="48" rx="3" /><path class="pie" d="M472 172v14M456 187h32" />
+    <g class="m-llega"><rect class="burbuja mia" x="440" y="123" width="42" height="15" rx="5" /><path class="letra" d="M446 130.5h28" /></g>
+    <path class="escribe" pathLength="100" d="M446 148h56" /><path class="escribe seg" pathLength="100" d="M446 157h36" />
+    <rect class="mesa" x="410" y="188" width="206" height="30" />
+  </g>
+  <rect class="marco" x="410" y="16" width="206" height="200" rx="18" />
 </svg>
 <style>
-  .camino { --t: 9s; width: min(100%, 40rem); height: auto; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-  .via { stroke: color-mix(in srgb, var(--color-fondo) 80%, var(--color-texto)); stroke-width: 17; } .linea { stroke: var(--color-vial); stroke-width: 2; stroke-dasharray: 11 10; animation: cam-linea 1.4s linear infinite; }
-  .persona { stroke: var(--color-texto-2); stroke-width: 3; } .sonrisa { stroke-width: 2; }
-  .globo, .respuesta { offset-path: path("M70 122C190 122 200 62 320 62S450 122 570 122"); offset-rotate: 0deg; }
-  .globo { animation: cam-ida var(--t) ease-in-out calc(var(--k) * var(--t) / 3) infinite both; }
-  .cuerpo-globo { fill: var(--color-superficie-2); stroke: var(--color-acento); stroke-width: 2; } .signo { stroke: var(--color-texto); stroke-width: 2.6; }
-  .respuesta { stroke: var(--color-ok); stroke-width: 3; animation: cam-vuelta calc(var(--t) / 3) ease-in-out infinite both; } .respuesta circle { fill: var(--color-superficie-2); stroke-width: 2; }
-  .central { fill: var(--color-superficie-2); stroke: var(--color-acento); stroke-width: 2.5; } .pulso { stroke: var(--color-acento); stroke-width: 2; transform-origin: 320px 62px; animation: cam-pulso 3s ease-out infinite; }
-  .auricular { stroke: var(--color-acento); stroke-width: 3.2; }
-  @keyframes cam-ida { 0% { offset-distance: 6%; opacity: 0; } 6% { opacity: 1; } 30% { offset-distance: 48%; opacity: 1; } 34%, 100% { offset-distance: 50%; opacity: 0; } }
-  @keyframes cam-vuelta { 0% { offset-distance: 52%; opacity: 0; } 14% { opacity: 1; } 84% { opacity: 1; } 100% { offset-distance: 94%; opacity: 0; } }
-  @keyframes cam-linea { to { stroke-dashoffset: -21; } }
-  @keyframes cam-pulso { from { transform: none; opacity: 0.6; } to { transform: scale(1.5); opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .camino * { animation: none !important; } .globo { offset-distance: calc(16% + var(--k) * 9%); } .respuesta { offset-distance: 76%; } }
+  .camino { --t: 14s; --piel: color-mix(in srgb, var(--color-vial) 26%, var(--color-sobre-marca)); width: min(100%, 43rem); height: auto; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .loma { fill: url(#cam-loma); } .loma-a { stop-color: var(--color-acento); stop-opacity: 0.16; } .loma-b { stop-color: var(--color-acento); stop-opacity: 0; }
+  .via { stroke: var(--color-acento); stroke-width: 26; opacity: 0.12; } .borde { stroke: var(--color-texto-2); stroke-width: 20; opacity: 0.55; } .asfalto { stroke: color-mix(in srgb, var(--color-fondo) 86%, var(--color-texto)); stroke-width: 17; } .linea { stroke: var(--color-vial); stroke-width: 2; stroke-dasharray: 10 11; }
+  .estela { stroke-width: 6; stroke-dasharray: 16 200; stroke-dashoffset: 17; opacity: 0.85; } .ida { stroke: var(--color-acento); } .vuelta { stroke: var(--color-ok); }
+  .viaja { offset-path: path("M95 178C190 178 208 104 290 104S400 178 500 178"); offset-rotate: 0deg; fill: var(--color-superficie-2); stroke-width: 2.4; } .sobre { stroke: var(--color-acento); offset-distance: 36%; } .contesta { stroke: var(--color-ok); offset-distance: 62%; }
+  .halo { stroke: none; opacity: 0.2; } .sobre .halo { fill: var(--color-acento); } .contesta .halo { fill: var(--color-ok); }
+  .equipo { fill: var(--color-fondo); stroke: var(--color-texto-2); stroke-width: 2.6; } .pantalla { fill: var(--color-fondo-2); } .barra { fill: var(--color-marca-700); } .avatar { fill: var(--color-sobre-marca); } .nombre { stroke: var(--color-sobre-marca); stroke-width: 3; opacity: 0.6; }
+  .campo { stroke: var(--color-texto-2); stroke-width: 1.4; opacity: 0.6; } .campo + .nombre { stroke: var(--color-texto-2); }
+  .mia { fill: var(--color-marca-700); stroke: var(--color-acento); stroke-width: 1.2; } .suya { fill: var(--color-superficie-2); stroke: var(--color-ok); stroke-width: 1.4; }
+  .letra { stroke: var(--color-sobre-marca); stroke-width: 3; opacity: 0.9; } .osc { stroke: var(--color-texto); } .punto { fill: var(--color-texto); } .listo { fill: var(--color-ok); } .tilde { stroke: var(--color-fondo); stroke-width: 2.4; }
+  .pared { fill: url(#cam-cielo); } .cielo-a { stop-color: var(--color-superficie-2); } .cielo-b { stop-color: var(--color-fondo-2); } .marco { stroke: var(--color-acento); stroke-width: 2.4; }
+  .mural { fill: var(--color-fondo); stroke: var(--color-borde-fuerte); } .traza { stroke: var(--color-acento); stroke-width: 2.2; } .faro { fill: var(--color-vial); } .estante { stroke: var(--color-texto-2); stroke-width: 4; opacity: 0.4; }
+  .cuerpo { fill: color-mix(in srgb, var(--color-acento) 62%, var(--color-marca-700)); } .chaleco { stroke: var(--color-vial); stroke-width: 8; stroke-linecap: butt; } .cuello { stroke: var(--color-sobre-marca); stroke-width: 3; } .piel { fill: var(--piel); } .pelo { fill: var(--color-sobre-vial); } .cara { stroke: var(--color-sobre-vial); stroke-width: 4; } .boca { stroke: var(--color-sobre-vial); stroke-width: 2; }
+  .vincha { stroke: var(--color-texto-2); stroke-width: 4; } .copa { fill: var(--color-acento); } .micro { stroke: var(--color-acento); stroke-width: 2.6; }
+  .monitor { fill: var(--color-fondo); stroke: var(--color-texto-2); stroke-width: 2.2; } .pie { stroke: var(--color-texto-2); stroke-width: 4; } .mesa { fill: color-mix(in srgb, var(--color-fondo) 78%, var(--color-acento)); }
+  .escribe { stroke: var(--color-ok); stroke-width: 3; stroke-dasharray: 100; } .m-puntos { opacity: 0; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .camino :is(.m-mia, .m-puntos, .m-suya, .m-llega, .estela, .viaja, .escribe, .cabeza) { animation-duration: var(--t); animation-iteration-count: infinite; animation-timing-function: var(--ease-suave); }
+    .m-mia { transform-origin: 133px 98px; animation-name: cam-mia; } .m-suya { transform-origin: 55px 158px; animation-name: cam-suya; } .m-puntos { animation-name: cam-puntos; } .m-llega { transform-origin: 440px 138px; animation-name: cam-llega; }
+    .camino .sobre { animation-name: cam-sobre; } .camino .contesta { animation-name: cam-contesta; } .camino .ida { animation-name: cam-ida; } .camino .vuelta { animation-name: cam-vuelta; }
+    .camino .escribe { animation-name: cam-escribe; } .camino .seg { animation-name: cam-escribe-seg; } .cabeza { transform-origin: 557px 118px; animation-name: cam-cabeza; }
+    .punto { animation: cam-punto 1.2s ease-in-out calc(var(--k) * 0.18s) infinite; } .faro { animation: cam-faro 3.2s ease-in-out calc(var(--k) * 0.8s) infinite; }
+  }
+  @keyframes cam-mia { 0%, 3% { transform: scale(0); opacity: 0; } 8%, 95% { transform: none; opacity: 1; } 99%, 100% { transform: none; opacity: 0; } }
+  @keyframes cam-sobre { 0%, 11% { offset-distance: 4%; opacity: 0; } 14% { opacity: 1; } 28% { opacity: 1; } 32%, 100% { offset-distance: 84%; opacity: 0; } }
+  @keyframes cam-ida { 0%, 11% { stroke-dashoffset: 17; } 32%, 100% { stroke-dashoffset: -84; } }
+  @keyframes cam-llega { 0%, 31% { transform: scale(0); opacity: 0; } 35%, 95% { transform: none; opacity: 1; } 99%, 100% { opacity: 0; } }
+  @keyframes cam-puntos { 0%, 35% { opacity: 0; } 38%, 73% { opacity: 1; } 75%, 100% { opacity: 0; } }
+  @keyframes cam-escribe { 0%, 38% { stroke-dashoffset: 101; opacity: 1; } 46%, 95% { stroke-dashoffset: 0; opacity: 1; } 99%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+  @keyframes cam-escribe-seg { 0%, 46% { stroke-dashoffset: 101; opacity: 1; } 52%, 95% { stroke-dashoffset: 0; opacity: 1; } 99%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+  @keyframes cam-cabeza { 0%, 32% { transform: none; } 37%, 50% { transform: rotate(-5deg); } 56%, 100% { transform: none; } }
+  @keyframes cam-contesta { 0%, 54% { offset-distance: 84%; opacity: 0; } 57% { opacity: 1; } 71% { opacity: 1; } 75%, 100% { offset-distance: 4%; opacity: 0; } }
+  @keyframes cam-vuelta { 0%, 54% { stroke-dashoffset: -101; } 75%, 100% { stroke-dashoffset: 17; } }
+  @keyframes cam-suya { 0%, 74% { transform: scale(0); opacity: 0; } 79%, 95% { transform: none; opacity: 1; } 99%, 100% { transform: none; opacity: 0; } }
+  @keyframes cam-punto { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-3px); } }
+  @keyframes cam-faro { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
   @media print { .camino { display: none; } }
 </style>

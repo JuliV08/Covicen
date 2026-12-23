@@ -30,7 +30,7 @@ describe('tema', () => {
       new Function('document', 'localStorage', 'matchMedia', cuerpo!)(documento, { getItem: () => guardado }, () => ({ matches: prefiereClaro }));
       return { tema: documento.documentElement.dataset.tema, color: meta.content };
     };
-    expect(correr('claro', false)).toEqual({ tema: 'claro', color: '#EEF1F4' });
+    expect(correr('claro', false)).toEqual({ tema: 'claro', color: '#E9EDF1' });
     expect(correr('oscuro', true)).toEqual({ tema: 'oscuro', color: '#0B1526' });
     const porDefecto = resolverTema('basura', TEMA_POR_DEFECTO, true);
     expect(correr('basura', true)).toEqual({ tema: porDefecto, color: COLOR_TEMA[porDefecto] });

@@ -39,7 +39,8 @@ const novedad = (n: number, portada: Portada | null = null): Novedad => ({
 });
 // Lo que ocupa la foto en cada lugar (los pasa quien usa PortadaNovedad). El contenedor mide 100vw − 2,5rem, hasta 80rem.
 const TAMANO_INICIO = '(min-width: 82.5rem) 26rem, (min-width: 48rem) calc(33.33vw - 1.5rem), calc(100vw - 2.5rem)';
-const TAMANO_LISTADO = '(min-width: 82.5rem) 39.5rem, (min-width: 48rem) calc(50vw - 1.75rem), calc(100vw - 2.5rem)';
+// En el listado, desde el 22/12/2026, media página menos la ruta y su mojón (RutaNovedades.astro).
+const TAMANO_LISTADO = '(min-width: 82.5rem) 31rem, (min-width: 64rem) calc(50vw - 10rem), calc(100vw - 5.5rem)';
 const TAMANO_NOTA = '(min-width: 58.5rem) 56rem, calc(100vw - 2.5rem)';
 const renderizar = async (C: unknown, opciones: Record<string, unknown>) => parseHTML(await (await AstroContainer.create()).renderToString(C as never, opciones)).document;
 /** La tarjeta (el enlace) de una novedad, por su dirección. */

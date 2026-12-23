@@ -25,10 +25,10 @@ const items: Array<{ nombre: string; href: string; icono: NombreIconoNav }> = [
   { nombre: 'Novedades', href: '/novedades', icono: 'novedades' },
 ];
 const nosotros = [
-  { nombre: 'Quiénes somos', href: '/quienes-somos' },
-  { nombre: 'Políticas', href: '/politicas' },
-  { nombre: 'Póliza de responsabilidad civil', href: '/responsabilidad-civil' },
-  { nombre: 'Proveedores', href: '/proveedores' },
+  { nombre: 'Quiénes somos', href: '/quienes-somos', detalle: 'La empresa y sus compromisos' },
+  { nombre: 'Políticas', href: '/politicas', detalle: 'Calidad, seguridad vial y ética' },
+  { nombre: 'Póliza de responsabilidad civil', href: '/responsabilidad-civil', detalle: 'La póliza y la normativa aplicable' },
+  { nombre: 'Proveedores', href: '/proveedores', detalle: 'Altas, comprobantes y convocatorias' },
 ].filter((n) => paginaPublicada(n.href));
 const activo = (href: string) => rutaActual.startsWith(ruta(href));
 const nosotrosActivo = nosotros.some((n) => activo(n.href));
@@ -37,7 +37,7 @@ const tel = contacto.emergencias.telefono;
 const iconoDe: Record<string, NombreIconoNav | typeof Truck> = { ...Object.fromEntries(items.map((i) => [i.href, i.icono])), '/quienes-somos': 'nosotros', '/politicas': FileText, '/responsabilidad-civil': ShieldCheck, '/proveedores': Truck, '/contacto': 'contacto', '/preguntas-frecuentes': CircleHelp };
 const telHref = `tel:${tel.replace(/[^\d+]/g, '')}`;
 ---
-<header class="cabecera fixed inset-x-0 top-0 z-50 border-b" transition:animate="none">
+<header class="cabecera zona-azul fixed inset-x-0 top-0 z-50 border-b" transition:animate="none">
   <BarraSuperior {contacto} />
   <div class="contenedor flex h-[4.5rem] items-center justify-between gap-4 xl:gap-6">
     <Logotipo class="logo-pill" />
@@ -56,14 +56,17 @@ const telHref = `tel:${tel.replace(/[^\d+]/g, '')}`;
                 quedaría fijo en "false" cuando no hay JS que lo sincronice, y el lector anunciaría "contraído" sobre un
                 menú abierto: peor que no ponerlo. Lo pone y lo mantiene al día sincronizar(), abajo. */}
             <summary class:list={['nav-item cursor-pointer list-none', { 'is-activo': nosotrosActivo }]}>
-              <IconoNav nombre="nosotros" /><span class="inline-flex items-center gap-1">Nosotros <ChevronDown size={14} aria-hidden="true" class="chevron" /></span>
+              <IconoNav nombre="nosotros" /><span class="con-chevron">Nosotros <ChevronDown size={14} aria-hidden="true" class="chevron" /></span>
             </summary>
-            <ul class="absolute right-0 top-full mt-2 w-64 rounded-md border border-borde bg-superficie-2 p-2 shadow-2xl">
-              {nosotros.map((n) => (
+            <ul class="bandeja">
+              {nosotros.map((n) => { const Icono = iconoDe[n.href]!; return (
                 <li>
-                  <a href={ruta(n.href)} class="block rounded-sm px-3 py-2 text-texto no-underline transition-colors hover:bg-superficie hover:text-acento-hover" aria-current={activo(n.href) ? 'page' : undefined}>{n.nombre}</a>
+                  <a href={ruta(n.href)} class="renglon" aria-current={activo(n.href) ? 'page' : undefined}>
+                    <span class="placa">{typeof Icono === 'string' ? <IconoNav nombre={Icono} /> : <Icono size={22} aria-hidden="true" />}</span>
+                    <span><span class="renglon-nombre">{n.nombre}</span><span class="renglon-detalle">{n.detalle}</span></span>
+                  </a>
                 </li>
-              ))}
+              ); })}
             </ul>
           </details>
         </li>
@@ -124,6 +127,10 @@ const telHref = `tel:${tel.replace(/[^\d+]/g, '')}`;
     if (!d.hasAttribute('data-listo')) { d.setAttribute('data-listo', ''); d.addEventListener('toggle', () => s.setAttribute('aria-expanded', String(d.open))); }
   });
   document.addEventListener('astro:page-load', sincronizar);
+  // Se cierra al tocar afuera o con Escape, que devuelve el foco al botón.
+  const abiertos = () => document.querySelectorAll<HTMLDetailsElement>('details[data-desplegable][open]');
+  document.addEventListener('click', (e) => abiertos().forEach((d) => { if (!d.contains(e.target as Node)) d.open = false; }));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') abiertos().forEach((d) => { d.open = false; d.querySelector('summary')?.focus(); }); });
 
   // La lámpara del menú (la LimelightNav de 21st.dev, como en CardioSarmiento, sin React): se para sobre la página actual
   // y sigue al mouse y al teclado. Sin este script queda la marca de la página actual, que es de CSS.
@@ -156,6 +163,8 @@ const telHref = `tel:${tel.replace(/[^\d+]/g, '')}`;
   @supports not (animation-timeline: scroll()) {
     .cabecera { background: var(--color-cabecera); border-color: var(--color-borde); }
   }
+  /* En el tema claro el encabezado es azul marino desde el principio, sin transparencia. */
+  :global(html[data-tema="claro"]) .cabecera { background: var(--color-fondo); border-color: var(--color-borde); animation: none; }
   @keyframes cabecera-fondo {
     from { background: transparent; border-color: transparent; }
     to { background: var(--color-cabecera); border-color: var(--color-borde); }
@@ -203,8 +212,25 @@ const telHref = `tel:${tel.replace(/[^\d+]/g, '')}`;
   .desplegable summary::-webkit-details-marker { display: none; }
   .desplegable .chevron { transition: transform var(--dur-ui) var(--ease-salida); }
   .desplegable[open] .chevron { transform: rotate(180deg); }
-  .desplegable[open] > ul { animation: aparecer var(--dur-ui) var(--ease-salida) both; }
-  @keyframes aparecer { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  /* La flecha no cuenta para centrar: así el casco queda justo arriba de la palabra, como en las demás opciones. */
+  .con-chevron { position: relative; }
+  .con-chevron .chevron { position: absolute; left: calc(100% + 0.2rem); top: calc(50% - 7px); }
+  .desplegable .nav-item { padding-inline: 1.1rem; }
+  /* La bandeja de «Nosotros» (22/12/2026): cuelga de la barra, con la luz de la lámpara entrando por arriba. Cada renglón,
+     con su ícono, su nombre y qué hay adentro. */
+  .bandeja {
+    position: absolute; top: calc(100% + 0.8rem); left: 50%; width: 22rem; margin-left: -11rem; padding: 0.5rem; border-radius: 18px; border: 1px solid var(--color-borde-fuerte);
+    background: radial-gradient(70% 6rem at 50% 0, color-mix(in srgb, var(--color-acento) 20%, transparent), transparent), var(--color-superficie); box-shadow: inset 0 1px 0 var(--color-borde), 0 24px 50px -18px var(--color-sombra);
+  }
+  .bandeja::before { content: ""; position: absolute; top: -0.45rem; left: calc(50% - 0.4rem); width: 0.8rem; height: 0.8rem; rotate: 45deg; border: 1px solid var(--color-borde-fuerte); border-right: 0; border-bottom: 0; background: color-mix(in srgb, var(--color-acento) 20%, var(--color-superficie)); }
+  .renglon { position: relative; display: flex; align-items: center; gap: 0.85rem; padding: 0.6rem 0.7rem; border-radius: 12px; color: var(--color-texto); text-decoration: none; transition: background-color var(--dur-ui) var(--ease-salida); }
+  .renglon:is(:hover, :focus-visible, [aria-current="page"]) { background: color-mix(in srgb, var(--color-acento) 12%, var(--color-superficie)); }
+  .placa { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border-radius: 12px; border: 1px solid var(--color-borde-fuerte); background: var(--color-fondo-2); color: var(--color-acento); transition: border-color var(--dur-ui) var(--ease-salida), box-shadow var(--dur-ui) var(--ease-salida); }
+  .renglon:is(:hover, :focus-visible) .placa { border-color: var(--color-acento); box-shadow: 0 0 18px -4px var(--color-glow); }
+  .renglon-nombre, .renglon-detalle { display: block; line-height: 1.3; } .renglon-nombre { font-weight: 700; } .renglon-detalle { margin-top: 0.1rem; font-size: 0.875rem; color: var(--color-texto-2); }
+  .renglon[aria-current="page"]::before { content: ""; position: absolute; left: 0; top: 25%; bottom: 25%; width: 3px; border-radius: 0 3px 3px 0; background: var(--color-acento); }
+  .desplegable[open] > .bandeja { transform-origin: 50% 0; animation: aparecer var(--dur-ui) var(--ease-salida) both; }
+  @keyframes aparecer { from { opacity: 0; transform: translateY(-6px) scale(0.98); } to { opacity: 1; transform: none; } }
 
   /* .btn-vial vive en global.css (una sola definición para header, barra y botón). */
   .btn-140 { padding: 0.35rem 0.9rem 0.35rem 0.75rem; }

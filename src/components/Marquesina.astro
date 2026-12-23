@@ -35,7 +35,7 @@ const copias = Array.from({ length: copiasDeLaCinta(avisos.map((a) => a.texto)) 
 const urlEstado = urlEstadoEnVivo();
 ---
 {(avisos.length > 0 || urlEstado) && (
-  <section class:list={['marquesina bloque-oscuro', enHero && 'marquesina-hero']} aria-label={etiqueta} data-marquesina data-estado-url={urlEstado ?? undefined} hidden={avisos.length === 0 || undefined} style={`--avisos: ${avisos.length}; --vueltas: ${copias.length / 2}`}>
+  <section class:list={['marquesina zona-azul', enHero && 'marquesina-hero']} aria-label={etiqueta} data-marquesina data-estado-url={urlEstado ?? undefined} hidden={avisos.length === 0 || undefined} style={`--avisos: ${avisos.length}; --vueltas: ${copias.length / 2}`}>
     {/* La pestaña. El botón la cubre entera (es el freno: WCAG 2.2.2 pide poder detener lo que se mueve solo más de 5
         segundos, y el único freno que sirve sin mouse es uno que se toca). Con «menos movimiento» marquesina.ts lo
         esconde y queda solo el rótulo. Lleva la clase vieja `marquesina-pausa` a propósito: la hoja de impresión la
@@ -75,15 +75,12 @@ const urlEstado = urlEstadoEnVivo();
 {urlEstado && <IncidentesCinta />}
 <style>
   .marquesina {
-    /* La cinta ya trae su fondo, así que le avisa a .bloque-oscuro cuál es en vez de dejar que le ponga el de la
-       página: de este modo se ve del mismo color en los dos temas. Opaco a propósito: sobre la foto del hero, el
-       contraste del texto no puede depender de la foto. */
-    --fondo-bloque: var(--color-fondo-2);
+    /* Opaca a propósito: sobre la foto del hero, el contraste del texto no puede depender de la foto. */
     position: relative;
     display: flex;
     align-items: stretch;
     min-height: 2.75rem;
-    background: var(--fondo-bloque);
+    background: var(--color-fondo-2);
     overflow: hidden;
   }
   /* Las líneas finas de arriba y de abajo, con el degradé de las costuras entre secciones. */

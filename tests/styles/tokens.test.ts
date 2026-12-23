@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { bloqueClaro, bloqueNoche, bloqueRoot, bloqueTheme, bloqueTinta, contraste, declaracionesDe, leerTemas, nombresDeTokens } from '../../scripts/lib/contraste.ts';
+import { bloqueClaro, bloqueNoche, bloqueRoot, bloqueTheme, bloqueAzul, contraste, declaracionesDe, leerTemas, nombresDeTokens } from '../../scripts/lib/contraste.ts';
 import { paresContraste } from '../../scripts/lib/pares.ts';
 
 const css = readFileSync('src/styles/tokens.css', 'utf8');
@@ -35,10 +35,10 @@ describe('tokens', () => {
     const claro = new Set(nombresDeTokens(bloqueClaro(css)));
     for (const n of [...semanticosHex.map((s) => `color-${s}`), ...semanticosNoHex]) expect(claro.has(n), `falta --${n} en el bloque claro`).toBe(true);
   });
-  it('el claro cambia el fondo al gris del manual y el texto a navy', () => {
-    expect(temas.claro['fondo']).toBe('#EEF1F4');
-    expect(temas.claro['texto']).toBe('#16304E');
-    expect(temas.claro['acento']).toBe('#2C688F');
+  it('el claro es «azul Covicen»: fondo gris azulado, texto azul marino y enlaces en un azul más profundo que el de la marca', () => {
+    expect(temas.claro['fondo']).toBe('#E9EDF1');
+    expect(temas.claro['texto']).toBe('#0F2740');
+    expect(temas.claro['acento']).toBe('#1D5C87');
     expect(temas.claro['sobre-marca']).toBe('#FFFFFF');
   });
   // `.zona-noche` es el hero (y el panel del consorcio) con la foto nocturna: en el tema claro la foto se muestra igual,
@@ -61,54 +61,32 @@ describe('tokens', () => {
     });
   });
 
-  // Pedido de Juli (15/09/2026): en el tema claro el fondo de la página se queda como está y lo que muestra contenido
-  // se apoya encima en oscuro, porque blanco sobre casi-blanco no se despega y encandila. La primera versión reusó los
-  // semánticos del tema oscuro y quedó azul: el interior de la tarjeta arranca en #17334F, que al lado del papel se lee
-  // navy, no negro. La zona de tinta usa la escala del marco del backoffice, que es más oscura y mucho menos saturada.
-  describe('zona de tinta (tarjetas y paneles en tema claro)', () => {
-    const tinta = declaracionesDe(bloqueTinta(css));
-    it('la regla cubre las tarjetas y los bloques de contenido, y solo en el tema claro', () => {
+  // Juli eligió «azul Covicen» para el tema claro (22/12/2026): contenido claro y un marco azul marino. Reemplaza a la zona
+  // de tinta del 15/09, que oscurecía las tarjetas y a la vista quedaba «muy oscura».
+  describe('zona azul (el marco del sitio en tema claro)', () => {
+    const azul = declaracionesDe(bloqueAzul(css));
+    it('la regla vale solo en el tema claro y no alcanza a las tarjetas', () => {
       const regla = /@media screen\s*\{\s*html\[data-tema="claro"\]\s*:is\(([^)]*)\)\s*\{/.exec(css);
-      expect(regla, 'no encontré la regla de la zona de tinta').not.toBeNull();
-      expect(regla![1]).toContain('.tarjeta');
-      expect(regla![1]).toContain('.bloque-oscuro');
+      expect(regla, 'no encontré la regla de la zona azul').not.toBeNull();
+      expect(regla![1]).toBe('.zona-azul');
     });
-    // Misma exigencia que para .zona-noche y por el mismo motivo: si redefiniera solo algunos, adentro quedaría mitad
-    // tinta y mitad papel (un texto navy sobre un fondo casi negro, por ejemplo).
+    // Misma exigencia que para .zona-noche y por el mismo motivo: si redefiniera solo algunos, adentro quedaría mitad y
+    // mitad (un texto azul oscuro sobre azul marino, por ejemplo).
     it('redefine todos los tokens que el tema claro redefine', () => {
       const claro = nombresDeTokens(bloqueClaro(css));
       expect(claro.length).toBeGreaterThan(20);
-      for (const n of claro) expect(Object.keys(tinta), `falta --${n} en la zona de tinta`).toContain(n);
+      for (const n of claro) expect(Object.keys(azul), `falta --${n} en la zona azul`).toContain(n);
     });
-    // Lo que Juli pidió, escrito como guarda: el interior de la tarjeta NO puede volver al azul del tema oscuro.
-    it('el interior de la tarjeta es la escala del marco del backoffice, no la del tema oscuro', () => {
-      expect(tinta['color-tarjeta-interior-1']).toBe('#152132');
-      expect(tinta['color-tarjeta-interior-2']).toBe('#0F1A29');
-      expect(tinta['color-tarjeta-interior-3']).toBe('#0B1522');
-      const oscuro = declaracionesDe(bloqueTheme(css));
-      for (const n of ['color-tarjeta-interior-1', 'color-fondo', 'color-fondo-2', 'color-superficie']) {
-        expect(tinta[n], `--${n} volvió al valor del tema oscuro`).not.toBe(oscuro[n]);
+    it('el texto que no declara color también es claro: lo hereda de la zona y no del body', () => {
+      expect(bloqueAzul(css)).toMatch(/\n\s*color: var\(--color-texto\);/);
+    });
+    it('la llevan el encabezado, la cinta, la barra del 140 y el pie', () => {
+      for (const comp of ['Header', 'Marquesina', 'BarraEmergencias', 'Footer']) {
+        expect(readFileSync(`src/components/${comp}.astro`, 'utf8'), `${comp} perdió el marco azul`).toContain('zona-azul');
       }
     });
-    // Los grises del backoffice son neutros (0 % de saturación): es lo que hace que se lea negro y no navy.
-    it('los textos son los grises neutros del backoffice', () => {
-      expect(tinta['color-texto']).toBe('#FAFAFA');
-      expect(tinta['color-texto-2']).toBe('#A3A3A3');
-      expect(tinta['color-texto-3']).toBe('#8A8A8A');
-    });
-    it('vive dentro de @media screen: en papel manda impresion.css', () => {
-      expect(css).toMatch(/@media screen\s*\{\s*html\[data-tema="claro"\]/);
-    });
-    // Una tarjeta pinta su interior sola (tarjetas.css); una tabla o un panel, no: sin fondo propio quedarían con el
-    // texto claro sobre el gris de la página.
-    it('los bloques que no son tarjeta se pintan', () => {
-      expect(readFileSync('src/styles/global.css', 'utf8')).toMatch(/html\[data-tema="claro"\]\s*\.bloque-oscuro\s*\{[^}]*background-color/);
-    });
-    // El cromo de la página se queda claro a propósito: lo que cambia es el contenido, no el marco.
-    it('el header, las barras y el pie no son zona de tinta', () => {
-      for (const comp of ['Header', 'BarraSuperior', 'BarraEmergencias', 'Footer']) {
-        expect(readFileSync(`src/components/${comp}.astro`, 'utf8'), `${comp} se volvió zona oscura`).not.toContain('bloque-oscuro');
-      }
+    it('las tablas y los paneles que no son tarjeta se pintan', () => {
+      expect(readFileSync('src/styles/global.css', 'utf8')).toMatch(/\.bloque\s*\{[^}]*background-color/);
     });
   });
 

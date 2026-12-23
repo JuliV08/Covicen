@@ -17,7 +17,7 @@ describe('resolverTema', () => {
   it('el default actual es oscuro y cada tema tiene su theme-color', () => {
     expect(TEMA_POR_DEFECTO).toBe('oscuro');
     expect(COLOR_TEMA.oscuro).toBe('#0B1526');
-    expect(COLOR_TEMA.claro).toBe('#EEF1F4');
+    expect(COLOR_TEMA.claro).toBe('#E9EDF1');
     expect(otroTema('oscuro')).toBe('claro');
   });
 });
