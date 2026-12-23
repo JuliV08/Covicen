@@ -39,8 +39,10 @@ const telHref = `tel:${tel.replace(/[^\d+]/g, '')}`;
 ---
 <header class="cabecera zona-azul fixed inset-x-0 top-0 z-50 border-b" transition:animate="none">
   <BarraSuperior {contacto} />
-  <div class="contenedor flex h-[4.5rem] items-center justify-between gap-4 xl:gap-6">
-    <Logotipo class="logo-pill" />
+  {/* Desde lg, tres columnas con los costados iguales: el menú queda en el centro de la página aunque el logo sea más ancho
+      que el botón del 140 (23/12/2026). */}
+  <div class="contenedor flex h-[4.5rem] items-center justify-between gap-4 lg:grid lg:grid-cols-[1fr_auto_1fr] xl:gap-6">
+    <Logotipo class="logo-pill lg:justify-self-start" />
 
     <nav aria-label="Principal" class="nav-barra hidden lg:block" data-lampara>
       <span class="lampara" aria-hidden="true"></span>
@@ -74,7 +76,7 @@ const telHref = `tel:${tel.replace(/[^\d+]/g, '')}`;
       </ul>
     </nav>
 
-    <div class="flex items-center gap-3">
+    <div class="lg:justify-self-end flex items-center gap-3">
       {/* El 140 grande: el número corto de emergencia que obliga el contrato. Debajo de 640 px lo muestra
           BarraEmergencias.
           Esta nota va en comentario de expresión y no en comentario HTML: un comentario HTML de un template Astro
