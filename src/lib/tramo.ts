@@ -64,7 +64,15 @@ export type Rotulo = { x: number; y: number; ancla: 'start' | 'middle' | 'end' }
 export type Caja = { x0: number; y0: number; x1: number; y1: number };
 const ANCHO_MAPA = 820;
 const ALTO_MAPA = 520;
-export const TAM_ROTULO = { ruta: { tam: 15, factor: 0.78 }, ciudad: { tam: 17, factor: 0.6 }, cabina: { tam: 14, factor: 0.74 } } as const;
+export const TAM_ROTULO = { ruta: { tam: 15, factor: 0.78 }, ciudad: { tam: 17, factor: 0.6 }, cabina: { tam: 15, factor: 0.56 } } as const;
+/** El nombre de una estación va en un cartel, fuera del techo del peaje: a esta distancia del centro. */
+export const LEJOS_DEL_PEAJE = 27;
+/** El cartel de una estación, en unidades del dibujo: el punto de estado, el nombre y el aire. */
+export const cartelDeCabina = (nombre: string) => ({ ancho: Math.round(nombre.length * TAM_ROTULO.cabina.tam * TAM_ROTULO.cabina.factor + 38), alto: 28 });
+const cajaCartel = (r: { x: number; y: number; arriba: boolean }, nombre: string): Caja => {
+  const { ancho, alto } = cartelDeCabina(nombre);
+  return { x0: r.x - ancho / 2, x1: r.x + ancho / 2, y0: r.arriba ? r.y - alto : r.y, y1: r.arriba ? r.y : r.y + alto };
+};
 export const cajaTexto = (r: Rotulo, texto: string, tam: number, factor: number): Caja => {
   const ancho = texto.length * tam * factor;
   const x0 = r.ancla === 'start' ? r.x : r.ancla === 'end' ? r.x - ancho : r.x - ancho / 2;
@@ -76,22 +84,32 @@ const adentro = (c: Caja) => c.x0 >= 0 && c.y0 >= 0 && c.x1 <= ANCHO_MAPA && c.y
 
 export const rotulosDelMapa = (t: Tramo) => {
   const punto = new Map(t.ciudades.map((c) => [c.slug, c.mapa]));
+  // El cartel de cada estación: arriba, y si ahí hay otra estación u otro cartel, abajo (Carcarañá, con Totoras encima).
+  const carteles: Array<{ slug: string; nombre: string; x: number; y: number; arriba: boolean }> = [];
+  for (const c of t.cabinas) {
+    const opciones = [true, false].map((arriba) => ({ slug: c.slug, nombre: c.nombre, x: c.mapa.x, y: c.mapa.y + (arriba ? -LEJOS_DEL_PEAJE : LEJOS_DEL_PEAJE), arriba }));
+    const pisa = (o: (typeof opciones)[number]) => {
+      const caja = cajaCartel(o, o.nombre);
+      return t.cabinas.some((x) => x !== c && chocan(caja, cajaCirculo(x.mapa.x, x.mapa.y, 22))) || carteles.some((x) => chocan(caja, cajaCartel(x, x.nombre)));
+    };
+    carteles.push(opciones.find((o) => !pisa(o)) ?? opciones[0]!);
+  }
   // Lo que un rótulo no puede tapar: el halo de cada estación (radio 19, con margen), su nombre, y los puntos de ciudades
   // y empalmes. Cada rótulo elegido se suma, para que el siguiente tampoco lo pise.
   const ocupado: Caja[] = [
     ...t.cabinas.map((c) => cajaCirculo(c.mapa.x, c.mapa.y, 22)),
-    ...t.cabinas.map((c) => cajaTexto({ x: c.mapa.x, y: c.mapa.y - 18, ancla: 'middle' }, c.nombre.toUpperCase(), TAM_ROTULO.cabina.tam, TAM_ROTULO.cabina.factor)),
+    ...carteles.map((c) => cajaCartel(c, c.nombre)),
     ...t.ciudades.map((c) => cajaCirculo(c.mapa.x, c.mapa.y, 8)),
   ];
   const libre = (c: Caja) => adentro(c) && !ocupado.some((o) => chocan(c, o));
 
-  // Ruta: arriba del medio de su segmento más largo; si ahí choca, el siguiente más largo.
+  // Ruta: el escudo, sobre el asfalto, en el medio de su segmento más largo; si ahí choca, el siguiente más largo.
   const rutas = t.trazados.map((tr) => {
     const pts = tr.ciudades.map((s) => punto.get(s)!);
     const candidatos: Rotulo[] = pts.slice(1)
       .map((b, i) => ({ a: pts[i]!, b }))
       .sort((p, q) => Math.hypot(q.b.x - q.a.x, q.b.y - q.a.y) - Math.hypot(p.b.x - p.a.x, p.b.y - p.a.y))
-      .map(({ a, b }) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - 10, ancla: 'middle' }));
+      .map(({ a, b }) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, ancla: 'middle' }));
     const elegido = candidatos.find((r) => libre(cajaTexto(r, tr.ruta, TAM_ROTULO.ruta.tam, TAM_ROTULO.ruta.factor))) ?? candidatos[0]!;
     ocupado.push(cajaTexto(elegido, tr.ruta, TAM_ROTULO.ruta.tam, TAM_ROTULO.ruta.factor));
     return { ruta: tr.ruta, ...elegido };
@@ -113,30 +131,19 @@ export const rotulosDelMapa = (t: Tramo) => {
     ocupado.push(cajaTexto(elegido, c.nombre, TAM_ROTULO.ciudad.tam, TAM_ROTULO.ciudad.factor));
     return { slug: c.slug, nombre: c.nombre, ...elegido };
   });
-  return { rutas, ciudades };
+  return { rutas, ciudades, cabinas: carteles };
 };
 
 // --- Fase C (05/10/2026): encuadre del mapa y lugar de la ficha flotante ---
 
-// Lo que ocupa el dibujo: halos de estación, puntos de ciudad, y los rótulos de rutas, ciudades y estaciones.
-const ocupacion = (t: Tramo): Caja[] => {
-  const { rutas, ciudades } = rotulosDelMapa(t);
-  return [
-    ...t.cabinas.map((c) => cajaCirculo(c.mapa.x, c.mapa.y, 22)),
-    ...t.cabinas.map((c) => cajaTexto({ x: c.mapa.x, y: c.mapa.y - 18, ancla: 'middle' }, c.nombre.toUpperCase(), TAM_ROTULO.cabina.tam, TAM_ROTULO.cabina.factor)),
-    ...t.ciudades.map((c) => cajaCirculo(c.mapa.x, c.mapa.y, 8)),
-    ...rutas.map((r) => cajaTexto(r, r.ruta, TAM_ROTULO.ruta.tam, TAM_ROTULO.ruta.factor)),
-    ...ciudades.map((c) => cajaTexto(c, c.nombre, TAM_ROTULO.ciudad.tam, TAM_ROTULO.ciudad.factor)),
-  ];
-};
-
-/** El encuadre del mapa: la caja de todo lo dibujado con 24 unidades de margen, dentro del lienzo de 820 × 520. Las
- *  coordenadas no cambian (son contrato con el backend): cambia qué parte del lienzo se muestra. */
+/** El encuadre del mapa: estaciones y ciudades, con aire para los carteles, los íconos de incidentes (que se paran sobre
+ *  la ruta) y el paisaje de los bordes. Las coordenadas no cambian (son contrato con el backend). */
 export const encuadreDelMapa = (t: Tramo): { x: number; y: number; ancho: number; alto: number } => {
-  const cajas = ocupacion(t);
-  const x0 = Math.max(0, Math.floor(Math.min(...cajas.map((c) => c.x0)) - 24));
-  const y0 = Math.max(0, Math.floor(Math.min(...cajas.map((c) => c.y0)) - 24));
-  const x1 = Math.min(ANCHO_MAPA, Math.ceil(Math.max(...cajas.map((c) => c.x1)) + 24));
-  const y1 = Math.min(ALTO_MAPA, Math.ceil(Math.max(...cajas.map((c) => c.y1)) + 24));
+  const puntos = [...t.cabinas, ...t.ciudades].map((c) => c.mapa);
+  const x0 = Math.min(...puntos.map((p) => p.x)) - 92, x1 = Math.max(...puntos.map((p) => p.x)) + 78;
+  const y0 = Math.min(...puntos.map((p) => p.y)) - 92, y1 = Math.max(...puntos.map((p) => p.y)) + 74;
   return { x: x0, y: y0, ancho: x1 - x0, alto: y1 - y0 };
 };
+
+/** ¿La ruta es autopista? Sale de su descripción («Autopista Rosario–Córdoba»): el mapa la dibuja con cantero central. */
+export const esAutopista = (t: Tramo, nombre: NombreRuta): boolean => /autopista|autov[ií]a/i.test(t.rutas.find((r) => r.nombre === nombre)?.descripcion ?? '');

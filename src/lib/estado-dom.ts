@@ -1,17 +1,15 @@
-// Pinta en el navegador el estado de la traza que llega en vivo (spec del sistema 3, §8.6): la lista por ruta, lo
-// programado y los marcadores del mapa. El armazón lo emite el build (EstadoTraza.astro y MapaTramo.astro); acá solo se
-// llenan los huecos.
+// Pinta en el navegador el estado de la traza que llega en vivo (spec del sistema 3, §8.6): la lista por ruta y
+// lo programado. El armazón lo emite el build (EstadoTraza.astro); acá solo se llenan los huecos. Los íconos del mapa van
+// aparte (lib/incidentes-dom.ts).
 //
 // El texto lo escribe Obras y la web no tiene CSP: todo dato entra como texto (createElement + textContent), nunca como
 // HTML. tests/lib/estado-dom.test.ts lo prueba con un <img onerror> y prohíbe en estos archivos las vías de HTML crudo.
 import type { EstadoRuta, Incidente, NombreRuta, Programado } from '@/lib/datos/esquemas';
-import { estadoPorRuta, FORMA, kmDeAviso, metaDeAviso, SEVERIDAD, type FilaEstado } from '@/lib/estado';
+import { estadoPorRuta, metaDeAviso, type FilaEstado } from '@/lib/estado';
 import { fechaHoraLarga, fechaLarga } from '@/lib/formato';
-import { puntoEnGeometria, type GeometriaKm } from '@/lib/geometria-km';
 
-const SVG = 'http://www.w3.org/2000/svg';
 const CHIP: Record<FilaEstado['nivel'], string> = { corte: 'bg-error', precaucion: 'bg-vial', normal: 'bg-ok' };
-type Iconos = (tipo: Incidente['tipo']) => Element | null;
+export type Iconos = (tipo: Incidente['tipo']) => Element | null;
 
 const vaciar = (el: Element): void => {
   el.textContent = '';
@@ -21,7 +19,7 @@ const mostrar = (el: Element | null, si: boolean): void => {
   if (si) el.removeAttribute('hidden');
   else el.setAttribute('hidden', '');
 };
-const elemento = (doc: Document, tag: string, clase: string, texto?: string): HTMLElement => {
+export const elemento = (doc: Document, tag: string, clase: string, texto?: string): HTMLElement => {
   const el = doc.createElement(tag);
   if (clase) el.className = clase;
   if (texto !== undefined) el.textContent = texto;
@@ -29,7 +27,7 @@ const elemento = (doc: Document, tag: string, clase: string, texto?: string): HT
 };
 
 /** Los íconos de cada tipo llegan del build como <template data-icono="tipo">: no se copian los dibujos de lucide acá. */
-const iconosDe = (seccion: Element): Iconos => {
+export const iconosDe = (seccion: Element): Iconos => {
   const plantillas = new Map(
     [...seccion.querySelectorAll<HTMLTemplateElement>('template[data-icono]')].map((t) => [t.dataset.icono, t]),
   );
@@ -40,7 +38,7 @@ const iconosDe = (seccion: Element): Iconos => {
 };
 
 /** Un aviso: el título (o la línea de km, sentido y hora) en negrita, después lo demás y el desvío en su línea. */
-const itemAviso = (doc: Document, i: Incidente, iconos: Iconos, antes?: string): HTMLElement => {
+export const itemAviso = (doc: Document, i: Incidente, iconos: Iconos, antes?: string): HTMLElement => {
   const li = elemento(doc, 'li', 'flex gap-3 text-sm');
   const icono = iconos(i.tipo);
   if (icono) li.append(icono);
@@ -93,38 +91,6 @@ export function pintarProgramados(lista: HTMLElement, programados: Programado[],
   for (const p of programados) lista.append(itemAviso(doc, p, iconos, `${p.ruta} · ${fechaLarga(p.fecha)}`));
 }
 
-/** Vacía la capa y pone un marcador por aviso ubicable: en su km, o en el punto medio si es un tramo. La severidad va en
- *  la forma y en el <title>, no solo en el color. Un aviso sin km, o de una ruta sin geometría, no va al mapa. */
-export function pintarMarcadores(capa: SVGGElement, incidentes: Incidente[], geo: GeometriaKm): void {
-  const doc = capa.ownerDocument;
-  vaciar(capa);
-  for (const i of incidentes) {
-    if (i.km === null) continue;
-    const km = i.kmHasta != null ? (i.km + i.kmHasta) / 2 : i.km;
-    const p = puntoEnGeometria(geo, i.ruta, km);
-    if (!p) continue;
-    const g = doc.createElementNS(SVG, 'g');
-    g.setAttribute('class', 'incidente');
-    g.setAttribute('role', 'img');
-    g.setAttribute('data-severidad', i.severidad);
-    g.setAttribute('transform', `translate(${p.x} ${p.y})`);
-    const titulo = doc.createElementNS(SVG, 'title');
-    titulo.textContent = `${SEVERIDAD[i.severidad]} — ${i.ruta} ${kmDeAviso(i)}: ${i.descripcion}`;
-    const forma = doc.createElementNS(SVG, 'path');
-    forma.setAttribute('d', FORMA[i.severidad]);
-    forma.setAttribute('class', 'incidente-forma');
-    forma.setAttribute('stroke', 'var(--color-fondo)');
-    forma.setAttribute('stroke-width', '1.5');
-    forma.setAttribute('stroke-linejoin', 'round');
-    const punto = doc.createElementNS(SVG, 'circle');
-    punto.setAttribute('cy', '1');
-    punto.setAttribute('r', '1.4');
-    punto.setAttribute('fill', 'var(--color-fondo)');
-    g.append(titulo, forma, punto);
-    capa.append(g);
-  }
-}
-
 const rutasDe = (seccion: HTMLElement): NombreRuta[] => {
   try {
     const r: unknown = JSON.parse(seccion.dataset.rutas ?? '[]');
@@ -143,7 +109,7 @@ const pintarActualizado = (seccion: HTMLElement, estado: EstadoRuta): void => {
 
 /** Todo lo que se hace con una respuesta. Sin datos (`null` o `disponible: false`), el mensaje con el 140 y nada más:
  *  nunca «Sin avisos», que diría que la ruta está libre sin saberlo. */
-export function aplicarEstado(seccion: HTMLElement, capa: SVGGElement | null, estado: EstadoRuta | null, geo: GeometriaKm): void {
+export function aplicarEstado(seccion: HTMLElement, estado: EstadoRuta | null): void {
   const lista = seccion.querySelector<HTMLElement>('[data-estado-lista]');
   if (!lista) return;
   const error = seccion.querySelector('[data-estado-error]');
@@ -154,7 +120,6 @@ export function aplicarEstado(seccion: HTMLElement, capa: SVGGElement | null, es
   if (!estado || !estado.disponible) {
     vaciar(lista);
     if (listaProgramados) vaciar(listaProgramados);
-    if (capa) vaciar(capa);
     mostrar(programados, false);
     mostrar(actualizado, false);
     mostrar(error, true);
@@ -167,7 +132,6 @@ export function aplicarEstado(seccion: HTMLElement, capa: SVGGElement | null, es
   const proximos = estado.programados ?? [];
   if (listaProgramados) pintarProgramados(listaProgramados, proximos, iconos);
   mostrar(programados, proximos.length > 0);
-  if (capa) pintarMarcadores(capa, estado.incidentes ?? [], geo);
   pintarActualizado(seccion, estado);
 }
 
@@ -182,9 +146,9 @@ const firmaDe = (estado: EstadoRuta | null): string => {
 /** Lo que hace el script con cada respuesta. Si lo que se muestra no cambió, solo pone la hora nueva: la lista es una
  *  región viva y repintarla haría que el lector de pantalla vuelva a leer todas las rutas cada 2 minutos. Devuelve la
  *  firma, que el script guarda para la próxima. */
-export function aplicarSiCambio(seccion: HTMLElement, capa: SVGGElement | null, estado: EstadoRuta | null, geo: GeometriaKm, anterior?: string): string {
+export function aplicarSiCambio(seccion: HTMLElement, estado: EstadoRuta | null, anterior?: string): string {
   const firma = firmaDe(estado);
-  if (firma !== anterior) aplicarEstado(seccion, capa, estado, geo);
+  if (firma !== anterior) aplicarEstado(seccion, estado);
   else if (estado) pintarActualizado(seccion, estado);
   return firma;
 }

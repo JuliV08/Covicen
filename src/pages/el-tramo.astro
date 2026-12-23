@@ -62,7 +62,7 @@ const provinciasDesdeSantaFe = enumerar([...tramo.provincias].reverse());
        "mapa-titulo": ese ya lo usa MapaTramo para la descripción del SVG y quedarían dos iguales en la misma página. -->
   <section id="mapa" class="contenedor py-12" aria-labelledby="titulo-seccion-mapa">
     <h2 id="titulo-seccion-mapa" class="sr-only">Mapa del tramo y estaciones de peaje</h2>
-    <div class="revelar tarjeta tarjeta-panel xl:mx-[calc(50%-min(50vw-1.5rem,55rem))]"><MapaInteractivo {tramo} conEstado={urlEstado !== null} modo="scroll" /></div>
+    <div class="revelar tarjeta tarjeta-panel xl:mx-[calc(50%-min(50vw-1.5rem,55rem))]"><MapaInteractivo {tramo} {urlEstado} /></div>
     {/* El ancla es a donde llevan los incidentes de la cinta de avisos (spec 2026-12-03): con el margen de los otros
         bloques, para que el título no aterrice debajo del header y de la nav de anclas. */}
     {urlEstado && <div id={ANCLA_ESTADO} class:list={['revelar mt-8', anclaTapada]}><EstadoTraza url={urlEstado} {rutas} nivel="h2" /></div>}

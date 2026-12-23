@@ -1,0 +1,65 @@
+---
+// El fondo de la maqueta: campos, agua, sierras, arboledas y ciudades (lib/paisaje.ts), y las rutas. Va en su propio SVG,
+// debajo del que se mueve: así el navegador lo dibuja una sola vez y el auto y el tránsito no lo hacen repintar.
+import type { Tramo } from '@/lib/datos/esquemas';
+import { paisaje, REGION } from '@/lib/paisaje';
+import { puntosDe, trazoRedondeado, type Red } from '@/lib/red';
+import { esAutopista } from '@/lib/tramo';
+interface Props { tramo: Tramo; red: Red; vista: string; id: (nombre: string) => string; peajes: Array<{ slug: string; x: number; y: number; rumbo: number; operativa: boolean }> }
+const { tramo, red, vista, id, peajes } = Astro.props;
+const p = paisaje(tramo);
+// Una autopista se dibuja con cantero central; las demás, con el eje amarillo. Sale de la descripción de la ruta.
+const rutas = tramo.trazados.map((t) => ({
+  d: trazoRedondeado(puntosDe(red, t.ciudades)),
+  autopista: esAutopista(tramo, t.ruta),
+}));
+---
+<svg class="paisaje" viewBox={vista} data-paisaje data-region={`${REGION.x} ${REGION.y} ${REGION.ancho} ${REGION.alto}`} aria-hidden="true" focusable="false">
+  <defs><pattern id={id('surcos')} width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(-7)"><path d="M0 0H4M0 2H4" stroke="var(--mapa-surco)" stroke-width="1"></path></pattern></defs>
+  <g class="tierra">
+    <rect x={REGION.x} y={REGION.y} width={REGION.ancho} height={REGION.alto} fill="var(--mapa-suelo)"></rect>
+    {p.parcelas.map((d, i) => <path d={d} fill={`var(--mapa-campo-${i + 1})`}></path>)}
+    <path d={p.surcos} fill={`url(#${id('surcos')})`}></path>
+    {p.circulos.map((c, i) => <><circle cx={c.x} cy={c.y} r={c.r} fill={`var(--mapa-campo-${(i % 2) * 2 + 2})`} stroke="var(--mapa-suelo)" stroke-width="1.2"></circle><circle cx={c.x} cy={c.y} r={c.r * 0.62} fill="none" stroke="var(--mapa-surco)" stroke-width="2"></circle></>)}
+    {p.sierras.map((d, i) => <path d={d} fill={`var(--mapa-sierra-${i + 1})`}></path>)}
+    <path d={p.filos} class="linea" stroke="var(--mapa-surco)" stroke-width="5"></path>
+    {p.rios.map((d) => <><path d={d} class="linea" stroke="var(--mapa-orilla)" stroke-width="5"></path><path d={d} class="linea" stroke="var(--mapa-agua)" stroke-width="3.2"></path></>)}
+    <path d={p.laguna} fill="var(--mapa-agua)" stroke="var(--mapa-orilla)" stroke-width="2"></path>
+    <path d={p.islas} fill="var(--mapa-isla)"></path>
+    <path d={p.lagunas} class="linea" stroke="var(--mapa-agua)" stroke-width="7"></path>
+    <path d={p.parana} class="linea" stroke="var(--mapa-orilla)" stroke-width="25"></path>
+    <path d={p.parana} class="linea" stroke="var(--mapa-agua)" stroke-width="21"></path>
+    <path d={p.arboles} class="linea" stroke="var(--mapa-arbol-sombra)" stroke-width="5" transform="translate(1.2 1.4)"></path>
+    <path d={p.arboles} class="linea" stroke="var(--mapa-arbol)" stroke-width="4.4"></path>
+    <path d={p.montes} class="linea" stroke="var(--mapa-arbol-sombra)" stroke-width="7.5" transform="translate(1.4 1.8)"></path>
+    <path d={p.montes} class="linea" stroke="var(--mapa-arbol)" stroke-width="6.6"></path>
+    {p.silos.map((s) => <g transform={`translate(${s.x} ${s.y})`}><path d="M1.5 2h0M9 2h0M5.2 8.5h0" class="linea" stroke="var(--mapa-techo-sombra)" stroke-width="7"></path><path d="M0 0h0M7.5 0h0M3.8 6.6h0" class="linea" stroke="var(--mapa-manzana-1)" stroke-width="6.4"></path><path d="M-.8 -.8h0M6.7 -.8h0M3 5.8h0" class="linea" stroke="var(--mapa-techo)" stroke-width="1.8"></path></g>)}
+    <path d={p.manzanas[0]} fill="var(--mapa-manzana-1)"></path>
+    <path d={p.manzanas[1]} fill="var(--mapa-manzana-2)"></path>
+    <path d={p.luces} class="linea luces" stroke="var(--mapa-ventana)" stroke-width="1.5"></path>
+    {p.accesos.map((d) => <path d={d} class="linea" stroke="var(--mapa-camino)" stroke-width="4"></path>)}
+  </g>
+  {rutas.map((r) => (
+    <g class="ruta">
+      <path d={r.d} class="ruta-halo linea" stroke="var(--mapa-halo)" stroke-width={r.autopista ? 32 : 27} pathLength="1000"></path>
+      <path d={r.d} class="ruta-halo-corta linea" stroke="var(--mapa-halo)" stroke-width={r.autopista ? 25 : 20} pathLength="1000"></path>
+      <path d={r.d} class="ruta-borde linea" stroke="var(--mapa-borde)" stroke-width={r.autopista ? 18 : 13.4} pathLength="1000"></path>
+      <path d={r.d} class="ruta-cuerpo linea" stroke="var(--mapa-asfalto)" stroke-width={r.autopista ? 16 : 11.4} pathLength="1000"></path>
+      {r.autopista && <path d={r.d} class="ruta-cantero linea" stroke="var(--mapa-eje)" stroke-width="3.6" pathLength="1000"></path>}
+      <path d={r.d} class="ruta-filo linea" stroke={r.autopista ? 'var(--mapa-campo-4)' : 'var(--mapa-eje)'} stroke-width={r.autopista ? 2.2 : 1} pathLength="1000"></path>
+    </g>
+  ))}
+  {/* La playa de cada peaje: la ruta se ensancha para las cabinas. */}
+  {peajes.map((e) => (
+    <g class="aparece" transform={`translate(${e.x} ${e.y}) rotate(${e.rumbo})`}>
+      <path d="M-38 -7L-19 -16.5H19L38 -7V7L19 16.5H-19L-38 7z" fill="var(--mapa-asfalto)" stroke="var(--mapa-borde)" stroke-width="1" stroke-linejoin="round"></path>
+      <path d="M-17 -8.4H17M-17 0H17M-17 8.4H17" stroke="var(--mapa-borde)" stroke-width="1.1" stroke-linecap="round" opacity="0.75"></path>
+    </g>
+  ))}
+</svg>
+<style>
+  .linea { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .luces { opacity: var(--mapa-noche); }
+  .paisaje { position: absolute; inset: 0; width: 100%; height: 100%; }
+  @media print { .tierra { display: none; } }
+</style>

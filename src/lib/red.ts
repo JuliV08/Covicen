@@ -2,7 +2,7 @@
 // componente (en el build) y scripts/mapa.ts (en el navegador). lib/tramo.ts importa el esquema de datos (zod) y no
 // puede llegar al navegador.
 export type Punto = { x: number; y: number };
-export type Red = { ciudades: Array<{ slug: string; mapa: Punto }>; trazados: Array<{ ciudades: string[] }> };
+export type Red = { ciudades: Array<{ slug: string; mapa: Punto }>; trazados: Array<{ ciudades: string[]; /** Del eje al centro del carril, en unidades del dibujo. */ lado?: number }> };
 
 const vecinos = (red: Red) => {
   const punto = new Map(red.ciudades.map((c) => [c.slug, c.mapa]));
@@ -171,8 +171,13 @@ export const posicionEn = (m: Muestra[], d: number): Muestra => {
   if (d <= 0) return m[0]!;
   const ultimo = m[m.length - 1]!;
   if (d >= ultimo.d) return ultimo;
-  let i = 1;
-  while (m[i]!.d < d) i++;
+  // Por mitades: desde el 22/12/2026 lo piden, además del auto, todos los vehículos del tránsito en cada cuadro.
+  let i = 1, fin = m.length - 1;
+  while (i < fin) {
+    const medio = (i + fin) >> 1;
+    if (m[medio]!.d < d) i = medio + 1;
+    else fin = medio;
+  }
   const a = m[i - 1]!, b = m[i]!, t = (d - a.d) / (b.d - a.d || 1);
   const giro = ((b.angulo - a.angulo + 540) % 360) - 180;
   return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, angulo: a.angulo + giro * t, d };
@@ -201,3 +206,30 @@ export const estacionadoAntes = (estacion: Punto, rumbo: number): Punto => {
 export const duracionViaje = (largo: number) => Math.max(500, Math.min(2000, 450 + largo * 1.6));
 /** Arranque y frenada suaves (ease-in-out cúbica). */
 export const suave = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+
+/** El punto de la red más cercano a `p`, y entre qué nodos está. */
+export const enLaRed = (red: Red, p: Punto): { punto: Punto; trazado: number; tramo: number; distancia: number } | null => {
+  let mejor: { punto: Punto; trazado: number; tramo: number; distancia: number } | null = null;
+  red.trazados.forEach((t, trazado) => {
+    const pts = puntosDe(red, t.ciudades);
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1]!, b = pts[i]!, dx = b.x - a.x, dy = b.y - a.y;
+      const u = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+      const punto = { x: r2(a.x + dx * u), y: r2(a.y + dy * u) };
+      const distancia = Math.hypot(p.x - punto.x, p.y - punto.y);
+      if (!mejor || distancia < mejor.distancia) mejor = { punto, trazado, tramo: i, distancia };
+    }
+  });
+  return mejor;
+};
+
+/** La red con una parada más, sobre la ruta y en el lugar más cercano a `p`: para que el auto vaya hasta un incidente,
+ *  que no está en ninguna ciudad. No toca la red original. */
+export const conParada = (red: Red, slug: string, p: Punto): Red => {
+  const en = enLaRed(red, p);
+  if (!en || red.ciudades.some((c) => c.slug === slug)) return red;
+  return {
+    ciudades: [...red.ciudades, { slug, mapa: en.punto }],
+    trazados: red.trazados.map((t, i) => (i === en.trazado ? { ...t, ciudades: [...t.ciudades.slice(0, en.tramo), slug, ...t.ciudades.slice(en.tramo)] } : t)),
+  };
+};
