@@ -44,8 +44,8 @@ const { cual } = Astro.props;
   .barrera { stroke: var(--color-vial); stroke-width: 4; transform-origin: 154px 71px; animation-name: esc-barrera; }
   .luz-paso { fill: var(--color-vial); animation-name: esc-luz; }
   .disco { fill: var(--color-vial); } .n140, .escudo text { font-weight: 800; text-anchor: middle; } .n140 { fill: var(--color-sobre-vial); font-size: 15px; }
-  .onda { stroke: var(--color-vial); stroke-width: 1.6; transform-origin: 44px 38px; animation: esc-onda 2.8s ease-out infinite; } .onda.dos { animation-delay: 1.4s; }
-  .grua { stroke: var(--color-vial); stroke-width: 3; } .cabina { fill: var(--color-superficie-2); stroke-width: 2; } .grua .vidrio-luz, .grua .baliza, .grua .halo-baliza { stroke: none; }
+  .onda { stroke: var(--color-vial-texto); stroke-width: 1.6; transform-origin: 44px 38px; animation: esc-onda 2.8s ease-out infinite; } .onda.dos { animation-delay: 1.4s; }
+  .grua { stroke: var(--color-vial-texto); stroke-width: 3; } .cabina { fill: var(--color-superficie-2); stroke-width: 2; } .grua .vidrio-luz, .grua .baliza, .grua .halo-baliza { stroke: none; }
   .baliza { fill: var(--color-vial); } .halo-baliza { fill: var(--color-vial); opacity: 0.35; animation: esc-baliza 1.1s steps(2, jump-none) infinite; }
   .gancho { transform-origin: 188px 48px; animation: esc-gancho 3s ease-in-out infinite alternate; }
   .escudo path { fill: var(--color-superficie-2); stroke: var(--color-acento); stroke-width: 1.6; animation-name: esc-escudo; animation-delay: calc(var(--d) + var(--k) * 0.75s); } .escudo text { fill: var(--color-texto); font-size: 14px; }
