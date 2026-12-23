@@ -103,15 +103,23 @@ export const rotulosDelMapa = (t: Tramo) => {
   ];
   const libre = (c: Caja) => adentro(c) && !ocupado.some((o) => chocan(c, o));
 
-  // Ruta: el escudo, sobre el asfalto, en el medio de su segmento más largo; si ahí choca, el siguiente más largo.
+  // Ruta: el escudo, al costado del medio de su segmento más largo; si ahí choca, el otro costado o el segmento que sigue.
+  // Va primero hacia abajo: los íconos de incidentes se paran sobre la ruta y crecen hacia arriba, así nunca lo tapan.
+  // `dx` y `dy` van en píxeles de pantalla (el escudo mide siempre lo mismo), y con el mapa a escala 1 son unidades.
   const rutas = t.trazados.map((tr) => {
     const pts = tr.ciudades.map((s) => punto.get(s)!);
-    const candidatos: Rotulo[] = pts.slice(1)
-      .map((b, i) => ({ a: pts[i]!, b }))
-      .sort((p, q) => Math.hypot(q.b.x - q.a.x, q.b.y - q.a.y) - Math.hypot(p.b.x - p.a.x, p.b.y - p.a.y))
-      .map(({ a, b }) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, ancla: 'middle' }));
-    const elegido = candidatos.find((r) => libre(cajaTexto(r, tr.ruta, TAM_ROTULO.ruta.tam, TAM_ROTULO.ruta.factor))) ?? candidatos[0]!;
-    ocupado.push(cajaTexto(elegido, tr.ruta, TAM_ROTULO.ruta.tam, TAM_ROTULO.ruta.factor));
+    const candidatos = pts.slice(1)
+      .map((b, i) => ({ a: pts[i]!, b, largo: Math.hypot(b.x - pts[i]!.x, b.y - pts[i]!.y) || 1 }))
+      .sort((p, q) => q.largo - p.largo)
+      .flatMap(({ a, b, largo }) => {
+        let nx = -(b.y - a.y) / largo, ny = (b.x - a.x) / largo;
+        if (ny < 0) { nx = -nx; ny = -ny; }
+        const lejos = Math.abs(nx) * 28 + ny * 18 + 15;
+        return [1, -1].map((lado) => ({ x: Math.round((a.x + b.x) / 2), y: Math.round((a.y + b.y) / 2), dx: Math.round(nx * lejos * lado), dy: Math.round(ny * lejos * lado) }));
+      });
+    const caja = (r: (typeof candidatos)[number]) => cajaTexto({ x: r.x + r.dx, y: r.y + r.dy + 5.5, ancla: 'middle' }, tr.ruta, TAM_ROTULO.ruta.tam, TAM_ROTULO.ruta.factor);
+    const elegido = candidatos.find((r) => libre(caja(r))) ?? candidatos[0]!;
+    ocupado.push(caja(elegido));
     return { ruta: tr.ruta, ...elegido };
   });
 

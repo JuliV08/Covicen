@@ -128,7 +128,7 @@ const vueltaEnU = (inicio: Punto, rumbo: number, siguiente: Punto): Punto[] => {
 
 /** El recorrido del auto por una lista de puntos de la red, muestreado cada ~2 unidades, por las mismas curvas que la
  *  cinta. Con `rumbo`, si el primer tramo va a contramano, arranca con la vuelta en U. */
-export const recorrido = (pts: Punto[], { radio = 14, rumbo }: { radio?: number; rumbo?: number }): Muestra[] => {
+export const recorrido = (pts: Punto[], { radio = 14, rumbo }: { radio?: number; rumbo?: number } = {}): Muestra[] => {
   if (!pts.length) return [];
   const camino: Punto[] = [pts[0]!];
   const ultimo = () => camino[camino.length - 1]!;

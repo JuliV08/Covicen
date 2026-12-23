@@ -79,11 +79,11 @@ const montar = (raiz: HTMLElement) => {
   const angosto = () => maqueta.clientWidth < MARCO_ANGOSTO;
   const objetivo = (): Vista => {
     const razon = maqueta.clientHeight / (maqueta.clientWidth || 1);
-    if (!angosto() || lejos) return { x: ex + ew / 2, y: ey + eh / 2, ancho: angosto() ? ew - 60 : Math.max(ew, eh / razon) };
+    if (!angosto() || lejos) return { x: ex + ew / 2, y: ey + eh / 2, ancho: angosto() ? ew + 10 : Math.max(ew, eh / razon) };
     const alto = ANCHO_CERCA * razon;
     const centro = viaje && posicion ? posicion : foco;
     // Con la ficha abierta, que en el celular ocupa la parte de abajo, lo elegido sube a la parte libre.
-    const y = centro.y + (ficha && !ficha.hidden ? alto * 0.26 : 0);
+    const y = centro.y + (ficha && !ficha.hidden ? alto * 0.22 : 0);
     return { x: Math.min(Math.max(centro.x, ex + ANCHO_CERCA / 2 - 30), ex + ew - ANCHO_CERCA / 2 + 60), y, ancho: ANCHO_CERCA };
   };
   if (paisaje && region.length === 4) {

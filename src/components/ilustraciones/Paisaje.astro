@@ -51,7 +51,7 @@ const rutas = tramo.trazados.map((t) => ({
   ))}
   {/* La playa de cada peaje: la ruta se ensancha para las cabinas. */}
   {peajes.map((e) => (
-    <g class="aparece" transform={`translate(${e.x} ${e.y}) rotate(${e.rumbo})`}>
+    <g class="entra" transform={`translate(${e.x} ${e.y}) rotate(${e.rumbo})`}>
       <path d="M-38 -7L-19 -16.5H19L38 -7V7L19 16.5H-19L-38 7z" fill="var(--mapa-asfalto)" stroke="var(--mapa-borde)" stroke-width="1" stroke-linejoin="round"></path>
       <path d="M-17 -8.4H17M-17 0H17M-17 8.4H17" stroke="var(--mapa-borde)" stroke-width="1.1" stroke-linecap="round" opacity="0.75"></path>
     </g>

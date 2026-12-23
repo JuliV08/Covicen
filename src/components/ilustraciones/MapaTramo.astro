@@ -119,16 +119,16 @@ const id = (nombre: string) => `${idTitulo}-${nombre}`;
       {tramo.trazados.map((t) => {
         const r = rotulos.rutas.find((x) => x.ruta === t.ruta)!;
         return (
-          <g class="aparece escudo" transform={`translate(${r.x} ${r.y})`}><g class="fijo">
+          <g class:list={['entra escudo', Math.abs(r.dx) > Math.abs(r.dy) && 'escudo-lateral']} transform={`translate(${r.x} ${r.y})`}><g class="fijo"><g transform={`translate(${r.dx} ${r.dy})`}>
             <path d="M-28 -13Q0 -19 28 -13V5Q24 14 0 18Q-24 14 -28 5z"></path>
             <text y="5.5" class="ruta-etiqueta" text-anchor="middle">{t.ruta}</text>
-          </g></g>
+          </g></g></g>
         );
       })}
       {tramo.ciudades.filter((c) => c.principal).map((c) => {
         const r = rotuloCiudad.get(c.slug)!;
         return (
-          <g class="aparece">
+          <g class="entra">
             <circle cx={c.mapa.x} cy={c.mapa.y} r="5" class="ciudad"></circle>
             <g transform={`translate(${r.x} ${r.y})`}><g class="fijo"><text class="ciudad-etiqueta" text-anchor={r.ancla}>{c.nombre}</text></g></g>
           </g>
@@ -235,8 +235,8 @@ const id = (nombre: string) => `${idTitulo}-${nombre}`;
      está todo dibujado. (Nunca atado al scroll: el minificador de CSS borraba el `animation-timeline`.) */
   .maqueta[data-dibujo] :global(.ruta > path) { stroke-dasharray: 1000; stroke-dashoffset: 1000; }
   .maqueta[data-dibujo="listo"] :global(.ruta > path) { animation: ruta-dibujar 2s var(--ease-suave) 150ms both; }
-  .maqueta[data-dibujo="espera"] :global(.aparece), .maqueta[data-dibujo="espera"] .baliza, .maqueta[data-dibujo="espera"] .flota, .maqueta[data-dibujo="espera"] .auto { opacity: 0; }
-  .maqueta[data-dibujo="listo"] :global(.aparece) { animation: aparecer 500ms var(--ease-salida) 700ms both; }
+  .maqueta[data-dibujo="espera"] :global(.entra), .maqueta[data-dibujo="espera"] .baliza, .maqueta[data-dibujo="espera"] .flota, .maqueta[data-dibujo="espera"] .auto { opacity: 0; }
+  .maqueta[data-dibujo="listo"] :global(.entra) { animation: aparecer 500ms var(--ease-salida) 700ms both; }
   .maqueta[data-dibujo="listo"] .baliza { animation: aparecer 420ms var(--ease-salida) calc(1000ms + var(--i, 0) * 130ms) both; }
   .maqueta[data-dibujo="listo"] .peaje { animation: caer 620ms var(--ease-salida) calc(1000ms + var(--i, 0) * 130ms) both; }
   .maqueta[data-dibujo="listo"] .auto { animation: aparecer 500ms var(--ease-salida) 1900ms both; }
@@ -265,8 +265,11 @@ const id = (nombre: string) => `${idTitulo}-${nombre}`;
   .maqueta[data-quieto] :global(.pin-onda) { animation: none; }
   .maqueta[data-quieto] :global(.pin-cuerpo) { animation: none; }
 
-  /* Lejos (el mapa entero en un celular): solo el cartel de la estación elegida, que si no se tapan entre todos. */
-  .maqueta[data-lejos] .baliza:not([aria-current="true"]) .cabina-rotulo { display: none; }
+  /* Lejos (el mapa entero en un celular): ciudades, rutas e incidentes. Las estaciones quedan dibujadas y la elegida con
+     su anillo, pero sin cartel: a ese tamaño se taparían entre todos, y los nombres están en los botones de abajo. */
+  .maqueta[data-lejos] .cabina-rotulo { display: none; }
+  .maqueta[data-lejos] .escudo .fijo { transform: scale(calc(var(--u) * 0.78)); }
+  .maqueta[data-lejos] .escudo-lateral .fijo > g { transform: translateX(42px); }
   .maqueta[data-lejos] .ciudad-etiqueta { font-size: 14px; }
 
   :global(.incidente-forma) { fill: var(--color-acento); }
