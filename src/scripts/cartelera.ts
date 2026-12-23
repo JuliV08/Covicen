@@ -1,9 +1,10 @@
 // La cartelera de novedades de la portada (22/12/2026). Los carteles cuelgan de un carrito que corre por un riel, como la
-// carga de una grúa: cada uno es un péndulo con su pivote en el carrito, así que las eslingas nunca se despegan.
+// carga de una grúa: cada uno es un péndulo con su pivote en el carrito, así que las cadenas nunca se despegan. Se mecen
+// apenas, y solo mientras giran: quietos, o con el mouse encima, no se mueven, para poder leerlos (23/12/2026).
 // Con más de tres novedades el riel es un circuito y gira: siempre hay tres carteles de frente, planos y legibles, y los
 // demás dan la vuelta por atrás. Arranca con las tres últimas. Sin este script (o en celular) quedan esas tres, quietas.
 const VUELTA = 0.42; // radio de la curva del riel, en anchos de cartel: el mismo número que NovedadesRecientes.astro
-const DURA = 1500, ESPERA = 7000;
+const DURA = 1500, ESPERA = 9000;
 const suave = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
 
 const montar = (raiz: HTMLElement) => {
@@ -33,11 +34,11 @@ const montar = (raiz: HTMLElement) => {
         c.li.style.transform = `translate3d(${x.toFixed(1)}px, 0, ${z.toFixed(1)}px)`;
         c.li.style.setProperty('--lejos', (z / (-2 * ancho * VUELTA)).toFixed(3));
         c.li.inert = Math.abs(p) > 1.02;
-        if (dt) { const vel = (x - c.x) / dt; c.giro += 0.036 * (vel - c.vel); c.vel = vel; }
+        if (dt) { const vel = (x - c.x) / dt; c.giro += 0.006 * (vel - c.vel); c.vel = vel; }
         c.x = x;
       }
-      c.giro += (-26 * c.ang - 1.9 * c.giro) * dt;
-      c.ang = Math.max(-6, Math.min(6, c.ang + c.giro * dt));
+      c.giro += (-120 * c.ang - 20 * c.giro) * dt;
+      c.ang = Math.max(-0.45, Math.min(0.45, c.ang + c.giro * dt));
       c.brazo.style.transform = Math.abs(c.ang) < 0.02 ? '' : `rotate(${c.ang.toFixed(3)}deg)`;
     });
   };
@@ -54,7 +55,6 @@ const montar = (raiz: HTMLElement) => {
     desde = paso; hasta += cuanto; inicio = performance.now();
     if (quieto.matches) { paso = desde = hasta; inicio = -DURA; pintar(); } else arrancar();
   };
-  const empujar = (c: (typeof carteles)[number], fuerza: number) => { if (!quieto.matches) { c.giro += fuerza; arrancar(); } };
 
   const pausa = boton('pausa');
   const rotular = () => { pausa?.setAttribute('aria-label', anda ? 'Detener el giro' : 'Girar solo'); pausa?.toggleAttribute('data-detenida', !anda); };
@@ -73,14 +73,9 @@ const montar = (raiz: HTMLElement) => {
   new ResizeObserver(() => { if (!cuadro) pintar(); }).observe(lista);
   acomodar();
 
-  carteles.forEach((c, i) => c.li.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') empujar(c, i % 2 ? -9 : 9); }));
   ['pointerenter', 'focusin'].forEach((e) => lista.addEventListener(e, () => { encima = true; }));
   ['pointerleave', 'focusout'].forEach((e) => lista.addEventListener(e, () => { encima = false; }));
-  // Al llegar a la sección, los carteles se mecen una vez, como recién colgados.
-  new IntersectionObserver(([e]) => {
-    if (e!.isIntersecting && !visible && !raiz.hasAttribute('data-vista')) { raiz.setAttribute('data-vista', ''); carteles.forEach((c, i) => empujar(c, 13 - i * 3)); }
-    visible = e!.isIntersecting;
-  }, { threshold: 0.35 }).observe(lista);
+  new IntersectionObserver(([e]) => { visible = e!.isIntersecting; }, { threshold: 0.35 }).observe(lista);
   const reloj = setInterval(() => {
     if (!raiz.isConnected) clearInterval(reloj);
     else if (gira && anda && visible && !encima && !document.hidden && !quieto.matches) mover(1);

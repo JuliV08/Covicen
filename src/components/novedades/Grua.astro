@@ -1,0 +1,69 @@
+---
+// Las piezas de la grúa de las novedades (23/12/2026). `fondo` y `frente` son las dos mitades del riel que da la vuelta;
+// `torre` va entre las dos; `recta` es la grúa entera con la viga derecha. La geometría sale de lib/grua.ts.
+import { rielFondo, rielFrente, tensoresFondo, tensoresFrente, torre, viga } from '@/lib/grua';
+interface Props { parte: 'fondo' | 'frente' | 'torre' | 'recta'; class?: string }
+const { parte, class: clase } = Astro.props;
+const riel = parte === 'fondo' ? rielFondo : parte === 'frente' ? rielFrente : viga;
+const conRiel = parte !== 'torre', conTorre = parte === 'torre' || parte === 'recta';
+// El mismo cuadro para todas: 3 pasos de ancho, con la línea de donde cuelgan los carritos a 520 del borde de arriba.
+const id = `grua-${parte}`;
+---
+<svg viewBox={parte === 'torre' ? '-1500 -520 3000 1200' : '-1500 380 3000 1200'} class:list={['grua', `grua-${parte}`, clase]} aria-hidden="true">
+  <defs>
+    <linearGradient id={`${id}-acero`} gradientUnits="userSpaceOnUse" x1="-1450" x2="1450"><stop class="a-sombra" /><stop class="a-medio" offset="0.16" /><stop class="a-luz" offset="0.5" /><stop class="a-medio" offset="0.84" /><stop class="a-sombra" offset="1" /></linearGradient>
+    <linearGradient id={`${id}-pintura`} x2="1"><stop class="p-luz" /><stop class="p-medio" offset="0.45" /><stop class="p-sombra" offset="1" /></linearGradient>
+    <linearGradient id={`${id}-tubo`} gradientUnits="userSpaceOnUse" x1="-44" x2="44"><stop class="p-luz" /><stop class="p-medio" offset="0.5" /><stop class="p-sombra" offset="1" /></linearGradient>
+    <linearGradient id={`${id}-cristal`} x2="0.7" y2="1"><stop class="c-luz" /><stop class="c-medio" offset="0.48" /><stop class="c-sombra" offset="0.5" /></linearGradient>
+    <linearGradient id={`${id}-pie`} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="560"><stop class="a-medio" /><stop class="a-medio" stop-opacity="0.25" offset="1" /></linearGradient>
+  </defs>
+  {conTorre && (
+    <g transform={parte === 'recta' ? 'translate(0 900)' : undefined}>
+      <g stroke={`url(#${id}-pie)`}><path class="montante" d="M-40 -88V640M40 -88V640" /><path class="celosia" d={torre.mastil} /></g>
+      {parte === 'torre' && <g stroke={`url(#${id}-acero)`}><path class="brazo-cordon" d="M-1390 -20H1390M-1384 -74H1384" /><path class="celosia" d={torre.brazo} /></g>}
+      <path class="tensor" d={parte === 'recta' ? torre.tensores.replaceAll('-74', '-92') : torre.tensores} />
+      <g class="cabezal" stroke={`url(#${id}-tubo)`}><path class="celosia" d={torre.cabezal} /><path class="montante" d="M-40 -92L-8 -404M40 -92L8 -404" /></g>
+      {/* Corona de giro, sala de máquinas y cabina. */}
+      <rect x="-66" y="-112" width="132" height="26" rx="7" fill={`url(#${id}-pintura)`} /><path class="filo" d="M-58 -106H58" />
+      <g><rect class="maquina" x="-196" y="-172" width="118" height="66" rx="8" /><path class="rejilla" d="M-180 -156V-124M-166 -156V-124M-152 -156V-124M-138 -156V-124" /><circle class="tambor" cx="-103" cy="-139" r="19" /><circle class="tambor-eje" cx="-103" cy="-139" r="6" /></g>
+      <g>
+        <path d="M62 -214H168Q180 -214 183 -203L196 -140V-112Q196 -102 186 -102H62Q54 -102 54 -110V-206Q54 -214 62 -214z" fill={`url(#${id}-pintura)`} />
+        <path d="M112 -200H162Q169 -200 171 -193L182 -142H112z" fill={`url(#${id}-cristal)`} /><rect x="66" y="-200" width="36" height="58" rx="4" fill={`url(#${id}-cristal)`} />
+        <path class="filo" d="M64 -208H168" /><path class="baranda" d="M54 -96H206M206 -96V-122M54 -222H176" />
+      </g>
+      <circle class="polea" cx="0" cy="-404" r="17" /><circle class="polea-eje" cx="0" cy="-404" r="6" />
+      <path class="montante mastilito" d="M0 -420V-452" /><circle class="halo" cx="0" cy="-462" r="26" /><circle class="baliza" cx="0" cy="-462" r="10" />
+    </g>
+  )}
+  {conRiel && (
+    <g class="riel" stroke={`url(#${id}-acero)`}>
+      <path class="lejos celosia" d={riel.reticuladoLejos} />
+      <path class="cara" d={riel.cara} /><path class="piso" d={riel.piso} /><path class="travesano" d={riel.travesanos} />
+      <path class="cordon fino" d={riel.cordonLejos} /><path class="celosia" d={riel.reticulado} />
+      <path class="cordon" d={riel.cordonAlto} /><path class="cordon ala" d={riel.cordonBajo} /><path class="cordon brillo" d={riel.cordonBajo} />
+    </g>
+  )}
+  {parte === 'fondo' && <path class="tensor" d={tensoresFondo} />}
+  {parte === 'frente' && <path class="tensor" d={tensoresFrente} />}
+</svg>
+<style>
+  .grua {
+    --luz: color-mix(in srgb, var(--color-texto-3) 45%, var(--color-sobre-marca)); --medio: var(--color-texto-3); --sombra: color-mix(in srgb, var(--color-texto-3) 50%, var(--color-marca-900));
+    --p-luz: color-mix(in srgb, var(--color-vial) 65%, var(--color-sobre-marca)); --p-sombra: color-mix(in srgb, var(--color-vial) 68%, var(--color-sobre-vial));
+    display: block; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; pointer-events: none;
+  }
+  .a-luz { stop-color: var(--luz); } .a-medio { stop-color: var(--medio); } .a-sombra { stop-color: var(--sombra); }
+  .p-luz { stop-color: var(--p-luz); } .p-medio { stop-color: var(--color-vial); } .p-sombra { stop-color: var(--p-sombra); }
+  .c-luz { stop-color: color-mix(in srgb, var(--color-marca-300) 60%, var(--color-sobre-marca)); } .c-medio { stop-color: var(--color-marca-500); } .c-sombra { stop-color: var(--color-marca-900); }
+  .montante { stroke-width: 11; } .celosia { stroke-width: 6; } .brazo-cordon { stroke-width: 8; }
+  .tensor { stroke: var(--medio); stroke-width: 4; opacity: 0.85; }
+  .riel .cara { stroke: none; fill: color-mix(in srgb, var(--sombra) 45%, var(--color-fondo)); fill-opacity: 0.72; }
+  .riel .piso { stroke: none; fill: var(--medio); fill-opacity: 0.75; } .travesano { stroke: var(--sombra); stroke-width: 4; }
+  .lejos { opacity: 0.4; } .cordon { stroke-width: 11; } .fino { stroke-width: 7; } .ala { stroke-width: 17; } .brillo { stroke: var(--luz); stroke-width: 3; opacity: 0.8; }
+  .grua-fondo .riel { opacity: 0.75; }
+  .maquina { fill: var(--medio); stroke: var(--luz); stroke-width: 3; } .rejilla { stroke: var(--sombra); stroke-width: 6; } .tambor, .polea { fill: var(--sombra); stroke: var(--luz); stroke-width: 6; } .tambor-eje, .polea-eje { fill: var(--color-vial); }
+  .filo { stroke: var(--p-luz); stroke-width: 4; } .baranda { stroke: var(--p-sombra); stroke-width: 6; } .mastilito { stroke: var(--medio); stroke-width: 6; }
+  .baliza { fill: var(--color-error); } .halo { fill: var(--color-error); opacity: 0.25; }
+  @media (prefers-reduced-motion: no-preference) { .halo { animation: grua-baliza 1.6s ease-in-out infinite alternate; } }
+  @keyframes grua-baliza { from { opacity: 0.05; } to { opacity: 0.4; } }
+</style>
