@@ -97,7 +97,7 @@ describe('contraste del header sobre la foto del hero (pliego 61.7)', () => {
   // acá y este test quedaría verde con el texto otra vez apoyado en la foto.
   it('la pill del logotipo existe, el logotipo la usa y la hamburguesa también tiene fondo', () => {
     expect(tokenPillLogo(), 'el logotipo no declara fondo: vuelve a apoyarse en lo que pase por detrás').toBe('superficie');
-    expect(css.header).toContain('<Logotipo class="logo-pill" />');
+    expect(css.header).toContain('<Logotipo class="logo-pill ');
     expect(css.header).toMatch(/aria-label="Abrir menú"/);
     expect(/<button[^>]*bg-superficie[^>]*popovertarget="menu-mobile" aria-label="Abrir menú"/.test(css.header), 'la hamburguesa perdió su fondo').toBe(true);
   });
