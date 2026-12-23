@@ -59,6 +59,12 @@ describe('/telepase-box/, la landing de TelePASE', () => {
     const { cabinas } = await fuenteLocalJson.tramo();
     for (const c of cabinas) expect(html).toContain(c.nombre);
   });
+
+  // Gerencia general, 23/12/2026: con James Craik sola parecía la única estación vigente.
+  it('el cartel de la foto nombra todas las oficinas, no una sola', () => {
+    const cartel = /<figcaption[\s\S]*?<\/figcaption>/.exec(html)?.[0].replaceAll('\u00a0', ' ') ?? '';
+    for (const t of ['Carcarañá', 'RN 9, km 340', 'James Craik', 'RN 9, km 588', 'Franck', 'RN 19, km 19,95', 'Ex estación de peaje San Vicente', 'RN 34, km 160']) expect(cartel).toContain(t);
+  });
 });
 
 describe('scripts/telepase-box.ts', () => {
