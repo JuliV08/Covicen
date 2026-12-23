@@ -254,13 +254,13 @@ describe('scripts/verificar.ts: el 681 no mira el dibujo del mapa', { timeout: 3
     const mover = <T extends { slug: string; mapa: { x: number; y: number } }>(c: T): T => (lugares[c.slug] ? { ...c, mapa: lugares[c.slug]! } : c);
     return { ...t, ciudades: t.ciudades.map(mover), cabinas: t.cabinas.map(mover) };
   };
-  const mapa = async (tramo: Tramo) => (await AstroContainer.create()).renderToString(MapaTramo, { props: { tramo, conEstado: true } });
+  const mapa = async (tramo: Tramo) => (await AstroContainer.create()).renderToString(MapaTramo, { props: { tramo, urlEstado: 'https://api.test/estado/' } });
 
   it('una ciudad y una estación en x = 681, y un rótulo que da 681 después de la cuenta, no frenan', async () => {
-    // Carcarañá (ciudad y estación) en x = 681; el empalme con la RN 19, en 683,5 (su cuadrado se dibuja en x − 2,5); y
-    // Totoras en y = 699, con el rótulo de la estación 18 más arriba.
-    const html = await mapa(await movido({ carcarana: { x: 681, y: 445 }, 'empalme-rn-19': { x: 683.5, y: 136 }, totoras: { x: 673, y: 699 } }));
-    for (const dibujo of ['cx="681"', 'x="681"', 'y="681"']) expect(html, `el mapa no dibujó ${dibujo}`).toContain(dibujo);
+    // Carcarañá (ciudad y estación) en x = 681; y Totoras en y = 708, con el cartel de la
+    // estación 27 más arriba.
+    const html = await mapa(await movido({ carcarana: { x: 681, y: 445 }, totoras: { x: 673, y: 708 } }));
+    for (const dibujo of ['cx="681"', 'translate(681 ', ' 681)']) expect(html, `el mapa no dibujó ${dibujo}`).toContain(dibujo);
     expect(html).toMatch(/data-red="[^"]*\b681\b/);
     const r = verificarHastaElFinal(armado({ 'index.html': 'Portada.', 'el-tramo/index.html': html }));
     expect(r.stderr).not.toContain(EL_681);

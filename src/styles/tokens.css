@@ -278,3 +278,91 @@ html[data-tema="claro"] {
   --tpb-verde-hover: #0E5A4C;
   --tpb-rojo: #D2435A;
 }
+
+/* La maqueta del mapa («La traza viva», 22/12/2026): de noche en el tema oscuro y de día en el claro. Va aparte de los
+   semánticos porque el mapa vive dentro de un panel, que es de tinta en los dos temas: si saliera de ellos, en el tema
+   claro también sería de noche. Solo la usan los componentes del mapa. Lo de atrás (campos, agua, sierras) queda a
+   propósito cerca en luz, para que rutas, estaciones e incidentes se lean de un vistazo. */
+.maqueta {
+  --mapa-noche: 1;
+  --mapa-dia: 0;
+  --mapa-suelo: #15293A;
+  --mapa-campo-1: #0F2130;
+  --mapa-campo-2: #112636;
+  --mapa-campo-3: #0E2430;
+  --mapa-campo-4: #132A3A;
+  --mapa-campo-5: #122A31;
+  --mapa-surco: rgb(255 255 255 / 0.035);
+  --mapa-arbol: #1B4040;
+  --mapa-arbol-sombra: #081420;
+  --mapa-agua: #0D3A5C;
+  --mapa-orilla: #1E587F;
+  --mapa-isla: #10282F;
+  --mapa-sierra-1: #14293A;
+  --mapa-sierra-2: #182F42;
+  --mapa-sierra-3: #1D374C;
+  --mapa-sierra-4: #234058;
+  --mapa-manzana-1: #274661;
+  --mapa-manzana-2: #20394F;
+  --mapa-ventana: #FFD98A;
+  --mapa-camino: #2B4860;
+  --mapa-asfalto: #1C2E42;
+  --mapa-borde: #68BCE1;
+  --mapa-eje: #F0C419;
+  --mapa-halo: rgb(104 188 225 / 0.13);
+  --mapa-techo: #EAF2F8;
+  --mapa-techo-sombra: rgb(3 9 16 / 0.55);
+  --mapa-tinta: #F3F8FC;
+  --mapa-contorno: #0B1828;
+  --mapa-cartel: #0B1826;
+  --mapa-cartel-borde: rgb(255 255 255 / 0.28);
+  --mapa-cartel-texto: #FFFFFF;
+  --mapa-ok: #7BD389;
+  --mapa-proxima: #F0C419;
+  --mapa-corte: #D92D20;
+  --mapa-precaucion: #FFC91F;
+  --mapa-info: #1F78B4;
+  --mapa-blanco: #FFFFFF;
+  --mapa-negro: #0B1526;
+  --mapa-cono: #FF7A1A;
+  --mapa-auto-1: #C9D6E2;
+  --mapa-auto-2: #C4574E;
+  --mapa-auto-3: #7FA6C9;
+  --mapa-vineta: rgb(4 10 18 / 0.55);
+  --mapa-nube: rgb(20 40 60 / 0);
+}
+html[data-tema="claro"] .maqueta {
+  --mapa-noche: 0;
+  --mapa-dia: 1;
+  --mapa-suelo: #EFE9D2;
+  --mapa-campo-1: #D3DEB2;
+  --mapa-campo-2: #C3D49F;
+  --mapa-campo-3: #E4DBAE;
+  --mapa-campo-4: #B7CB95;
+  --mapa-campo-5: #DCE2BF;
+  --mapa-surco: rgb(80 90 30 / 0.10);
+  --mapa-arbol: #6E9A62;
+  --mapa-arbol-sombra: rgb(50 80 50 / 0.35);
+  --mapa-agua: #86BEDD;
+  --mapa-orilla: #F2EDD8;
+  --mapa-isla: #BFD3A4;
+  --mapa-sierra-1: #CBCF9F;
+  --mapa-sierra-2: #BFC292;
+  --mapa-sierra-3: #B0B385;
+  --mapa-sierra-4: #A1A47A;
+  --mapa-manzana-1: #B9B4AC;
+  --mapa-manzana-2: #CBC5BA;
+  --mapa-camino: #FBF8EC;
+  --mapa-asfalto: #414E5E;
+  --mapa-borde: #FFFFFF;
+  --mapa-halo: rgb(30 72 112 / 0.13);
+  --mapa-techo: #FFFFFF;
+  --mapa-techo-sombra: rgb(30 45 60 / 0.35);
+  --mapa-tinta: #0B1526;
+  --mapa-contorno: #F6F4E6;
+  --mapa-auto-1: #FFFFFF;
+  --mapa-auto-2: #C0392B;
+  --mapa-auto-3: #2C688F;
+  --mapa-vineta: rgb(30 72 112 / 0.16);
+  --mapa-nube: rgb(20 40 60 / 0.16);
+}

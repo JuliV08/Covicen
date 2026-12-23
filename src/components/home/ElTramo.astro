@@ -6,10 +6,13 @@ import Eyebrow from '@/components/ui/Eyebrow.astro';
 import Mojon from '@/components/ui/Mojon.astro';
 import Seccion from '@/components/ui/Seccion.astro';
 import type { Tramo } from '@/lib/datos/esquemas';
+import { urlEstadoEnVivo } from '@/lib/estado-publicado';
 import { cabinaOperativa } from '@/lib/datos/esquemas';
 import { conMayuscula, cuantas, enumerar } from '@/lib/texto';
 interface Props { tramo: Tramo }
 const { tramo } = Astro.props;
+// Los incidentes en vivo van también en el mapa de la portada (22/12/2026).
+const urlEstado = urlEstadoEnVivo();
 const operativas = tramo.cabinas.filter(cabinaOperativa).length;
 // Título institucional (call del 20/09/2026), y es el MISMO que el gerente dio por perfecto en la sección 01 de
 // /el-tramo/: la home y la página interior dicen lo mismo en vez de dos cosas parecidas. La cantidad de rutas sale del
@@ -31,7 +34,7 @@ const km = Math.round(tramo.km);
 ---
 <Seccion id="tramo" fondo="fondo-2">
   <div class="revelar tarjeta tarjeta-panel xl:mx-[calc(50%-min(50vw-1.5rem,55rem))]">
-    <MapaInteractivo {tramo} modo="scroll">
+    <MapaInteractivo {tramo} {urlEstado}>
       <div slot="arriba" class="text-center xl:text-left">
         <Eyebrow centrado class="xl:justify-start">El tramo</Eyebrow>
         <h2 class="titulo mx-auto mt-3 xl:mx-0 xl:text-4xl">{titulo}</h2>
