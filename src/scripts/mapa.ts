@@ -349,12 +349,13 @@ const montar = (raiz: HTMLElement) => {
     });
     ficha?.querySelector('a')?.addEventListener('click', () => dialogo.close());
     // Mover el mapa con el dedo. Un toque quieto sigue siendo un toque: recién desde 8 px es un arrastre.
+    // Sin dedo ni botón apretado no hay arrastre: por eso no hace falta escuchar el final.
     let toque: { x: number; y: number; c: Vista; movio: boolean } | null = null;
     maqueta.addEventListener('pointerdown', (e) => {
       toque = dialogo.open && !lejos && !(e.target as Element).closest('[data-ficha-incidente]') ? { x: e.clientX, y: e.clientY, c: vista, movio: false } : null;
     });
     maqueta.addEventListener('pointermove', (e) => {
-      if (!toque) return;
+      if (!toque || !e.buttons) return;
       const dx = e.clientX - toque.x, dy = e.clientY - toque.y, u = vista.ancho / marco.w;
       if (!toque.movio && Math.hypot(dx, dy) < 8) return;
       toque.movio = true;
@@ -362,7 +363,6 @@ const montar = (raiz: HTMLElement) => {
       mirar(objetivo());
       pintar();
     });
-    ['pointerup', 'pointercancel'].forEach((t) => maqueta.addEventListener(t, () => { toque = null; }));
   }
 
   // --- Arranque -----------------------------------------------------------------------------------------------------
