@@ -192,7 +192,7 @@ const id = (nombre: string) => `${idTitulo}-${nombre}`;
   .maqueta text { font-family: var(--font-sans); }
 
   .escudo path { fill: var(--mapa-blanco); stroke: var(--mapa-negro); stroke-width: 2; }
-  .escudo .ruta-etiqueta { font-size: 15px; font-weight: 800; fill: var(--mapa-negro); }
+  .escudo .ruta-etiqueta { font-size: 16px; font-weight: 800; fill: var(--mapa-negro); }
   .ciudad { fill: var(--mapa-contorno); stroke: var(--mapa-tinta); stroke-width: 2; }
   .ciudad-etiqueta { font-size: 17px; font-weight: 700; fill: var(--mapa-tinta); stroke: var(--mapa-contorno); stroke-width: 4px; stroke-linejoin: round; paint-order: stroke; }
   .cabina-etiqueta { font-size: 15px; font-weight: 700; fill: var(--mapa-cartel-texto); }
@@ -268,7 +268,7 @@ const id = (nombre: string) => `${idTitulo}-${nombre}`;
   /* Lejos (el mapa entero en un celular): ciudades, rutas e incidentes. Las estaciones quedan dibujadas y la elegida con
      su anillo, pero sin cartel: a ese tamaño se taparían entre todos, y los nombres están en los botones de abajo. */
   .maqueta[data-lejos] .cabina-rotulo { display: none; }
-  .maqueta[data-lejos] .escudo .fijo { transform: scale(calc(var(--u) * 0.78)); }
+  .maqueta[data-lejos] .escudo .fijo { transform: scale(calc(var(--u) * 0.875)); }
   .maqueta[data-lejos] .escudo-lateral .fijo > g { transform: translateX(42px); }
   .maqueta[data-lejos] .ciudad-etiqueta { font-size: 14px; }
 

@@ -76,9 +76,13 @@ const montar = (raiz: HTMLElement) => {
   let lejos = false;
   let foco: Punto = posicion ?? { x: ex + ew / 2, y: ey + eh / 2 };
   let vista: Vista = { x: ex + ew / 2, y: ey + eh / 2, ancho: ew };
-  const angosto = () => maqueta.clientWidth < MARCO_ANGOSTO;
+  // El tamaño del marco se guarda: preguntarlo en cada cuadro, después de mover algo, obliga al navegador a recalcular todo.
+  let marco = { w: 1, h: 1 };
+  const medir = () => { marco = { w: maqueta.clientWidth || 1, h: maqueta.clientHeight || 1 }; };
+  medir();
+  const angosto = () => marco.w < MARCO_ANGOSTO;
   const objetivo = (): Vista => {
-    const razon = maqueta.clientHeight / (maqueta.clientWidth || 1);
+    const razon = marco.h / marco.w;
     if (!angosto() || lejos) return { x: ex + ew / 2, y: ey + eh / 2, ancho: angosto() ? ew + 10 : Math.max(ew, eh / razon) };
     const alto = ANCHO_CERCA * razon;
     const centro = viaje && posicion ? posicion : foco;
@@ -93,7 +97,7 @@ const montar = (raiz: HTMLElement) => {
   }
   const mirar = (v: Vista) => {
     vista = v;
-    const w = maqueta.clientWidth || 1, h = maqueta.clientHeight || 1;
+    const { w, h } = marco;
     const u = v.ancho / w, x = v.x - v.ancho / 2, y = v.y - (h * u) / 2;
     svg.setAttribute('viewBox', `${x.toFixed(2)} ${y.toFixed(2)} ${v.ancho.toFixed(2)} ${(h * u).toFixed(2)}`);
     maqueta.style.setProperty('--u', u.toFixed(4));
@@ -114,7 +118,7 @@ const montar = (raiz: HTMLElement) => {
     // Va por su mano. En la autopista, con cantero, la mano queda más lejos del eje: pasa de una a otra de a poco.
     const en = enLaRed(red, m);
     lado += ((en ? red.trazados[en.trazado]!.lado ?? 3 : 3) - lado) * Math.min(1, dt * 4);
-    const escala = Math.min(2, Math.max(0.86, (vista.ancho / (maqueta.clientWidth || 1)) * 0.86));
+    const escala = Math.min(2, Math.max(0.86, (vista.ancho / marco.w) * 0.86));
     cuerpo?.setAttribute('transform', `translate(0 ${lado.toFixed(2)}) scale(${escala.toFixed(3)})`);
   };
   const latir = (slug: string) => {
@@ -250,7 +254,7 @@ const montar = (raiz: HTMLElement) => {
     if (!capa) return;
     const avisos = estado?.disponible ? estado.incidentes ?? [] : [];
     // Un ícono mide lo mismo en pantalla con cualquier acercamiento: de lejos, juntan más.
-    const grupos = agruparIncidentes(avisos, geo, Math.max(RADIO_GRUPO, (objetivo().ancho / (maqueta.clientWidth || 1)) * 46));
+    const grupos = agruparIncidentes(avisos, geo, Math.max(RADIO_GRUPO, (objetivo().ancho / marco.w) * 46));
     // Si no cambió nada no se toca: repintar cerraría la ficha y le sacaría el foco a quien la está leyendo.
     const nueva = JSON.stringify(grupos);
     if (nueva === firma) return;
@@ -329,7 +333,7 @@ const montar = (raiz: HTMLElement) => {
     despertar();
   }, { threshold: [0, 0.2] });
   observador.observe(maqueta);
-  const medidor = new ResizeObserver(() => { mirar(objetivo()); pintar(); });
+  const medidor = new ResizeObserver(() => { medir(); mirar(objetivo()); pintar(); });
   medidor.observe(maqueta);
   document.addEventListener('visibilitychange', despertar);
   soltar.push(() => { observador.disconnect(); medidor.disconnect(); cancelAnimationFrame(cuadro); document.removeEventListener('visibilitychange', despertar); });

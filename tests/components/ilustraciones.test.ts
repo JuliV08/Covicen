@@ -8,7 +8,7 @@ import { fuenteLocalJson } from '@/lib/datos/fuentes/local-json';
 import { geometriaKm } from '@/lib/geometria-km';
 
 describe('MapaTramo', () => {
-  const render = async (props: Record<string, unknown> = {}) => (await AstroContainer.create()).renderToString(MapaTramo, { props: { tramo: await fuenteLocalJson.tramo(), modo: 'scroll', ...props } });
+  const render = async (props: Record<string, unknown> = {}) => (await AstroContainer.create()).renderToString(MapaTramo, { props: { tramo: await fuenteLocalJson.tramo(), ...props } });
   // Fase C (05/10/2026): «nada de líneas cortadas o dibujos SVG "así nomás"». Cada ruta es una cinta continua en tres
   // capas con curvas en los vértices; se van la grilla, las marcas viales que fluían y la luz que recorría las rutas.
   it('rutas en cinta continua con curvas, sin grilla, sin trazos discontinuos ni luces en loop', async () => {
@@ -35,8 +35,8 @@ describe('MapaTramo', () => {
     const html = await render();
     expect(html).not.toMatch(/class="ruta-[a-z]+ dibujar/);
     const estilo = readFileSync('src/components/ilustraciones/MapaTramo.astro', 'utf8');
-    expect(estilo).toMatch(/svg\[data-dibujo\] \.ruta > path \{[^}]*stroke-dashoffset: 1000/);
-    expect(estilo).toMatch(/svg\[data-dibujo="listo"\] \.ruta > path \{[^}]*animation: ruta-dibujar/);
+    expect(estilo).toMatch(/\.maqueta\[data-dibujo\] :global\(\.ruta > path\) \{[^}]*stroke-dashoffset: 1000/);
+    expect(estilo).toMatch(/\.maqueta\[data-dibujo="listo"\] :global\(\.ruta > path\) \{[^}]*animation: ruta-dibujar/);
     const script = readFileSync('src/scripts/mapa.ts', 'utf8');
     expect(script).toContain('IntersectionObserver');
     expect(script).toMatch(/dataset\.dibujo = 'listo'/);
@@ -63,11 +63,11 @@ describe('MapaTramo', () => {
     expect(html).not.toContain('Sector de detención segura');
   });
   // Desde el 19/11/2026 los avisos llegan en vivo (spec del sistema 3, §8.6): el build deja la capa vacía y la geometría
-  // de los km, y el navegador pone los marcadores (lib/estado-dom.ts, en tests/lib/estado-dom.test.ts). Spec §7.1: nada
+  // de los km, y el navegador pone los marcadores (lib/incidentes-dom.ts, en tests/lib/incidentes-dom.test.ts). Spec §7.1: nada
   // se comunica solo por color, así que la leyenda trae las tres formas con su nombre.
   it('con el estado de la traza: capa de marcadores vacía, geometría de los km y las tres severidades en la leyenda', async () => {
     const tramo = await fuenteLocalJson.tramo();
-    const { document } = parseHTML(await render({ conEstado: true }));
+    const { document } = parseHTML(await render({ urlEstado: 'https://api.test/estado/' }));
     expect(document.querySelector('svg g[data-marcadores-estado]')!.children).toHaveLength(0);
     expect(JSON.parse(document.querySelector('svg[data-geometria-km]')!.getAttribute('data-geometria-km')!)).toEqual(geometriaKm(tramo));
     const leyenda = document.querySelector('[aria-label="Leyenda"]')!;

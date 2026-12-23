@@ -87,6 +87,9 @@ describe('scripts/mapa.ts con estaciones fuera de los trazados (W8)', () => {
     vi.stubGlobal('window', window);
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
     vi.stubGlobal('cancelAnimationFrame', () => {});
+    const observador = class { observe() {} disconnect() {} };
+    vi.stubGlobal('IntersectionObserver', observador);
+    vi.stubGlobal('ResizeObserver', observador);
     vi.resetModules();
     await import('@/scripts/mapa');
     document.dispatchEvent(new window.Event('astro:page-load'));

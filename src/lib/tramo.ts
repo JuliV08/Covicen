@@ -64,7 +64,7 @@ export type Rotulo = { x: number; y: number; ancla: 'start' | 'middle' | 'end' }
 export type Caja = { x0: number; y0: number; x1: number; y1: number };
 const ANCHO_MAPA = 820;
 const ALTO_MAPA = 520;
-export const TAM_ROTULO = { ruta: { tam: 15, factor: 0.78 }, ciudad: { tam: 17, factor: 0.6 }, cabina: { tam: 15, factor: 0.56 } } as const;
+export const TAM_ROTULO = { ruta: { tam: 16, factor: 0.73 }, ciudad: { tam: 17, factor: 0.6 }, cabina: { tam: 15, factor: 0.56 } } as const;
 /** El nombre de una estación va en un cartel, fuera del techo del peaje: a esta distancia del centro. */
 export const LEJOS_DEL_PEAJE = 27;
 /** El cartel de una estación, en unidades del dibujo: el punto de estado, el nombre y el aire. */
@@ -82,6 +82,8 @@ export const cajaCirculo = (x: number, y: number, radio: number): Caja => ({ x0:
 export const chocan = (a: Caja, b: Caja): boolean => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 const adentro = (c: Caja) => c.x0 >= 0 && c.y0 >= 0 && c.x1 <= ANCHO_MAPA && c.y1 <= ALTO_MAPA;
 
+/** La caja de un rótulo de tamaño fijo cuando el mapa se ve un 30 % más chico: crece desde su punto de apoyo. */
+const agrandada = (c: Caja, p: { x: number; y: number }): Caja => ({ x0: p.x + (c.x0 - p.x) * 1.3, x1: p.x + (c.x1 - p.x) * 1.3, y0: p.y + (c.y0 - p.y) * 1.3, y1: p.y + (c.y1 - p.y) * 1.3 });
 export const rotulosDelMapa = (t: Tramo) => {
   const punto = new Map(t.ciudades.map((c) => [c.slug, c.mapa]));
   // El cartel de cada estación: arriba, y si ahí hay otra estación u otro cartel, abajo (Carcarañá, con Totoras encima).
@@ -135,7 +137,14 @@ export const rotulosDelMapa = (t: Tramo) => {
       { x, y: y + 40, ancla: 'middle' },
       { x, y: y - 28, ancla: 'middle' },
     ];
-    const elegido = candidatos.find((r) => libre(cajaTexto(r, c.nombre, TAM_ROTULO.ciudad.tam, TAM_ROTULO.ciudad.factor))) ?? haciaElCentro;
+    const entra = candidatos.filter((r) => libre(cajaTexto(r, c.nombre, TAM_ROTULO.ciudad.tam, TAM_ROTULO.ciudad.factor)));
+    // Con el mapa más chico que a escala 1 los rótulos no se achican: entre los que entran, el que tampoco choca con un
+    // cartel un 30 % más grande (Rosario, con el cartel de Carcarañá al lado).
+    const conAire = (r: Rotulo) => {
+      const caja = agrandada(cajaTexto(r, c.nombre, TAM_ROTULO.ciudad.tam, TAM_ROTULO.ciudad.factor), r);
+      return !carteles.some((k) => chocan(caja, agrandada(cajaCartel(k, k.nombre), k)));
+    };
+    const elegido = entra.find(conAire) ?? entra[0] ?? haciaElCentro;
     ocupado.push(cajaTexto(elegido, c.nombre, TAM_ROTULO.ciudad.tam, TAM_ROTULO.ciudad.factor));
     return { slug: c.slug, nombre: c.nombre, ...elegido };
   });

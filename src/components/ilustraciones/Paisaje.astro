@@ -42,7 +42,7 @@ const rutas = tramo.trazados.map((t) => ({
   {rutas.map((r) => (
     <g class="ruta">
       <path d={r.d} class="ruta-halo linea" stroke="var(--mapa-halo)" stroke-width={r.autopista ? 32 : 27} pathLength="1000"></path>
-      <path d={r.d} class="ruta-halo-corta linea" stroke="var(--mapa-halo)" stroke-width={r.autopista ? 25 : 20} pathLength="1000"></path>
+      <path d={r.d} class="ruta-brillo linea" stroke="var(--mapa-halo)" stroke-width={r.autopista ? 25 : 20} pathLength="1000"></path>
       <path d={r.d} class="ruta-borde linea" stroke="var(--mapa-borde)" stroke-width={r.autopista ? 18 : 13.4} pathLength="1000"></path>
       <path d={r.d} class="ruta-cuerpo linea" stroke="var(--mapa-asfalto)" stroke-width={r.autopista ? 16 : 11.4} pathLength="1000"></path>
       {r.autopista && <path d={r.d} class="ruta-cantero linea" stroke="var(--mapa-eje)" stroke-width="3.6" pathLength="1000"></path>}

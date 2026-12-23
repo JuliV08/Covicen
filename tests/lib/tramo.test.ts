@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { fuenteLocalJson } from '@/lib/datos/fuentes/local-json';
 import { geometriaKm, puntoEnGeometria } from '@/lib/geometria-km';
-import { cajaCirculo, cajaTexto, chocan, encuadreDelMapa, estadoCabina, leyendaServicios, puntoEnRuta, rotulosDelMapa, rutasConNombre, rutasDesde, serviciosDeCabina, TAM_ROTULO } from '@/lib/tramo';
+import { REGION } from '@/lib/paisaje';
+import { cajaCirculo, cajaTexto, cartelDeCabina, chocan, encuadreDelMapa, estadoCabina, leyendaServicios, puntoEnRuta, rotulosDelMapa, rutasConNombre, rutasDesde, serviciosDeCabina, TAM_ROTULO } from '@/lib/tramo';
 
 // Las rutas en las dos frases de /el-tramo/ (bug #1): salen del dato y, con el de hoy, dan el texto de hoy letra por letra.
 describe('rutas en texto', async () => {
@@ -70,11 +71,14 @@ describe('puntoEnRuta', async () => {
 // y estaciones no se tocan (contrato con el backend): se mueven solo los rótulos.
 describe('rotulosDelMapa', async () => {
   const t = await fuenteLocalJson.tramo();
-  const { rutas, ciudades } = rotulosDelMapa(t);
-  const cajasRutas = rutas.map((r) => cajaTexto(r, r.ruta, TAM_ROTULO.ruta.tam, TAM_ROTULO.ruta.factor));
+  const { rutas, ciudades, cabinas } = rotulosDelMapa(t);
+  const cajasRutas = rutas.map((r) => cajaTexto({ x: r.x + r.dx, y: r.y + r.dy + 5.5, ancla: 'middle' }, r.ruta, TAM_ROTULO.ruta.tam, TAM_ROTULO.ruta.factor));
   const cajasCiudades = ciudades.map((c) => cajaTexto(c, c.nombre, TAM_ROTULO.ciudad.tam, TAM_ROTULO.ciudad.factor));
   const halos = t.cabinas.map((c) => cajaCirculo(c.mapa.x, c.mapa.y, 19));
-  const rotulosCabina = t.cabinas.map((c) => cajaTexto({ x: c.mapa.x, y: c.mapa.y - 18, ancla: 'middle' }, c.nombre.toUpperCase(), TAM_ROTULO.cabina.tam, TAM_ROTULO.cabina.factor));
+  const rotulosCabina = cabinas.map((c) => {
+    const { ancho, alto } = cartelDeCabina(c.nombre);
+    return { x0: c.x - ancho / 2, x1: c.x + ancho / 2, y0: c.arriba ? c.y - alto : c.y, y1: c.arriba ? c.y : c.y + alto };
+  });
 
   it('hay un rótulo por ruta y uno por ciudad principal', () => {
     expect(rutas.map((r) => r.ruta).sort()).toEqual(t.trazados.map((x) => x.ruta).sort());
@@ -87,6 +91,12 @@ describe('rotulosDelMapa', async () => {
       for (const [j, b] of propios.entries()) if (i !== j) expect(chocan(a, b), `rótulos ${i} y ${j}`).toBe(false);
     }
   });
+  it('el cartel de una estación no pisa otra estación ni otro cartel', () => {
+    for (const [i, a] of rotulosCabina.entries()) for (const [j, b] of rotulosCabina.entries()) if (i !== j) {
+      expect(chocan(a, b), `carteles ${i} y ${j}`).toBe(false);
+      expect(chocan(a, halos[j]!), `cartel ${i} y estación ${j}`).toBe(false);
+    }
+  });
   it('todos quedan adentro del dibujo (820 × 520)', () => {
     for (const c of [...cajasRutas, ...cajasCiudades]) {
       expect(c.x0).toBeGreaterThanOrEqual(0); expect(c.y0).toBeGreaterThanOrEqual(0);
@@ -96,7 +106,7 @@ describe('rotulosDelMapa', async () => {
   it('los dos casos que marcó Juli', () => {
     const franck = t.cabinas.find((c) => c.slug === 'franck')!.mapa;
     const rn19 = rutas.find((r) => r.ruta === 'RN 19')!;
-    expect(Math.hypot(rn19.x - franck.x, rn19.y - franck.y)).toBeGreaterThan(80);
+    expect(Math.hypot(rn19.x + rn19.dx - franck.x, rn19.y + rn19.dy - franck.y)).toBeGreaterThan(80);
     const santaFe = ciudades.find((c) => c.slug === 'santa-fe')!;
     expect(santaFe.ancla).not.toBe('end');
   });
@@ -105,7 +115,7 @@ describe('rotulosDelMapa', async () => {
 // Fase C (05/10/2026): el mapa se encuadra sobre lo dibujado.
 describe('encuadre del mapa', async () => {
   const t = await fuenteLocalJson.tramo();
-  it('el encuadre contiene todos los puntos con margen y no se sale del lienzo de 820 × 520', () => {
+  it('el encuadre contiene todos los puntos con margen, y el paisaje lo cubre entero', () => {
     const c = encuadreDelMapa(t);
     for (const p of [...t.ciudades.map((x) => x.mapa), ...t.cabinas.map((x) => x.mapa)]) {
       expect(p.x).toBeGreaterThan(c.x + 20);
@@ -113,10 +123,10 @@ describe('encuadre del mapa', async () => {
       expect(p.y).toBeGreaterThan(c.y + 20);
       expect(p.y).toBeLessThan(c.y + c.alto - 20);
     }
-    expect(c.x).toBeGreaterThanOrEqual(0);
-    expect(c.y).toBeGreaterThanOrEqual(0);
-    expect(c.x + c.ancho).toBeLessThanOrEqual(820);
-    expect(c.y + c.alto).toBeLessThanOrEqual(520);
+    expect(c.x).toBeGreaterThan(REGION.x);
+    expect(c.y).toBeGreaterThan(REGION.y);
+    expect(c.x + c.ancho).toBeLessThan(REGION.x + REGION.ancho);
+    expect(c.y + c.alto).toBeLessThan(REGION.y + REGION.alto);
   });
 });
 

@@ -114,5 +114,7 @@ const { tramo, urlEstado = null } = Astro.props;
     .recorrer { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .ficha, .ficha[data-lado="izquierda"] { inset: auto 0.5rem 0.5rem; width: auto; max-height: 62%; }
   }
+  /* En los celulares más angostos (320 px), el texto del botón pasa a dos líneas en vez de salirse. */
+  @media (max-width: 22.4rem) { .vista > .control { white-space: normal; padding-inline: 0.5rem; } }
   @media print { .controles, .resumen, .ficha { display: none; } }
 </style>
