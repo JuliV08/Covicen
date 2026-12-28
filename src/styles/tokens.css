@@ -100,10 +100,13 @@
   --alto-header: 7rem; /* 2.5rem de barra superior + 4.5rem de header */
   --ancho-max: 80rem;
   --brillo-foto: 0.62; /* las fotos de atmósfera se oscurecen para que el texto gane */
-  /* Cuánto tapa el velo del hero del horizonte para abajo en pantallas angostas (global.css, .velo-hero). Ahí el texto
-     ocupa todo el ancho y cae sobre el asfalto: la foto nocturna ya es oscura y pide poco, la diurna pide bastante más.
-     Los dos valores los mide tests/styles/hero-foto.test.ts sobre las fotos reales; no se tocan a ojo. */
-  --velo-hero-abajo: 28%;
+  /* Cuánto tapa el velo de la portada (global.css, .velo-ruta): en escritorio del lado del texto, y en pantallas angostas
+     sobre el cielo y del horizonte para abajo. Los valores los mide tests/styles/hero-foto.test.ts; no se tocan a ojo. */
+  --sin-techo: #FFFFFF; /* donde el techo de luz no actúa: `darken` contra blanco no cambia nada */
+  --velo-ruta: 46%;
+  --velo-ruta-arriba: 28%;
+  --velo-ruta-abajo: 50%;
+  --techo-ruta: #A5AEBC;
   /* Portada de «Próximamente» (.velo-portada): otra caja, otro recorte de la foto; sus valores los mide el mismo test. */
   --velo-portada-arriba: 45%;
   --velo-portada-abajo: 60%;
@@ -171,7 +174,10 @@ html[data-tema="claro"] {
   --color-plano: rgb(15 39 64 / 0.06);
   --color-luz: rgb(29 92 135 / 0.10);
   --brillo-foto: 1;
-  --velo-hero-abajo: 68%;
+  --velo-ruta: 64%;
+  --velo-ruta-arriba: 30%;
+  --velo-ruta-abajo: 66%;
+  --techo-ruta: #FFFFFF;
   /* Portada de «Próximamente» (.velo-portada): la foto de día es clara y el velo aclara poco; pide bastante más. */
   --velo-portada-arriba: 72%;
   --velo-portada-abajo: 84%;
@@ -227,7 +233,10 @@ html[data-tema="claro"] {
     --color-plano: rgb(255 255 255 / 0.04);
     --color-luz: rgb(104 188 225 / 0.09);
     --brillo-foto: 0.62;
-    --velo-hero-abajo: 28%;
+    --velo-ruta: 46%;
+    --velo-ruta-arriba: 28%;
+    --velo-ruta-abajo: 50%;
+    --techo-ruta: #A5AEBC;
     /* Portada de «Próximamente» (.velo-portada): otra caja, otro recorte de la foto; sus valores los mide el mismo test. */
     --velo-portada-arriba: 45%;
     --velo-portada-abajo: 60%;
@@ -295,7 +304,10 @@ html[data-tema="claro"] {
     --color-plano: rgb(255 255 255 / 0.04);
     --color-luz: rgb(104 188 225 / 0.09);
     --brillo-foto: 0.62;
-    --velo-hero-abajo: 28%;
+    --velo-ruta: 46%;
+    --velo-ruta-arriba: 28%;
+    --velo-ruta-abajo: 50%;
+    --techo-ruta: #A5AEBC;
     --velo-portada-arriba: 45%;
     --velo-portada-abajo: 60%;
     color: var(--color-texto);
@@ -407,3 +419,8 @@ html[data-tema="claro"] .maqueta {
   --mapa-vineta: rgb(30 72 112 / 0.16);
   --mapa-nube: rgb(20 40 60 / 0.16);
 }
+
+/* Registrados como color para que se puedan animar: al cambiar de tema, el texto y el velo de la portada pasan de uno a otro
+   junto con la imagen (Hero.astro). En el resto del sitio no cambia nada. */
+@property --color-fondo { syntax: "<color>"; inherits: true; initial-value: #0B1526; }
+@property --color-texto { syntax: "<color>"; inherits: true; initial-value: #E8EEF5; }

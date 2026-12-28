@@ -1,0 +1,54 @@
+---
+// El fondo de la portada (28/12/2026): la misma autopista de día y de noche, filmada por la misma cámara. La escena está
+// escrita en código (herramientas/ruta-viva) y se renderiza cuadro por cuadro a video, no en vivo: con reflejos, luz
+// volumétrica y sombras de esa calidad ningún celular la movería en tiempo real, y así todos ven lo mismo.
+// Los dos videos coinciden cuadro a cuadro. Por eso el cambio de tema no corta: anochece sobre la misma ruta.
+// Primero va el poster, que es el cuadro 0 del video, y el video entra encima cuando la página ya cargó
+// (scripts/ruta-viva.ts). Sin JavaScript, con «menos movimiento» o con ahorro de datos queda el poster.
+import { getImage } from 'astro:assets';
+import diaAncha from '@/assets/ruta-viva/dia-ancha.jpg';
+import diaAlta from '@/assets/ruta-viva/dia-alta.jpg';
+import nocheAncha from '@/assets/ruta-viva/noche-ancha.jpg';
+import nocheAlta from '@/assets/ruta-viva/noche-alta.jpg';
+import { TEMA_POR_DEFECTO } from '@/lib/tema';
+const videos = import.meta.glob<string>('/src/assets/ruta-viva/*.mp4', { eager: true, query: '?url', import: 'default' });
+const video = (nombre: string) => videos[`/src/assets/ruta-viva/${nombre}.mp4`];
+// En desarrollo Astro codifica la imagen bajo demanda: WebP tarda milisegundos, AVIF segundos.
+const format = import.meta.env.DEV ? 'webp' : 'avif';
+const capa = async (tema: 'claro' | 'oscuro', momento: 'dia' | 'noche', ancha: ImageMetadata, alta: ImageMetadata) => ({
+  tema, momento, prioridad: (TEMA_POR_DEFECTO === 'claro') === (tema === 'claro'),
+  ancha: await getImage({ src: ancha, widths: [1024, 1600, 2560], format, quality: 62 }),
+  alta: await getImage({ src: alta, widths: [480, 720, 1080], format, quality: 58 }),
+  fuentes: Object.fromEntries(['1440-av1', '1080-av1', '1080-h264', 'alta-av1', 'alta-h264'].map((v) => [v, video(`${momento}-${v}`)])),
+});
+// La de noche va segunda: se dibuja encima de la de día y es la que aparece o se va.
+const capas = [await capa('claro', 'dia', diaAncha, diaAlta), await capa('oscuro', 'noche', nocheAncha, nocheAlta)];
+---
+<div class="ruta-viva parallax absolute inset-0 -z-20" data-ruta-viva aria-hidden="true">
+  {capas.map((c) => (
+    <div class={`capa capa-${c.momento}`}>
+      <picture>
+        <source media="(orientation: portrait)" srcset={c.alta.srcSet.attribute} sizes="100vw" type={`image/${format}`} />
+        {/* Las dos `eager`: una imagen diferida dentro de un `display: none` no se baja nunca (medido el 15/09/2026). */}
+        <img src={c.ancha.src} srcset={c.ancha.srcSet.attribute} sizes="100vw" width="2560" height="1440" alt="" loading="eager" fetchpriority={c.prioridad ? 'high' : 'low'} decoding="async" />
+      </picture>
+      <video data-tema-video={c.tema} data-fuentes={JSON.stringify(c.fuentes)} muted loop playsinline preload="none" disablepictureinpicture tabindex="-1"></video>
+    </div>
+  ))}
+</div>
+<script src="../../scripts/ruta-viva.ts"></script>
+<style>
+  .capa { position: absolute; inset: 0; }
+  .capa img, .capa video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .capa video { opacity: 0; transition: opacity 600ms var(--ease-suave); }
+  .capa video[data-andando] { opacity: 1; }
+  /* El anochecer: la noche se funde encima del día, que sigue dibujado hasta que quedó tapado. `allow-discrete` es lo que
+     deja animar algo que entra y sale de `display: none`; el navegador que no lo conozca hace el cambio de golpe.
+     Solo con `data-listo` (lo pone el script): si no, la noche también se fundiría al abrir la página y el poster tardaría. */
+  .ruta-viva[data-listo] .capa-noche { transition: opacity var(--dur-anochecer) var(--ease-suave), display var(--dur-anochecer) allow-discrete; }
+  .ruta-viva[data-listo] .capa-dia { transition: display var(--dur-anochecer) allow-discrete; }
+  :global(html[data-tema='claro']) .capa-noche { opacity: 0; display: none; }
+  :global(html:not([data-tema='claro'])) .capa-dia { display: none; }
+  @starting-style { :global(html:not([data-tema='claro'])) .ruta-viva[data-listo] .capa-noche { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .ruta-viva[data-listo] .capa, .capa video { transition: none; } }
+</style>

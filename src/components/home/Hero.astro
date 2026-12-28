@@ -1,42 +1,23 @@
 ---
-import { ArrowRight } from '@lucide/astro';
-import HeroRuta from '@/components/ilustraciones/HeroRuta.astro';
-import ParallaxProfundidad from '@/components/ilustraciones/ParallaxProfundidad.astro';
+import { ArrowRight, Pause, Play } from '@lucide/astro';
+import RutaViva from '@/components/home/RutaViva.astro';
 import Boton from '@/components/ui/Boton.astro';
 import Eyebrow from '@/components/ui/Eyebrow.astro';
 import type { Tramo } from '@/lib/datos/esquemas';
-import { imagenAtmosfera, variantesHero } from '@/lib/atmosfera';
 import { numero } from '@/lib/formato';
 import { enumerar } from '@/lib/texto';
 // Los km, las rutas y las provincias, del tramo (bug #1 y W7). La empresa ya no los repite, para que no haya dos.
 interface Props { tramo: Tramo }
 const { tramo } = Astro.props;
 const rutas = tramo.rutas.map((r) => r.nombre);
-// El hero NO rota (decisión de Juli, 15/09/2026). Tuvo un carrusel que alternaba la portada con las novedades
-// destacadas y se sacó: la primera pantalla del sitio dice una sola cosa y la dice quieta. Las destacadas siguen
-// estando en la home, en NovedadesRecientes, que es donde el usuario las va a buscar. De paso se fue la causa de que
-// el hero cambiara de alto cada 8 segundos, que descuadraba el recorte de la foto.
-// Con foto: parallax 2.5D con mapa de profundidad (WebGL en desktop; en mobile, la foto con un dolly lento). Si existe
-// hero-ruta-diurna.jpg hay una foto por tema (mismo encuadre: el mapa de profundidad es procedural y sirve para las dos).
-// Sin foto: la calzada vectorial en perspectiva. Luces sintéticas sobre la foto se veían como glitch: fuera.
-const fotos = variantesHero(imagenAtmosfera('hero-ruta-nocturna') !== undefined, imagenAtmosfera('hero-ruta-diurna') !== undefined);
-const hayFoto = fotos.length > 0;
-// Con una sola foto (la nocturna) el hero se ve igual en los dos temas, así que en claro el texto quedaba sobre una
-// foto de noche sin oscurecer: `zona-noche` (tokens.css) revierte los semánticos al tema oscuro dentro de la sección.
-// Con la foto de día cargada, cada tema tiene la suya y la clase no va: el hero vuelve a seguir el tema.
-const soloNocturna = fotos.length === 1;
-// Con una foto por tema hay un intercambio que tapar al conmutar: el velo de la disolvencia (global.css, .velo-tema).
-const hayDosFotos = fotos.length === 2;
+// El hero NO rota (decisión de Juli, 15/09/2026): la primera pantalla dice una sola cosa. Las novedades destacadas están en
+// NovedadesRecientes. Lo que sí se mueve desde el 28/12/2026 (pedido suyo) es el fondo: una ruta de día o de noche según
+// el tema, animada por código (RutaViva). El texto sigue quieto, y el botón de abajo a la derecha frena el video.
 ---
-<section class:list={['hero plano relative isolate overflow-hidden', soloNocturna && 'zona-noche']} style="min-height: calc(100dvh - var(--alto-header))" data-spotlight>
-  {hayFoto ? fotos.map((f) => (
-    <div class:list={['parallax absolute inset-0 -z-20', f.clase]} aria-hidden="true">
-      <ParallaxProfundidad nombre={f.nombre} profundidad="hero-ruta-nocturna.profundidad" vp={[0.78, 0.595]} prioridad={f.prioridad} />
-    </div>
-  )) : (
-    <HeroRuta class="-z-10 parallax" />
-  )}
-  <div class:list={['absolute inset-0 -z-10', hayFoto ? 'velo-hero' : 'velo-hero-vector']} aria-hidden="true"></div>
+<section class="hero plano relative isolate overflow-hidden" style="min-height: calc(100dvh - var(--alto-header))" data-spotlight>
+  <RutaViva />
+  <div class="techo-ruta absolute inset-0 -z-10" aria-hidden="true"></div>
+  <div class="velo-ruta absolute inset-0 -z-10" aria-hidden="true"></div>
   <div class="hero-luz absolute inset-0 -z-10" aria-hidden="true"></div>
   <div class="contenedor flex min-h-[calc(100dvh-var(--alto-header))] flex-col justify-center py-20 pb-32">
     <div class="entrada">
@@ -46,16 +27,15 @@ const hayDosFotos = fotos.length === 2;
           fueron Corresur y CVSA, breves y al grano, que le hablan al que maneja. */}
       {/* Envuelto, como la etiqueta (05/10/2026): `.entrada > *` le pone la animación de entrada a cada hijo y, sin capa,
           le ganaba al barrido del título, que no se veía nunca. La entrada la hace el envoltorio y el barrido, el h1. */}
-      <div style="--i: 1"><h1 class="titulo titulo-foto mt-6 max-w-4xl">Viajá por nuestras rutas en el centro del país</h1></div>
-      {/* En color pleno, no texto-2: es el único párrafo del sitio que cae sobre una foto a pantalla completa, y con
-          la foto de día en tema claro el gris quedaba en 3,1:1 sobre el asfalto (el pliego 61.7 pide 4,5:1). En
-          pleno da 7:1 sin tocar el velo, así que la foto se sigue viendo igual. Lo mide hero-foto.test.ts.
+      <div style="--i: 1"><h1 class="titulo titulo-foto mt-6 max-w-[9em]">Viajá por nuestras rutas en el centro del país</h1></div>
+      {/* En color pleno, no texto-2: es el único párrafo del sitio que cae sobre una imagen a pantalla completa, y el gris no
+          llega al 4,5:1 que pide el pliego 61.7. Lo mide hero-foto.test.ts, contra el video entero.
           La magnitud bajó del título a este párrafo, y los km, las rutas y las provincias salen del dato (del tramo), nunca
           escritos a mano: `verificar.ts` exige que la home diga el largo del tramo, redondeado como lo escribe `numero`.
           Sin fecha de inicio ni cuenta regresiva (pedido del 24/09/2026: que la portada se lea definitiva, no como el
           anuncio de algo que va a pasar). */}
-      <p class="mt-6 max-w-2xl text-lg text-texto md:text-xl" style="--i: 2">
-        Covicen opera y conserva los {numero(tramo.km)} km del Tramo Centro de la Red Federal de Concesiones: <strong>{enumerar(rutas)}</strong>, entre {enumerar(tramo.provincias)}.
+      <p class="mt-6 max-w-xl text-balance text-lg text-texto md:text-xl" style="--i: 2">
+        Covicen opera y conserva los {numero(tramo.km)} km del Tramo Centro de la Red Federal de Concesiones: <strong class="whitespace-nowrap">{enumerar(rutas)}</strong>, entre {enumerar(tramo.provincias)}.
       </p>
       <div class="mt-10 flex flex-wrap items-center gap-4" style="--i: 3">
         <Boton href="/tarifas">Ver tarifas <ArrowRight size={18} aria-hidden="true" /></Boton>
@@ -64,12 +44,19 @@ const hayDosFotos = fotos.length === 2;
     </div>
   </div>
   <slot name="marquesina" />
-  {/* Tapa el hero entero, texto incluido, mientras se cambia de tema: si tapara solo la foto, en el medio de la
-      disolvencia se vería el texto del tema viejo sobre el fondo del nuevo. Lo maneja scripts/tema.ts. */}
-  {hayDosFotos && <div class="velo-tema" data-velo-tema aria-hidden="true"></div>}
+  {/* WCAG 2.2.2: lo que se mueve solo más de cinco segundos se tiene que poder frenar. Sin JavaScript no hay video. */}
+  <button type="button" class="ruta-boton" data-ruta-boton hidden><Pause size={16} class="pausar" aria-hidden="true" /><Play size={16} class="seguir" aria-hidden="true" /></button>
 </section>
 <style>
   /* Luz suave que sigue al cursor (spotlight.ts setea --mx/--my en la sección). */
-  .hero { --mx: 70%; --my: 40%; }
+  .hero { --mx: 70%; --my: 40%; --dur-anochecer: 1100ms; }
+  /* Los colores del texto y del velo acompañan al anochecer en vez de saltar (están registrados en global.css). */
+  .hero { transition: --color-fondo var(--dur-anochecer) var(--ease-suave), --color-texto var(--dur-anochecer) var(--ease-suave); }
+  @media (prefers-reduced-motion: reduce) { .hero { transition: none; } }
+  .ruta-boton { position: absolute; right: 1.25rem; bottom: 5rem; z-index: 1; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 999px;
+    color: var(--color-texto); background: var(--color-superficie); border: 1px solid var(--color-borde-fuerte); cursor: pointer; transition: transform 200ms var(--ease-suave); }
+  .ruta-boton[hidden] { display: none; }
+  .ruta-boton:hover { transform: scale(1.06); }
+  .ruta-boton[data-quieta='true'] :global(.pausar), .ruta-boton[data-quieta='false'] :global(.seguir) { display: none; }
   .hero-luz { background: radial-gradient(640px circle at var(--mx) var(--my), var(--color-luz), transparent 62%); transition: opacity var(--dur-entrada); }
 </style>

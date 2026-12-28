@@ -19,7 +19,6 @@ const require = createRequire(import.meta.url);
 const sharp = require('sharp') as Sharp;
 
 const css = { global: readFileSync('src/styles/global.css', 'utf8'), tokens: readFileSync('src/styles/tokens.css', 'utf8') };
-const RATIO_FOTO = 1672 / 941; // las dos fotos del hero comparten encuadre (y el mapa de profundidad del parallax)
 
 const canal = (v: number) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
 const luminancia = ([r, g, b]: number[]) => 0.2126 * canal(r!) + 0.7152 * canal(g!) + 0.0722 * canal(b!);
@@ -30,16 +29,27 @@ const contraste = (a: number[], b: number[]) => {
 const aRgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const sobre = (foto: number[], fondo: number[], alfa: number) => foto.map((c, i) => c * (1 - alfa) + fondo[i]! * alfa);
 
+/** El velo del hero termina donde termina el párrafo, no en un porcentaje fijo: acá `--fin-texto` se resuelve para cada ancho
+ *  con la misma cuenta que hace global.css (margen del contenedor + los 36rem de max-w-xl). */
+const FIN_TEXTO = '--fin-texto: calc(max(1.25rem, (100vw - 80rem) / 2) + 36rem)';
+const enPorcentaje = (regla: string, vw: number) => {
+  const fin = ((Math.max(20, (vw - 1280) / 2) + 576) / vw) * 100;
+  return regla
+    .replace(/calc\(var\(--fin-texto\) \+ ([\d.]+)vw\)/g, (_, mas: string) => `${fin + Number(mas)}%`)
+    .replaceAll('var(--fin-texto)', `${fin}%`)
+    .replace(/ 0,/g, ' 0%,');
+};
+
 /** Paradas del degradado del velo, tal como están escritas en global.css: [posición 0-1, opacidad 0-1]. */
-const paradas = (regla: string, tokens: Record<string, string>): Array<[number, number]> =>
-  [...regla.matchAll(/color-mix\(in srgb, var\(--color-fondo\) (var\(--[\w-]+\)|[\d.]+%), transparent\)\s*([\d.]+)%/g)].map((m) => {
+const paradas = (regla: string, tokens: Record<string, string>, vw = 1440): Array<[number, number]> =>
+  [...enPorcentaje(regla, vw).matchAll(/color-mix\(in srgb, var\(--color-fondo\) (var\(--[\w-]+\)|[\d.]+%), transparent\)\s*([\d.]+)%/g)].map((m) => {
     const crudo = m[1]!.startsWith('var(') ? tokens[m[1]!.slice(6, -1)] ?? '' : m[1]!;
     return [Number(m[2]) / 100, Number(crudo.replace('%', '')) / 100];
   });
 
 /** Bloques `.<clase> { ... }`: el primero es el de escritorio, el segundo el de la media query de pantalla angosta. */
 const reglasVelo = (texto: string, clase: string) =>
-  [...texto.matchAll(new RegExp('\\.' + clase + '\\s*\\{([^}]*)\\}', 'g'))].map((m) => m[1]!);
+  [...texto.matchAll(new RegExp('\\.' + clase + '\\s*\\{([^}]*)\\}', 'g'))].map((m) => m[1]!).filter((r) => r.includes('gradient'));
 
 const interpolar = (stops: Array<[number, number]>) => (t: number) => {
   for (let i = 0; i < stops.length - 1; i++) {
@@ -48,6 +58,13 @@ const interpolar = (stops: Array<[number, number]>) => (t: number) => {
     if (t <= p1) return a0 + ((t - p0) / (p1 - p0 || 1)) * (a1 - a0);
   }
   return stops.at(-1)![1];
+};
+
+/** El techo de luz (`.techo-ruta`, mix-blend-mode: darken): cada canal se queda con el menor entre la imagen y el degradado. */
+const techoDe = (regla: string, techo: string, vw: number) => {
+  const paradas = [...enPorcentaje(regla, vw).matchAll(/(var\(--techo-ruta\)|var\(--sin-techo\))\s*([\d.]+)%/g)].map((m) => [Number(m[2]) / 100, m[1] === 'var(--sin-techo)' ? 1 : 0] as [number, number]);
+  const blancura = interpolar(paradas);
+  return (pixel: number[], t: number) => pixel.map((c, i) => Math.min(c, aRgb(techo)[i]! + (255 - aRgb(techo)[i]!) * blancura(t)));
 };
 
 const leerFoto = async (archivo: string, brillo: number) => {
@@ -80,14 +97,18 @@ const ALTO_HEADER = 112; // 7rem: el hero mide 100dvh menos eso
 // 4,03:1 con el test en verde: es exactamente la forma en que esto se escapa.
 // `banda`: el tramo vertical del viewport donde vive el texto, como fracción de la caja.
 const CAJAS = [
-  { nombre: 'hero', clase: 'velo-hero', descuento: ALTO_HEADER, banda: [0.3, 0.78] },
-  { nombre: 'portada de «Próximamente»', clase: 'velo-portada', descuento: 0, banda: [0.15, 0.85] },
+  { nombre: 'hero', clase: 'velo-ruta', descuento: ALTO_HEADER, banda: { h1: [0.15, 0.58], parrafo: [0.45, 0.72] }, video: true },
+  { nombre: 'portada de «Próximamente»', clase: 'velo-portada', descuento: 0, banda: { h1: [0.15, 0.85], parrafo: [0.15, 0.85] }, video: false },
 ] as const;
+// El fondo del hero es un video (RutaViva.astro), así que no alcanza con medir un cuadro: cada archivo de `peor-cuadro`
+// guarda, punto por punto, el color MENOS conveniente de los 480 cuadros (el más oscuro de día, el más claro de noche). Los arma
+// herramientas/ruta-viva/codificar.py junto con los videos. Hay un encuadre para pantallas anchas y otro para verticales.
+const PEOR = 'tests/styles/peor-cuadro';
 
 describe('contraste del texto sobre la foto, caja por caja (pliego 61.7)', () => {
   const temas = [
-    { nombre: 'claro, foto de día', archivo: 'src/assets/atmosfera/hero-ruta-diurna.jpg', tokens: claro },
-    { nombre: 'oscuro, foto de noche', archivo: 'src/assets/atmosfera/hero-ruta-nocturna.jpg', tokens: oscuro },
+    { nombre: 'claro, foto de día', momento: 'dia', archivo: 'src/assets/atmosfera/hero-ruta-diurna.jpg', tokens: claro },
+    { nombre: 'oscuro, foto de noche', momento: 'noche', archivo: 'src/assets/atmosfera/hero-ruta-nocturna.jpg', tokens: oscuro },
   ];
 
   for (const caja of CAJAS) {
@@ -97,6 +118,7 @@ describe('contraste del texto sobre la foto, caja por caja (pliego 61.7)', () =>
       expect(reglaAncha, `falta la regla .${caja.clase} de escritorio`).toBeTruthy();
       expect(reglaAngosta, `falta la regla .${caja.clase} de pantalla angosta`).toBeTruthy();
       expect(reglaAncha).toContain('to right');
+      if (caja.video) expect(css.global, 'la cuenta de --fin-texto cambió: hay que cambiarla también acá').toContain(FIN_TEXTO);
       expect(reglaAngosta).toContain('to bottom');
       expect(paradas(reglaAncha!, oscuro).length).toBeGreaterThanOrEqual(3);
       expect(paradas(reglaAngosta!, claro).length).toBeGreaterThanOrEqual(3);
@@ -107,20 +129,22 @@ describe('contraste del texto sobre la foto, caja por caja (pliego 61.7)', () =>
 
     for (const tema of temas) {
       it(`${caja.nombre}, tema ${tema.nombre}: el párrafo llega a 4,5:1 y el h1, con la franja del degradé, a 3:1 en toda pantalla`, async () => {
-        const brillo = Number(tema.tokens['brillo-foto']);
+        // Al video no se le toca el brillo: la noche ya sale oscura del render.
+        const brillo = caja.video ? 1 : Number(tema.tokens['brillo-foto']);
         const fondo = aRgb(tema.tokens['color-fondo']!);
         const texto = aRgb(tema.tokens['color-texto']!);
         // La franja del degradé del h1 sobre la foto (fase A, 05/10/2026): tiene que llegar a 3:1 igual que el texto.
         const franja = aRgb(tema.tokens['color-titulo-brillo']!);
-        const foto = await leerFoto(tema.archivo, brillo);
-        const velo = {
-          ancha: interpolar(paradas(reglaAncha!, tema.tokens)),
-          angosta: interpolar(paradas(reglaAngosta!, tema.tokens)),
-        };
+        const imagen = caja.video
+          ? { ancha: await leerFoto(`${PEOR}/${tema.momento}-ancha.png`, brillo), alta: await leerFoto(`${PEOR}/${tema.momento}-alta.png`, brillo) }
+          : { ancha: await leerFoto(tema.archivo, brillo), alta: await leerFoto(tema.archivo, brillo) };
         const flojos: string[] = [];
 
         for (const [nombre, vw, vh] of PANTALLAS) {
           const alto = vh - caja.descuento;
+          const vertical = caja.video && vh > vw; // <source media="(orientation: portrait)">
+          const foto = vertical ? imagen.alta : imagen.ancha;
+          const RATIO_FOTO = vertical ? 9 / 16 : caja.video ? 16 / 9 : 1672 / 941;
           // object-fit: cover — la foto se escala para cubrir y se recorta centrada.
           const porAlto = vw / alto < RATIO_FOTO;
           const anchoFoto = porAlto ? alto * RATIO_FOTO : vw;
@@ -129,18 +153,27 @@ describe('contraste del texto sobre la foto, caja por caja (pliego 61.7)', () =>
           const offY = (altoFoto - alto) / 2;
           const aFoto = (vx: number, vy: number): [number, number] => [(vx * vw + offX) / anchoFoto, (vy * alto + offY) / altoFoto];
           const angosta = vw < CORTE;
-          const opacidad = angosta ? velo.angosta : velo.ancha;
+          const opacidad = interpolar(paradas((angosta ? reglaAngosta : reglaAncha)!, tema.tokens, vw));
+          const [techoAncho, techoAngosto] = caja.video ? reglasVelo(css.global, 'techo-ruta') : [];
+          const reglaTecho = angosta ? techoAngosto : techoAncho;
+          const techo = reglaTecho ? techoDe(reglaTecho, tema.tokens['techo-ruta']!, vw) : null;
           const contenedor = Math.min(vw - 40, 1280); // .contenedor: min(100% - 2.5rem, 80rem)
           const izquierda = (vw - contenedor) / 2;
 
-          // El párrafo es max-w-2xl (42rem) y el h1 max-w-4xl (56rem); el h1 es texto grande, le alcanza 3:1.
-          for (const [cual, ancho, minimo] of [['párrafo', 672, 4.5], ['h1', 896, 3]] as const) {
+          // En la portada nueva el párrafo es max-w-xl (36rem) y el h1 max-w-[9em]; en «Próximamente», 42rem y 56rem. El h1 es texto
+          // grande: le alcanza 3:1. `banda` es el tramo vertical de cada texto, medido en el navegador en estas pantallas.
+          const cuerpo = Math.min(Math.min(Math.max(40, 32 + vw * 0.04), 96), vw * 0.12); // el font-size del h1 en global.css
+          const textos = caja.video
+            ? ([['párrafo', 576, 4.5, caja.banda.parrafo], ['h1', cuerpo * 9, 3, caja.banda.h1]] as const)
+            : ([['párrafo', 672, 4.5, caja.banda.parrafo], ['h1', 896, 3, caja.banda.h1]] as const);
+          for (const [cual, ancho, minimo, banda] of textos) {
             const derecha = (izquierda + Math.min(ancho, contenedor)) / vw;
             let peor = Infinity;
             for (let vx = izquierda / vw; vx <= derecha; vx += 0.02) {
-              for (let vy = caja.banda[0]; vy <= caja.banda[1]; vy += 0.015) {
+              for (let vy = banda[0]; vy <= banda[1]; vy += 0.015) {
                 const [fx, fy] = aFoto(vx, vy);
-                const pixel = sobre(foto(fx, fy), fondo, opacidad(angosta ? vy : vx));
+                const t = angosta ? vy : vx;
+                const pixel = sobre(techo ? techo(foto(fx, fy), t) : foto(fx, fy), fondo, opacidad(t));
                 for (const color of cual === 'h1' ? [texto, franja] : [texto]) peor = Math.min(peor, contraste(pixel, color));
               }
             }

@@ -83,7 +83,7 @@ describe('Hero', () => {
     expect(html).toContain('href="/el-tramo/"');
   });
   it('el párrafo: con los datos de hoy, el de hoy; los km salen del tramo', async () => {
-    const parrafo = (html: string) => /<p class="mt-6 max-w-2xl[^>]*>([\s\S]*?)<\/p>/.exec(html)?.[1]?.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+    const parrafo = (html: string) => /<p class="mt-6 max-w-xl[^>]*>([\s\S]*?)<\/p>/.exec(html)?.[1]?.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
     expect(parrafo(await render(Hero, await propsHero()))).toBe(
       'Covicen opera y conserva los 679 km del Tramo Centro de la Red Federal de Concesiones: RN 9, RN 19 y RN 34, entre Córdoba y Santa Fe.',
     );
@@ -123,19 +123,23 @@ describe('Hero', () => {
   // justamente --color-texto: si acá vuelve a texto-2, aquella guarda mediría el color equivocado y no se enteraría.
   it('el párrafo del hero va en color pleno, no en texto-2', async () => {
     const html = await render(Hero, await propsHero());
-    const parrafo = html.match(/<p class="mt-6 max-w-2xl[^"]*"/)?.[0] ?? '';
+    const parrafo = html.match(/<p class="mt-6 max-w-xl[^"]*"/)?.[0] ?? '';
     expect(parrafo, 'no encontré el párrafo del hero').toContain('text-texto');
     expect(parrafo).not.toContain('text-texto-2');
   });
-  // Con una foto por tema, conmutar es un corte seco (el CSS las alterna con `display`) y el canvas del parallax se
-  // remonta: el velo de la disolvencia lo tapa. scripts/tema.ts lo levanta antes de cambiar el tema y lo baja después.
-  it('con las dos fotos, el hero trae el velo de la disolvencia de tema', async () => {
+  // El fondo es un video por tema (28/12/2026), con la misma cámara: al cambiar de tema se funden uno en el otro.
+  it('trae la ruta de día y la de noche, cada una con todas sus versiones de video', async () => {
     const html = await render(Hero, await propsHero());
-    expect(html).toContain('data-velo-tema');
-    expect(html).toContain('class="velo-tema"');
-    expect(html).toMatch(/data-velo-tema[^>]*aria-hidden="true"|aria-hidden="true"[^>]*data-velo-tema/);
-    // El velo tapa el hero entero, texto incluido: tiene que quedar fuera del árbol de accesibilidad y sin capturar el puntero.
-    expect(readFileSync('src/styles/global.css', 'utf8')).toMatch(/\.velo-tema\s*\{[^}]*pointer-events:\s*none/);
+    const fuentes = [...html.matchAll(/data-tema-video="(claro|oscuro)"[^>]*data-fuentes="([^"]*)"/g)];
+    expect(fuentes.map((f) => f[1]).sort()).toEqual(['claro', 'oscuro']);
+    for (const [, tema, crudo] of fuentes) {
+      const f = JSON.parse(crudo!.replaceAll('&quot;', '"').replaceAll('&#34;', '"')) as Record<string, string>;
+      expect(Object.keys(f).sort(), tema).toEqual(['1080-av1', '1080-h264', '1440-av1', 'alta-av1', 'alta-h264']);
+      for (const url of Object.values(f)) expect(url).toMatch(tema === 'claro' ? /dia-/ : /noche-/);
+    }
+    // Mudos, sin descarga anticipada (el poster es lo que se ve primero) y fuera del árbol de accesibilidad.
+    expect(html.match(/<video[^>]*\bmuted\b[^>]*preload="none"/g)?.length).toBe(2);
+    expect(html).toMatch(/data-ruta-viva[^>]*aria-hidden="true"/);
   });
   // Regresión medida en producción (15/09/2026): la foto del tema opuesto nace dentro de un `display: none` y, con
   // carga diferida, el navegador no la baja NUNCA, ni siquiera cuando después se la muestra (quedaba en
@@ -143,17 +147,17 @@ describe('Hero', () => {
   // quedaba sin foto al cambiar de tema. Las dos van `eager`; la que no se ve arranca con prioridad baja.
   it('ninguna de las dos fotos del hero va con carga diferida', async () => {
     const html = await render(Hero, await propsHero());
-    const fotos = (html.match(/<img[^>]*>/g) ?? []).filter((i) => i.includes('parallax-2d-img'));
+    const fotos = (html.match(/<img[^>]*>/g) ?? []).filter((i) => i.includes('fetchpriority'));
     expect(fotos.length, 'esperaba las dos fotos del hero').toBe(2);
     fotos.forEach((img) => expect(img, 'una foto del hero quedó diferida').not.toContain('loading="lazy"'));
     expect(fotos.filter((i) => i.includes('fetchpriority="high"')).length, 'solo la visible lleva prioridad alta').toBe(1);
     expect(fotos.filter((i) => i.includes('fetchpriority="low"')).length, 'la oculta va en prioridad baja').toBe(1);
   });
-  // WCAG 2.2.2 (pausar, detener, ocultar): lo único que se mueve solo en el hero es la foto (dolly lento, que ya se
-  // frena con "menos movimiento"). Texto quieto = nada que pausar.
-  it('el hero no necesita controles de pausa porque no rota nada', async () => {
+  // WCAG 2.2.2 (pausar, detener, ocultar): el video de fondo se mueve solo, así que tiene que haber con qué frenarlo. Nace
+  // escondido porque sin JavaScript no hay video, solo el poster.
+  it('el hero trae el botón que frena el video de fondo', async () => {
     const html = await render(Hero, await propsHero());
-    expect(html).not.toContain('data-pausa');
+    expect(html).toMatch(/<button[^>]*data-ruta-boton[^>]*hidden/);
     expect(html).not.toContain('aria-roledescription');
   });
   // `zona-noche` era el parche de cuando la única foto era la nocturna: en tema claro se mostraba esa misma foto, así
@@ -163,9 +167,6 @@ describe('Hero', () => {
   it('con una foto por tema, el hero sigue el tema y ya no es zona noche', async () => {
     const html = await render(Hero, await propsHero());
     expect(html).not.toMatch(/<section[^>]*class="[^"]*zona-noche/);
-    // Una foto por tema: global.css muestra la que corresponde con `display` según html[data-tema].
-    expect(html.match(/parallax[^"]*solo-oscuro/g)?.length, 'falta la foto nocturna').toBe(1);
-    expect(html.match(/parallax[^"]*solo-claro/g)?.length, 'falta la foto de día').toBe(1);
   });
 });
 

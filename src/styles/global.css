@@ -210,21 +210,24 @@ html[data-tema="claro"] .solo-oscuro, html:not([data-tema="claro"]) .solo-claro 
   .acceso-0800 .numero { font-weight: 800; letter-spacing: 0.01em; }
   .acceso-0800:hover { box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-marca-700) 30%, transparent), 0 10px 26px -10px var(--color-marca-700); }
 
-  /* Velo del hero: es lo único que deja leer el texto encima de la foto, así que los porcentajes de acá son contrato
-     con tests/styles/hero-foto.test.ts, que mide el contraste real del texto sobre cada foto en cada tamaño de
-     pantalla. Si se tocan, el test vuelve a medir y avisa; no se ajustan a ojo.
-     En escritorio el texto vive en la mitad izquierda: velo horizontal, fuerte a la izquierda y casi nulo sobre el
-     punto de fuga. Debajo de 1024 px el texto ocupa todo el ancho y el horizontal no alcanza (llegaba a 2,5:1 sobre el
-     asfalto con la foto de día): pasa a vertical, transparente sobre el cielo y firme del horizonte para abajo. */
-  .velo-hero {
+  /* Velo de la portada (28/12/2026): lo único que hace legible el texto sobre el video. Los porcentajes son contrato con
+     tests/styles/hero-foto.test.ts, que mide el contraste contra el peor cuadro del video, punto por punto y en cada
+     tamaño de pantalla. No se ajustan a ojo. En escritorio el texto vive a la izquierda y el velo se apaga antes del punto de
+     fuga; debajo de 1024 px el texto ocupa todo el ancho y el velo pasa a vertical. */
+  .velo-ruta, .techo-ruta { --fin-texto: calc(max(1.25rem, (100vw - 80rem) / 2) + 36rem); /* borde derecho del párrafo (max-w-xl) */ }
+  .velo-ruta {
     background: linear-gradient(to right,
-      color-mix(in srgb, var(--color-fondo) 100%, transparent) 0%,
-      color-mix(in srgb, var(--color-fondo) 70%, transparent) 50%,
-      color-mix(in srgb, var(--color-fondo) 10%, transparent) 100%);
+      color-mix(in srgb, var(--color-fondo) var(--velo-ruta), transparent) 0,
+      color-mix(in srgb, var(--color-fondo) var(--velo-ruta), transparent) calc(var(--fin-texto) + 5vw),
+      color-mix(in srgb, var(--color-fondo) 0%, transparent) calc(var(--fin-texto) + 34vw));
   }
-  /* Velo de la portada de «Próximamente». Misma forma que .velo-hero y más firme, porque NO es la misma caja:
+  /* El techo de luz: `darken` deja pasar todo lo que es más oscuro que este color y frena lo que es más claro. De noche los
+     faros que vienen de frente pasan por detrás del texto y ahí quedaban en 1:1. Se reparte el trabajo con el velo: techo
+     solo deja manchas planas y velo solo apaga la escena. Blanco es «sin techo»: de día no actúa. */
+  .techo-ruta { mix-blend-mode: darken; background: linear-gradient(to right, var(--techo-ruta) 0, var(--techo-ruta) calc(var(--fin-texto) + 7vw), var(--sin-techo) calc(var(--fin-texto) + 18vw)); }
+  /* Velo de la portada de «Próximamente». Misma forma que .velo-ruta y más firme, porque NO es la misma caja:
      el hero mide `100dvh - var(--alto-header)` y la portada un dvh entero, así que el `object-fit: cover` recorta
-     la foto distinto y con el velo del hero el párrafo se quedaba en 4,03:1 sobre la foto de día en 360×740.
+     la foto distinto y con el velo de la portada el párrafo se quedaba en 4,03:1 sobre la foto de día en 360×740.
      Estos porcentajes son contrato con tests/styles/hero-foto.test.ts, que mide el contraste real de CADA caja con
      su propio velo en once tamaños de pantalla y en los dos temas. No se ajustan a ojo. */
   .velo-portada {
@@ -250,16 +253,18 @@ html[data-tema="claro"] .solo-oscuro, html:not([data-tema="claro"]) .solo-claro 
       color-mix(in srgb, var(--color-fondo) 20%, transparent) 100%);
   }
   @media (max-width: 63.9375rem) {
-    .velo-hero {
+    .techo-ruta { background: linear-gradient(to bottom, var(--techo-ruta) 0%, var(--techo-ruta) 86%, var(--sin-techo) 98%); }
+    .velo-ruta {
       background: linear-gradient(to bottom,
-        color-mix(in srgb, var(--color-fondo) 12%, transparent) 0%,
-        color-mix(in srgb, var(--color-fondo) 12%, transparent) 50%,
-        color-mix(in srgb, var(--color-fondo) var(--velo-hero-abajo), transparent) 66%,
-        color-mix(in srgb, var(--color-fondo) var(--velo-hero-abajo), transparent) 100%);
+        color-mix(in srgb, var(--color-fondo) var(--velo-ruta-arriba), transparent) 0%,
+        color-mix(in srgb, var(--color-fondo) var(--velo-ruta-arriba), transparent) 34%,
+        color-mix(in srgb, var(--color-fondo) var(--velo-ruta-abajo), transparent) 46%,
+        color-mix(in srgb, var(--color-fondo) var(--velo-ruta-abajo), transparent) 86%,
+        color-mix(in srgb, var(--color-fondo) var(--velo-ruta-arriba), transparent) 100%);
     }
   }
 
-  /* Disolvencia del hero al cambiar de tema: el hero se funde al fondo del tema que viene, las fotos se intercambian
+  /* Disolvencia del hero al cambiar de tema: la portada se funde al fondo del tema que viene, las fotos se intercambian
      por debajo (que es un corte seco, y encima el canvas del parallax se vuelve a montar) y recién ahí reaparece.
      scripts/tema.ts levanta el velo ANTES de aplicar el tema y lo baja después; sin JS no hay cambio de tema que
      disolver, y con "menos movimiento" el cambio es instantáneo, como era antes. */

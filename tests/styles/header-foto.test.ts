@@ -15,7 +15,7 @@ import { bloqueAzul, bloqueClaro, bloqueRoot, bloqueTheme, declaracionesDe } fro
 // Dos cosas que el modelo NO incluye, y por qué no lo hacen mentir:
 // - `backdrop-filter: blur(12px)` del header: un desenfoque promedia píxeles vecinos, no aclara una zona oscura,
 //   y además no está garantizado en todos los navegadores.
-// - `.velo-hero` y `.hero-luz`, que están entre la foto y el header: el velo empuja el píxel hacia
+// - `.velo-ruta` y `.hero-luz`, que están entre la foto y el header: el velo empuja el píxel hacia
 //   `--color-fondo`, que en los dos temas es del MISMO lado que el texto, así que solo puede mejorar el
 //   contraste.
 // O sea que esto mide un escenario peor que el real: si pasa acá, pasa en pantalla.

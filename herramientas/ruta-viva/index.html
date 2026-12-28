@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#000">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script>
+const avisar=(m)=>fetch('/log',{method:'POST',body:String(m)});
+addEventListener('error',e=>{avisar('ERROR '+e.message+' '+e.filename+':'+e.lineno);fetch('/fin',{method:'POST'})});
+addEventListener('unhandledrejection',e=>{avisar('ERROR '+(e.reason?.stack||e.reason));fetch('/fin',{method:'POST'})});
+const ce=console.error;console.error=(...a)=>{avisar('console.error '+a.join(' ').slice(0,1800));ce(...a)};
+</script>
+<script type="module" src="/escena.js"></script>
