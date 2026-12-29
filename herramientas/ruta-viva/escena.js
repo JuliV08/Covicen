@@ -1,5 +1,6 @@
 // Ruta de Covicen, día y noche: misma escena, mismo tránsito, dos luces.
 // Cada cuadro acumula N submuestras (borde, obturador, sol con tamaño, reflejo rugoso, niebla).
+import { crearArboles } from './arboles.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
@@ -54,7 +55,7 @@ const tl = new THREE.TextureLoader();
 const tex = async (n, srgb) => { const t = await tl.loadAsync(`/assets/tex/${n}.jpg`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 16; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
 const juego = async (n) => { const [d, nn, ro] = await Promise.all([tex(n + '_diff', true), tex(n + '_nor_gl'), tex(n + '_rough')]); return { d, n: nn, r: ro }; };
 
-const nombres = ['family-sedan.2', 'pickup-truck.1', 'suv.1', 'hatchback.1', 'estate-car.1', 'family-sedan.1', 'pickup-truck', 'semi-truck', 'suv', 'hatchback', 'estate-car', 'highway-street-light', 'guardrail-section', 'grain-silos.1', 'power-pylon.1', 'lombardy-poplar.2', 'plane-tree.2', 'plane-tree.1', 'meadow-grass-patch', 'meadow-grass-patch.1', 'meadow-grass-patch.2', 'grass-clump', 'wheat-patch.2'];
+const nombres = ['family-sedan.2', 'pickup-truck.1', 'suv.1', 'hatchback.1', 'estate-car.1', 'family-sedan.1', 'pickup-truck', 'semi-truck', 'suv', 'hatchback', 'estate-car', 'highway-street-light', 'guardrail-section', 'grain-silos.1', 'power-pylon.1', 'meadow-grass-patch', 'meadow-grass-patch.1', 'meadow-grass-patch.2', 'grass-clump', 'wheat-patch.2'];
 const M = {};
 const [asf, pasto, ripio, horm] = (await Promise.all([juego('asphalt_02'), juego('sparse_grass'), juego('gravel_floor'), juego('concrete_wall_006'), ...nombres.map(async (n) => { M[n] = await cargar(n); })]));
 
@@ -188,6 +189,7 @@ function repetir(g, lista, { sombra = false, tiles = [-1, 5], amp = 0, tinte, es
   });
 }
 const pose = (x, y, z, ry = 0, s = 1, sy = s) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), new THREE.Vector3(s, sy, s));
+const mezclar = (a, b, t) => a + (b - a) * t;
 const caja = (g) => new THREE.Box3().setFromObject(g);
 const medidas = {}; for (const k in M) { const b = caja(M[k]); medidas[k] = [...b.min.toArray(), ...b.max.toArray()].map((v) => +v.toFixed(2)); }
 if (q.get('medidas')) avisar(JSON.stringify(medidas));
@@ -231,8 +233,8 @@ const col = M['highway-street-light'], bc = caja(col), hc = bc.max.y;
   const zona = (n, f) => Array.from({ length: n }, f); const h = () => .55 + rnd() * .75;
   const der = (a, b) => () => pose(a + (b - a) * Math.pow(rnd(), 1.3), -.06, -rnd() * P, rnd() * 6.28, 1.5 + rnd() * .8, h());
   const izq = (a, b) => () => pose(2 * XM - (a + (b - a) * Math.pow(rnd(), 1.3)), -.06, -rnd() * P, rnd() * 6.28, 1.5 + rnd() * .8, h());
-  const tp = C.pasto; repetir(M['meadow-grass-patch.1'], zona(620, der(8.1, 20)), { amp: .05, tinte: tp, tiles: [0, 0], espejo_no: true }); repetir(M['meadow-grass-patch.2'], [...zona(420, der(8.1, 22)), ...zona(700, der(15, 46)), ...zona(560, izq(8.2, 40))], { amp: .05, tinte: tp, tiles: [0, 3], espejo_no: true });
-  repetir(M['grass-clump'], zona(130, der(7.9, 14)), { amp: .06, tinte: tp, tiles: [0, 1], espejo_no: true });
+  const tp = C.pasto; repetir(M['meadow-grass-patch.1'], zona(620, der(8.1, 20)), { amp: .05, tinte: tp, tiles: [0, 2], espejo_no: true }); repetir(M['meadow-grass-patch.2'], [...zona(420, der(8.1, 22)), ...zona(700, der(15, 46)), ...zona(560, izq(8.2, 40))], { amp: .05, tinte: tp, tiles: [0, 4], espejo_no: true });
+  repetir(M['grass-clump'], zona(130, der(7.9, 14)), { amp: .06, tinte: tp, tiles: [0, 3], espejo_no: true });
 }
 // alambrado: postes y cinco hilos
 {
@@ -240,19 +242,30 @@ const col = M['highway-street-light'], bc = caja(col), hc = bc.max.y;
   const p = new THREE.Mesh(new THREE.CylinderGeometry(.06, .07, 1.35, 7).translate(0, .67, 0), mp), hs = new THREE.Mesh(BGU.mergeGeometries([.25, .5, .75, 1, 1.22].map((y) => new THREE.BoxGeometry(.012, .012, 6).translate(0, y, -3))), mh); g.add(p, hs); g.updateMatrixWorld(true);
   const l = []; for (let z = 0; z < P; z += 6) l.push(pose(27, -.05, -z), pose(2 * XM - 27, -.05, -z)); repetir(g, l, { tiles: [0, 4], espejo_no: true });
 }
-// arboles y linea de alta tension
+// arboles: montes de eucaliptos con su borde de maleza, paraisos sueltos y una cortina de alamos. Entre monte y monte queda campo.
+const detalle = {};
+const MONTES = { // centro x, z, medio ancho x, medio largo z, plantas, especies, maleza
+  cerca: [[-86, -62, 17, 40, 78, 'eucalipto', 90], [-74, -178, 11, 17, 22, 'paraiso', 34], [-190, -165, 38, 46, 92, 'eucalipto', 34], [-250, -50, 50, 26, 60, 'paraiso', 14],
+    [66, -118, 13, 40, 56, 'eucalipto', 76], [50, -212, 7, 12, 9, 'paraiso', 12], [150, -40, 34, 32, 52, 'paraiso', 16], [215, -170, 50, 44, 80, 'eucalipto', 14]],
+};
 {
-  const al = M['lombardy-poplar.2'], pl = M['plane-tree.2'], ha = caja(al).max.y, hp = caja(pl).max.y; const la = [], lp = [];
-  const mata = (x, z, n, r) => { for (let i = 0; i < n; i++) lp.push(pose(x + (rnd() - .5) * r, -.1, z + (rnd() - .5) * r, rnd() * 6.28, (8 + rnd() * 5) / hp)); };
-  mata(64, -40, 4, 22); mata(88, -150, 6, 34); mata(-92, -80, 6, 36); mata(-70, -200, 3, 16); mata(150, -100, 8, 60); mata(-170, -20, 9, 70); mata(-150, -170, 7, 50); mata(230, -200, 10, 90);
-  for (let i = 0; i < 16; i++) la.push(pose(112 + i * 5.2 + rnd(), -.1, -205 + rnd() * 2, rnd() * 6, (15 + rnd() * 4) / ha)); for (let i = 0; i < 11; i++) la.push(pose(-112 - i * 5.4 - rnd(), -.1, -128 + rnd() * 2, rnd() * 6, (14 + rnd() * 5) / ha));
-  repetir(al, la, { tiles: [0, 5], amp: .004, tinte: C.arbol }); repetir(pl, lp, { tiles: [0, 5], amp: .004, tinte: C.arbol });
-}
-// lo que esta a mas de un kilometro no se corre: monte, silos y torres del horizonte
-{
-  const lejos = new THREE.Group(); scene.add(lejos); const hp = caja(M['plane-tree.2']).max.y; const reg = (g, ms) => { const antes = mundo.children.length; repetir(g, ms, { tiles: [0, 0] }); for (const c of mundo.children.splice(antes)) { c.parent = null; lejos.add(c); } };
-  const l = []; for (let i = 0; i < 900; i++) { const a = -1.0 + 2 * rnd(), d = 1500 + rnd() * 700; const x = Math.sin(a) * d; if (Math.abs(x) < 60) continue; if (Math.sin(a * 23) + Math.sin(a * 41 + 1) < -.2) continue; l.push(pose(x, -1, -Math.cos(a) * d, rnd() * 6, (9 + rnd() * 9) / hp * 1.3)); }
-  reg(M['plane-tree.2'], l); reg(M['grain-silos.1'], [pose(470, 0, -1300, .5, 1.6), pose(-900, 0, -1500, 2.2, 1.6)]);
+  const { poner, azar, elegir } = crearArboles({ tinte: C.copa, parchar, viento, reflejo: C.mojado > 0 }); detalle.elegir = elegir; const R = azar(4242), sitios = [], suelo = [];
+  for (const [cx, cz, rx, rz, n, esp, mal] of MONTES.cerca) { const puestos = [], f1 = R() * 6, f2 = R() * 6; const borde = (a) => .80 + .16 * Math.sin(a * 3 + f1) + .12 * Math.sin(a * 5 + f2); let intentos = 0;
+    while (puestos.length < n && intentos++ < n * 60) { const a = R() * 6.283, q = Math.sqrt(R()) * borde(a), x = cx + Math.cos(a) * q * rx, z = cz + Math.sin(a) * q * rz, sep = 2.6 + R() * 2.4; if (puestos.some((p) => Math.hypot(p[0] - x, p[1] - z) < sep)) continue; puestos.push([x, z]);
+      const orilla = q / borde(a), otra = R() < (esp === 'eucalipto' ? .10 + .38 * orilla ** 4 : .12); sitios.push([otra ? (esp === 'eucalipto' ? 'paraiso' : 'eucalipto') : esp, x, z, (esp === 'eucalipto' && !otra ? mezclar(1.08, .62, orilla * R()) : mezclar(.72, 1.12, R())), mezclar(.80, 1, orilla)]); suelo.push([x, z, 4.6]); }
+    for (let i = 0; i < mal; i++) { const a = R() * 6.283, q = borde(a) * mezclar(.55, 1.1, R()); sitios.push(['mata', cx + Math.cos(a) * q * rx, cz + Math.sin(a) * q * rz, mezclar(.5, 1.25, R() * R() + .1), .92]); } }
+  for (let i = 0; i < 34; i++) { sitios.push(['alamo', 116 + i * 2.9 + R() * .9, -216 + R() * 1.6, mezclar(.78, 1.08, R())]); if (i < 26) sitios.push(['alamo', -122 - i * 3 - R() * .9, -112 + R() * 1.6, mezclar(.78, 1.08, R())]); }
+  for (const [x, z, s] of [[-47, -128, .95], [-52, -136, .7], [41, -52, .8], [-128, -8, 1.05], [104, -196, .9]]) { sitios.push(['paraiso', x, z, s]); suelo.push([x, z, 5]); }
+  for (let i = 0; i < 26; i++) sitios.push(['mata', (R() < .5 ? 27.5 + R() * 3 : 2 * XM - 27.5 - R() * 3), -R() * P, mezclar(.28, .62, R())]);
+  const tri = poner(mundo, sitios, { tiles: [0, 6], P, nivel: (k) => (k < 2 ? 'cerca' : k < 4 ? 'medio' : k < 6 ? 'lejos' : null) });
+  { // sombra y hojarasca al pie: sin esto los arboles parecen apoyados sobre el pasto
+    const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,.62)'); g.addColorStop(.5, 'rgba(255,255,255,.34)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ alphaMap: null, map: new THREE.CanvasTexture(c), color: 0x14160a, transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2 })); m.updateMatrixWorld(); const gr = new THREE.Group(); gr.add(m); repetir(gr, suelo.map(([a, b, r], i) => pose(a - 1, -.02 + i * .0002, b, 0, r)), { tiles: [0, 5], espejo_no: true }); }
+  // horizonte: a mas de un kilometro no se corre. Franjas de monte de distinto largo, con campo en el medio.
+  const lejos = new THREE.Group(); scene.add(lejos); const h = []; for (let i = 0; i < 5200 && h.length < 2600; i++) { const a = -1.0 + 2 * R(), d = 1500 + R() * 650, x = Math.sin(a) * d; if (Math.abs(x) < 45) continue; const franja = Math.floor((d - 1500) / 217); if (Math.sin(a * 13 + franja * 2.1) + Math.sin(a * 29 + franja) < -.15) continue; h.push([R() < .6 ? 'eucalipto' : 'paraiso', x, -Math.cos(a) * d, mezclar(.8, 1.25, R())]); }
+  const tri2 = poner(lejos, h, { semilla: 9 }); avisar(`arboles ${sitios.length} por tramo, ${((tri + tri2) / 1e6).toFixed(1)} M triangulos`);
+  const reg = (g, ms) => { const antes = mundo.children.length; repetir(g, ms, { tiles: [0, 0] }); for (const c of mundo.children.splice(antes)) { c.parent = null; lejos.add(c); } };
+  reg(M['grain-silos.1'], [pose(470, 0, -1300, .5, 1.6), pose(-900, 0, -1500, 2.2, 1.6)]);
   reg(M['power-pylon.1'], Array.from({ length: 7 }, (_, i) => pose(-260 - i * 105, 0, -640 - i * 190, .5, 1.25)));
 }
 // cartel RN 9 en la banquina
@@ -307,7 +320,7 @@ const dest = new THREE.Points(gd, new THREE.ShaderMaterial({ transparent: true, 
 dest.frustumCulled = false; scene.add(dest);
 
 // ---------- camaras ----------
-const cam = new THREE.PerspectiveCamera(), espejo = new THREE.PerspectiveCamera(); cam.layers.enable(1); const ZN = .4, ZF = 6000;
+const cam = new THREE.PerspectiveCamera(), espejo = new THREE.PerspectiveCamera(); cam.layers.enable(1); espejo.layers.enable(2); const ZN = .4, ZF = 6000;
 const tanV = Math.tan(E.fov * Math.PI / 360);
 function lente(c, jx, jy, inv) { // corrimiento de lente: el punto de fuga va donde pide el diseño y las verticales quedan derechas
   const h = ZN * tanV, w = h * W / H, sx = (1 - 2 * E.fuga[0]) * w + jx * 2 * w / W, sy = ((2 * E.fuga[1] - 1) * h) * (inv ? -1 : 1) + jy * 2 * h / H;
@@ -353,7 +366,7 @@ const fsq = new FullScreenQuad(); const pasada = (m, d) => { fsq.material = m; r
 const corte = [new THREE.Plane(new THREE.Vector3(0, 1, 0), -.004)]; const oculto = [ruta, campo];
 function ubicar(t, s) {
   const a = 2 * Math.PI * t / T; U.uTiempo.value = t; U.uAvance.value = V * t; // el mundo viene hacia la camara (+z)
-  mundo.position.z = V * t;
+  mundo.position.z = V * t; detalle.elegir(t / T, s);
   const cx = E.x + E.deriva[0] * Math.sin(a), cy = E.alto + E.deriva[1] * Math.sin(a + 1.1);
   cam.position.set(cx, cy, 0); espejo.position.set(cx, -cy, 0); U.uCam.value.set(cx, cy, 0, 0); U.uRefCam.value.set(cx, -cy, 0, ZN); domo.position.set(cx, 0, 0);
   const luz = []; for (const f of flota) { const d = f.d(t), z = -d; f.g.position.set(f.x + .10 * Math.sin(a + f.lat), 0, z); f.g.visible = d < 1500 && d > -40; for (const w of f.ruedas) w.rotation.x = (f.dir * f.sent) * (2 * Math.PI * Math.round(27 * T / .33 / (2 * Math.PI)) * t / T); if (d > -45 && d < 1100) luz.push([d, f, z]); }

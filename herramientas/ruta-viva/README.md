@@ -32,7 +32,14 @@ entero de vueltas), y el día y la noche comparten cámara y tránsito, porque e
 Todo CC0 (dominio público, sin atribución obligatoria):
 
 - `assets/mod/`: modelos de tevy.dev (`<nombre>.glb` y sus versiones livianas `.1` y `.2`): family-sedan, pickup-truck, semi-truck, suv,
-  hatchback, estate-car, highway-street-light, guardrail-section, grain-silos, power-pylon, lombardy-poplar, plane-tree,
+  hatchback, estate-car, highway-street-light, guardrail-section, grain-silos, power-pylon,
   meadow-grass-patch, grass-clump, wheat-patch.
 - `assets/hdr/`: cielos 8K de Poly Haven: `kloofendal_48d_partly_cloudy_puresky` (día) y `qwantani_moonrise_puresky` (noche).
 - `assets/tex/`: texturas 4K de Poly Haven (`_diff`, `_nor_gl`, `_rough`); la lista está al principio de `escena.js`.
+
+## Los árboles
+
+Los genera `arboles.js` con semilla fija: esqueleto de ramas, racimos de hojas dibujadas una por una y sombra propia adentro
+de la copa. Hay eucaliptos, paraísos, álamos y maleza; los montes se ubican en la lista `MONTES` de `escena.js`. Cada tramo
+cambia de detalle de a poco a lo largo del video, para que al cerrar el bucle quede igual al tramo que reemplaza: si se agrega
+algo que se repite por tramos, comparar el cuadro 0 con el 480 (`cuadros=0-480 paso=240`), que tienen que dar iguales.
